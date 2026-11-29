@@ -33,6 +33,8 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
+// /api/voce no: le voci delle frasi fisse vanno nella cache condivisa di Vercel, e una risposta con un cookie della
+// sessione non deve finirci (il login della voce libera lo controlla la route stessa)
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/voce|.*\\.(?:svg|png|jpg|ico)$).*)"],
 };

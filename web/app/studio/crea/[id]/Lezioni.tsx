@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LESSONS, type LessonCtx, type LessonView } from "@/lib/daw/lessons";
 import { TOUR } from "./Tour";
-import { speak, stopSpeaking } from "@/lib/voice-client";
+import { preloadVoice, speak, stopSpeaking } from "@/lib/voice-client";
 import { DEFAULT_VOICE, isVoice } from "@/lib/voices";
 
 const KEY = "ds-lezioni"; // le lezioni finite, nel browser
@@ -80,6 +80,11 @@ export function Lezioni({
     if (text && voiceOn() && lastSpoken.current !== text) {
       lastSpoken.current = text;
       void speak(text, voiceId());
+    }
+    // il passo dopo (o la fine della lezione) si prepara già: quando questo è fatto, la voce parte subito
+    if (!finished && voiceOn()) {
+      const next = lesson.steps[active.step + 1]?.text ?? lesson.outro;
+      preloadVoice(next, voiceId());
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo quando cambia passo
   }, [active?.lesson, active?.step]);

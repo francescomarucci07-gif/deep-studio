@@ -8,7 +8,7 @@ export type Progetto = "starter" | "empty" | "user" | "export" | "tour" | "segna
 export async function apri(page: Page, p: Progetto = "starter") {
   await page.route("**/rest/v1/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
   await page.route("**/api/coach/**", (r) => r.fulfill({ status: 200, contentType: "text/plain", body: "Ok, ti spiego." }));
-  await page.route("**/api/voce", (r) => r.fulfill({ status: 503, body: "" }));
+  await page.route("**/api/voce**", (r) => r.fulfill({ status: 503, body: "" }));
   if (p !== "tour") await page.addInitScript(() => localStorage.setItem("ds-tour-visto", "1"));
   await page.goto(`/prova-studio?p=${p}`, { waitUntil: "networkidle" });
 }

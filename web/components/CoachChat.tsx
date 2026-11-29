@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DATA_MARK, plainText } from "@/lib/coach/text";
 import { speak, stopSpeaking } from "@/lib/voice-client";
+import { GREETING } from "@/lib/voice-texts";
 import { DEFAULT_VOICE, VOICES } from "@/lib/voices";
 
 // Chat con il coach: si scrive o si parla (microfono), e il coach risponde anche a voce (ElevenLabs).
@@ -101,7 +102,7 @@ export function CoachChat({
   function chooseVoice(v: string) {
     setVoice(v);
     store("ds-coach-voce-id", v);
-    void speak("Ciao, sono il tuo coach. Facciamo musica.", v);
+    void speak(GREETING, v);
   }
 
   async function send(text: string, extra: Record<string, unknown> = {}) {

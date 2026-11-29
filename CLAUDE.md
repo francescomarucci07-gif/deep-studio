@@ -214,6 +214,13 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   `ELEVENLABS_MODEL`), voci in `lib/voices.ts`; senza chiave si usa la voce del browser.
   Una voce alla volta (`lib/voice-client.ts`, 26 nov): ogni `speak` ha un numero; una frase nuova o `stopSpeaking` interrompono
   il download da ElevenLabs e l'audio arrivato tardi non suona (prima tour, lezioni e chat potevano parlare in due).
+  **Frasi fisse dalla cache** (29 nov): tour (`lib/daw/tour.ts`, i dati di `Tour.tsx`), lezioni e saluto hanno un codice
+  (`lib/voice-texts.ts`, hash FNV); il browser le chiede con `GET /api/voce?f=<codice>&v=<voce>&c=<versione>` (niente login, solo
+  frasi della lista; `Cache-Control` s-maxage 1 anno: ElevenLabs le genera una volta per voce) e il lettore le suona mentre
+  arrivano; `preloadVoice` prepara la tappa o il passo dopo. Le risposte della chat restano `POST /api/voce`. Un solo lettore
+  audio, sbloccato al primo tocco (`unlockVoice`: sul telefono prima l'audio veniva bloccato e partiva la voce del browser).
+  La voce del browser solo se scelta o con ElevenLabs non configurato (503); se ElevenLabs non risponde: silenzio.
+  `/api/voce` è fuori dal middleware (una risposta con il cookie di sessione non deve finire nella cache condivisa).
 - **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice; `vitest.config.mts`);
   `e2e/` con Playwright (`playwright.config.ts`: fa la build con un Supabase finto e apre `/prova-studio`, una pagina
   che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|esercizio|esercizio-loggato|studente|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
@@ -273,7 +280,8 @@ ripristini sono sempre un passo a sé. Non si salva tra una visita e l'altra. ~~
 "Cose da sapere").
 
 **Per il 27 nov (chiesto da Francesco il 26 nov, dopo la prova della voce):**
-- **Voce che parte subito**: oggi tra il cambio di step e la voce passa circa un secondo. Piste: il browser aspetta tutto
+- ~~Voce che parte subito~~ e ~~sempre la stessa voce~~ **fatte il 29 nov** (vedi "Voce" in "Cose da sapere"); da provare sul telefono.
+  Appunti di prima: **Voce che parte subito**: tra il cambio di step e la voce passava circa un secondo. Piste: il browser aspetta tutto
   l'audio (`res.blob()` in `voice-client.ts`) invece di suonarlo mentre arriva (`/api/voce` è già in streaming); i testi del
   tour e delle lezioni sono fissi, quindi si possono preparare prima (cache) invece di generarli a ogni clic.
 - **Sempre la stessa voce**: ogni messaggio sembra letto da una voce diversa. Piste: quando ElevenLabs non risponde in tempo

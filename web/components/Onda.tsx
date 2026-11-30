@@ -6,9 +6,9 @@
 // ferma. Solo grafica: niente audio.
 import { useEffect, useRef } from "react";
 
-const GAP = 7; // px tra una linea e l'altra
-const DOT = 1.6; // raggio dei puntini
-const STEP = 4.2; // px tra un puntino e l'altro sulla stessa linea
+const GAP = 4.5; // px tra una linea e l'altra
+const DOT = 1.3; // raggio dei puntini
+const STEP = 3.6; // px tra un puntino e l'altro sulla stessa linea
 
 // rumore deterministico per colonna: ogni linea ha un suo carattere
 const rand = (i: number) => {

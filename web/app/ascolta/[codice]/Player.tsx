@@ -2,6 +2,7 @@
 
 // Il lettore del link di ascolto: fa suonare la fotografia del progetto con lo stesso motore dello studio (Engine), in
 // modalità Song dall'inizio alla fine. Se la canzone è vuota suona in loop il primo pattern pieno.
+// Il cursore sotto l'onda sposta la posizione a battute intere: mentre suona riparte da lì, da fermo Ascolta parte da lì.
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Onda } from "@/components/Onda";
@@ -37,32 +38,51 @@ export function Player({
   const engine = useRef<Engine | null>(null);
   const counted = useRef(false);
   const lastBar = useRef(-1);
+  const lastStep = useRef(-1);
+  const [from, setFrom] = useState(0); // la battuta da cui parte Ascolta (il cursore, da fermo)
+  const seekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const jumping = useRef(false); // mentre il cursore fa ripartire la musica: il motore torna indietro, ma non è la fine
 
-  useEffect(() => () => engine.current?.close(), []);
+  useEffect(
+    () => () => {
+      engine.current?.close();
+      if (seekTimer.current) clearTimeout(seekTimer.current);
+    },
+    [],
+  );
 
   const stop = () => {
     engine.current?.stop();
     setPlaying(false);
     setBar(-1);
+    setFrom(0);
     lastBar.current = -1;
+    lastStep.current = -1;
   };
-  const play = async () => {
+  const play = async (at = from) => {
     if (!engine.current) {
       engine.current = new Engine(
         () => project,
         () => ({ song: hasSong, editing: loopSlot }),
-        (_s, b) => {
-          // la canzone è finita quando il motore torna indietro alla prima battuta
-          if (hasSong && b >= 0 && b < lastBar.current) {
+        (s, b) => {
+          if (jumping.current) return;
+          // la canzone è finita quando il motore torna indietro (alla battuta da cui era partito): o a una battuta prima,
+          // o alla stessa battuta ma dall'inizio (se era partito dall'ultima)
+          if (hasSong && b >= 0 && (b < lastBar.current || (b === lastBar.current && s < lastStep.current))) {
             stop();
             return;
           }
-          if (b >= 0) lastBar.current = b;
+          if (b >= 0) {
+            lastBar.current = b;
+            lastStep.current = s;
+          }
           setBar(b);
         },
       );
     }
-    await engine.current.start(0);
+    lastBar.current = -1;
+    lastStep.current = -1;
+    await engine.current.start(hasSong ? at : 0);
     setPlaying(true);
     // il contatore degli ascolti: una volta per visita
     if (count && !counted.current) {
@@ -74,8 +94,24 @@ export function Player({
     }
   };
 
+  // il cursore: da fermo sceglie da dove partire; mentre suona salta lì (dopo un attimo, così trascinando non riparte a
+  // ogni battuta che attraversa)
+  const seek = (to: number) => {
+    setFrom(to);
+    if (!playing) return;
+    setBar(to);
+    if (seekTimer.current) clearTimeout(seekTimer.current);
+    seekTimer.current = setTimeout(async () => {
+      jumping.current = true;
+      engine.current?.stop();
+      await play(to);
+      jumping.current = false;
+    }, 180);
+  };
+
   const total = hasSong ? songSeconds(project) : 0;
-  const done = hasSong && bar >= 0 ? (bar / bars) * total : 0;
+  const pos = playing && bar >= 0 ? bar : from; // la battuta mostrata
+  const done = hasSong ? (pos / bars) * total : 0;
   return (
     <div className="ds-stack ds-listen ds-glow">
       <section className="ds-module ds-listen-card">
@@ -86,7 +122,7 @@ export function Player({
           {new Date(updatedAt).toLocaleDateString("it-IT", { day: "numeric", month: "long" })}
         </p>
         <div className="ds-row">
-          <button type="button" className="ds-pad ds-pad--primary ds-listen-play" onClick={() => (playing ? stop() : void play())}>
+          <button type="button" className="ds-pad ds-pad--primary ds-listen-play" onClick={() => (playing ? stop() : void play(from))}>
             {playing ? "■ Stop" : "▶ Ascolta"}
           </button>
           {hasSong && (
@@ -97,9 +133,18 @@ export function Player({
         </div>
         <Onda playing={playing} label={playing ? "La traccia sta suonando" : "La traccia è ferma"} />
         {hasSong && (
-          <div className="ds-listen-bar" role="progressbar" aria-label="Avanzamento" aria-valuemin={0} aria-valuemax={bars} aria-valuenow={Math.max(0, bar)}>
-            <span style={{ width: `${bar >= 0 ? ((bar + 1) / bars) * 100 : 0}%` }} />
-          </div>
+          <input
+            type="range"
+            className="ds-listen-seek"
+            aria-label="Posizione nella canzone"
+            aria-valuetext={`battuta ${pos + 1} di ${bars}, ${clock(done)}`}
+            min={0}
+            max={bars - 1}
+            step={1}
+            value={pos}
+            style={{ "--fill": `${bars > 1 ? (pos / (bars - 1)) * 100 : 0}%` } as React.CSSProperties}
+            onChange={(e) => seek(Number(e.target.value))}
+          />
         )}
         <p className="ds-meta">I suoni nascono nel tuo browser mentre ascolti: alza il volume e usa le cuffie per il basso.</p>
       </section>

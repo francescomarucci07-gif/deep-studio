@@ -191,7 +191,9 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
 - **Link di ascolto** (20 nov): menu ⤓ Export → "Link di ascolto" (`Condividi.tsx`): crea, copia, aggiorna o toglie un link
   pubblico `/ascolta/<codice>`. Non si salva audio: la tabella `ascolti` (migrazione 0009, RLS: ognuno i suoi; un link per
   progetto) tiene una fotografia del progetto e la pagina (`app/ascolta/[codice]/`, `Player.tsx`) la fa suonare con `Engine`
-  in modalità Song fino alla fine (canzone vuota = primo pattern in loop). Chi non ha account legge solo con le funzioni
+  in modalità Song fino alla fine (canzone vuota = primo pattern in loop). Il **cursore** sotto l'onda (30 nov, `.ds-listen-seek`) sposta la canzone a
+  battute intere: da fermo sceglie da dove parte Ascolta, mentre suona riparte da lì (dopo 180 ms, `jumping`). `Engine.stop` cambia
+  `run`: gli avvisi dei passi programmati prima dello Stop non arrivano più (prima un salto indietro sembrava la fine canzone). Chi non ha account legge solo con le funzioni
   `ascolto(codice)` e `ascolto_play(codice)` (contatore): nessuno può elencare i link. Codice casuale di 24 caratteri.
   Attenzione: in supabase-js una query parte solo con `await` o `.then` (`void query` non la spedisce).
 - **Modalità lezione** (26 nov): menu ⤓ Export → **Esercizio** (`Esercizio.tsx`): l'insegnante scrive titolo e consegna e crea

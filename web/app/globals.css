@@ -2815,6 +2815,50 @@ ol.ds-led-row {
   background: var(--ds-accent);
   transition: width 200ms linear;
 }
+/* il cursore della canzone nel lettore dei link: si trascina per saltare a una battuta */
+.ds-listen-seek {
+  width: 100%;
+  height: 22px;
+  margin: var(--ds-space-2) 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.ds-listen-seek::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--ds-accent) var(--fill), var(--ds-surface-inset) var(--fill));
+}
+.ds-listen-seek::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--ds-accent) var(--fill), var(--ds-surface-inset) var(--fill));
+}
+.ds-listen-seek::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: #efe9ff;
+  box-shadow: 0 0 10px rgb(180 149 240 / 0.8);
+  appearance: none;
+  -webkit-appearance: none;
+}
+.ds-listen-seek::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: #efe9ff;
+  box-shadow: 0 0 10px rgb(180 149 240 / 0.8);
+}
+.ds-listen-seek:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
 .ds-share-url {
   width: 100%;
   margin: var(--ds-space-2) 0;

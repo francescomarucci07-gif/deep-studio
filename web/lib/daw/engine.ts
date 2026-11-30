@@ -21,6 +21,7 @@ export class Engine {
   private ctx: AudioContext;
   private graph: Graph;
   private timer: ReturnType<typeof setInterval> | null = null;
+  private run = 0; // cambia a ogni Stop: gli avvisi dei passi programmati prima dello Stop non arrivano più
   private step = 0;
   private bar = 0;
   private nextTime = 0;
@@ -120,6 +121,7 @@ export class Engine {
   }
 
   stop() {
+    this.run++;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     for (const c of this.clicks) {
@@ -183,7 +185,8 @@ export class Engine {
       this.recent.push({ t, step: ps, slot });
       if (this.recent.length > 32) this.recent.shift();
       const delay = Math.max(0, (t - this.ctx.currentTime) * 1000);
-      setTimeout(() => this.timer && this.onStep(ps, bar, slot), delay);
+      const run = this.run;
+      setTimeout(() => this.timer && run === this.run && this.onStep(ps, bar, slot), delay);
       this.nextTime += stepDur;
       this.step = (s + 1) % STEPS;
       if (this.step === 0) {

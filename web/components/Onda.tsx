@@ -16,8 +16,23 @@ const rand = (i: number) => {
   return x - Math.floor(x);
 };
 
-export function Onda({ label = "Una forma d'onda che si muove come una traccia che suona" }: { label?: string }) {
+const REST = 0.3; // da ferma l'onda resta lì, bassa e immobile (come un fader abbassato)
+
+// playing = false: l'onda rallenta fino a fermarsi e si abbassa (nei lettori dei link, con Stop); di base suona sempre
+export function Onda({
+  label = "Una forma d'onda che si muove come una traccia che suona",
+  playing = true,
+}: {
+  label?: string;
+  playing?: boolean;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const playingRef = useRef(playing);
+  const wake = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    playingRef.current = playing;
+    wake.current();
+  }, [playing]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -28,7 +43,10 @@ export function Onda({ label = "Una forma d'onda che si muove come una traccia c
     let h = 0;
     let raf = 0;
     let visible = true;
-    const start = performance.now();
+    // l'orologio dell'onda va avanti solo quanto c'è energia: con Stop rallenta piano fino a fermarsi
+    let clock = 4;
+    let energy = playingRef.current ? 1 : REST;
+    let last = performance.now();
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -47,8 +65,7 @@ export function Onda({ label = "Una forma d'onda che si muove come una traccia c
       return `rgba(209,112,143,${0.8 - (k - 0.65) * 1.2})`;
     };
 
-    const draw = (now: number) => {
-      const t = (now - start) / 1000;
+    const draw = (t: number, e: number) => {
       ctx.clearRect(0, 0, w, h);
       const mid = h / 2;
       const cols = Math.ceil(w / GAP);
@@ -63,7 +80,7 @@ export function Onda({ label = "Una forma d'onda che si muove come una traccia c
           0.18 * Math.sin(u * 15.7 - t * 0.9 + 1.3) +
           0.12 * Math.sin(u * 2.1 - t * 0.23);
         const jitter = 0.55 + 0.45 * Math.sin(t * (0.6 + rand(c) * 0.9) + rand(c + 99) * 6.28);
-        const amp = Math.max(0.08, Math.min(1, swell * (0.55 + 0.6 * rand(c)) * jitter)) * (h * 0.46);
+        const amp = Math.max(0.08, Math.min(1, swell * (0.55 + 0.6 * rand(c)) * jitter)) * (h * 0.46) * e;
         for (let y = 0; y <= amp; y += STEP) {
           ctx.fillStyle = colorAt(y / (h * 0.46));
           ctx.beginPath();
@@ -73,7 +90,7 @@ export function Onda({ label = "Una forma d'onda che si muove come una traccia c
         }
         // qualche scintilla sopra e sotto la linea, che appare e scompare
         const spark = Math.sin(t * (1.1 + rand(c + 7)) + rand(c + 31) * 6.28);
-        if (spark > 0.75) {
+        if (spark > 0.75 && e > 0.5) {
           ctx.fillStyle = `rgba(239,233,255,${(spark - 0.75) * 2.4})`;
           const dy = amp + 6 + rand(c + 13) * h * 0.12;
           ctx.beginPath();
@@ -90,7 +107,7 @@ export function Onda({ label = "Una forma d'onda che si muove come una traccia c
         [9.5, 0.7, 0, "rgba(239,233,255,0.9)"],
         [5.2, -0.45, 2.1, "rgba(180,149,240,0.8)"],
       ] as const) {
-        const life = Math.max(0, Math.sin(t * 0.32 + phase)); // a volte c'è, a volte no
+        const life = Math.max(0, Math.sin(t * 0.32 + phase)) * e; // a volte c'è, a volte no
         if (life < 0.05) continue;
         ctx.fillStyle = tint;
         for (let x = 0; x <= w; x += 3) {
@@ -105,19 +122,27 @@ export function Onda({ label = "Una forma d'onda che si muove come una traccia c
     };
 
     const loop = (now: number) => {
-      draw(now);
-      if (visible && !still) raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const target = playingRef.current ? 1 : REST;
+      energy += (target - energy) * Math.min(1, dt * 2.5);
+      clock += dt * ((energy - REST) / (1 - REST));
+      draw(clock, energy);
+      const settled = !playingRef.current && Math.abs(energy - REST) < 0.003;
+      if (visible && !still && !settled) raf = requestAnimationFrame(loop);
     };
     const restart = () => {
       cancelAnimationFrame(raf);
-      if (visible && !document.hidden) raf = requestAnimationFrame(loop);
+      last = performance.now();
+      if (visible && !document.hidden && !still) raf = requestAnimationFrame(loop);
     };
+    wake.current = restart;
 
     resize();
-    draw(start + 4000); // un primo disegno subito (e l'unico, per chi chiede meno animazioni)
+    draw(clock, energy); // un primo disegno subito (e l'unico, per chi chiede meno animazioni)
     const ro = new ResizeObserver(() => {
       resize();
-      draw(performance.now());
+      draw(clock, energy);
     });
     ro.observe(canvas);
     const io = new IntersectionObserver(([e]) => {
@@ -127,8 +152,9 @@ export function Onda({ label = "Una forma d'onda che si muove come una traccia c
     io.observe(canvas);
     const onHide = () => (document.hidden ? cancelAnimationFrame(raf) : restart());
     document.addEventListener("visibilitychange", onHide);
-    if (!still) restart();
+    restart();
     return () => {
+      wake.current = () => undefined;
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();

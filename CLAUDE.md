@@ -287,8 +287,11 @@ ripristini sono sempre un passo a sé. Non si salva tra una visita e l'altra. ~~
 - **Sempre la stessa voce**: ogni messaggio sembra letto da una voce diversa. Piste: quando ElevenLabs non risponde in tempo
   si ripiega sulla voce del browser (un'altra voce); controllare i log di `/api/voce` (502?) e scegliere una sola voce per
   tutto lo studio (oggi c'è la scelta nella chat, `ds-coach-voce-id`).
-- **Design delle pagine d'ingresso**: la pagina di entrata (home e Accedi) e quella del link (ascolto ed esercizio) sono uno
-  schermo di un colore solo: da ripensare.
+- ~~Design delle pagine d'ingresso~~ **fatto il 30 nov** (scelto con Spencer lo stile "Club di notte"): sfondo con luce viola e
+  azzurra (`.ds-glow` su body con `:has`), titolo grande a sfumatura, e l'onda `components/Onda.tsx`: canvas con linee fitte a
+  puntini che respirano, due curve luminose e scintille, lenta, come il video di riferimento di Francesco; si ferma quando non
+  si vede e per chi chiede meno animazioni. `playing` = false (lettori di ascolto ed esercizio, `Player.tsx`) la fa rallentare
+  e abbassare con Stop. Home (`app/page.tsx`) con testo nuovo, Accedi ("Entra nello studio."), lettori dei link.
 
 **Idee per i prossimi giorni (lista del 17 nov; ✱ = consigliate per prime):**
 - Studio: ~~scala nel Roll~~ **fatta il 20 nov**; ~~progetti modello per genere~~ **fatti il 21 nov**; ~~quantize e velocity nel Roll~~ **fatti il 21 nov** (corsia Vel per step);

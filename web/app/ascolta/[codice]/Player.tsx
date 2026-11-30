@@ -4,6 +4,7 @@
 // modalità Song dall'inizio alla fine. Se la canzone è vuota suona in loop il primo pattern pieno.
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Onda } from "@/components/Onda";
 import { Engine } from "@/lib/daw/engine";
 import { SLOTS, isEmptyPattern, songLength, songSeconds, type Project, type Slot } from "@/lib/daw/project";
 import { createClient } from "@/lib/supabase/client";
@@ -76,7 +77,7 @@ export function Player({
   const total = hasSong ? songSeconds(project) : 0;
   const done = hasSong && bar >= 0 ? (bar / bars) * total : 0;
   return (
-    <div className="ds-stack ds-listen">
+    <div className="ds-stack ds-listen ds-glow">
       <section className="ds-module ds-listen-card">
         <p className="ds-meta">{label}</p>
         <h1 className="ds-heading">{title}</h1>
@@ -94,6 +95,7 @@ export function Player({
             </span>
           )}
         </div>
+        <Onda playing={playing} label={playing ? "La traccia sta suonando" : "La traccia è ferma"} />
         {hasSong && (
           <div className="ds-listen-bar" role="progressbar" aria-label="Avanzamento" aria-valuemin={0} aria-valuemax={bars} aria-valuenow={Math.max(0, bar)}>
             <span style={{ width: `${bar >= 0 ? ((bar + 1) / bars) * 100 : 0}%` }} />

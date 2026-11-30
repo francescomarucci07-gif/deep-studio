@@ -3108,3 +3108,29 @@ body:has(.ds-glow) {
     height: 120px;
   }
 }
+.ds-enter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-4);
+  padding-top: var(--ds-space-5);
+  text-align: center;
+}
+.ds-enter .ds-home-kicker,
+.ds-enter-title {
+  margin: 0;
+}
+.ds-enter-title {
+  font-size: clamp(2.2rem, 6vw, 3.6rem);
+}
+.ds-enter-card {
+  width: min(100%, 28rem);
+  text-align: left;
+}
+.ds-enter .ds-onda {
+  height: 110px;
+}
+.ds-listen .ds-onda {
+  height: 120px;
+  margin: var(--ds-space-2) 0;
+}

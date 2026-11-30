@@ -2,12 +2,13 @@
 
 // Il lettore del link di ascolto: fa suonare la fotografia del progetto con lo stesso motore dello studio (Engine), in
 // modalità Song dall'inizio alla fine. Se la canzone è vuota suona in loop il primo pattern pieno.
-// Il cursore sotto l'onda sposta la posizione a battute intere: mentre suona riparte da lì, da fermo Ascolta parte da lì.
+// Il cursore sotto l'onda sposta la posizione a sedicesimi (circa un ottavo di secondo): mentre suona riparte da lì, da
+// fermo Ascolta parte da lì.
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Onda } from "@/components/Onda";
 import { Engine } from "@/lib/daw/engine";
-import { SLOTS, isEmptyPattern, songLength, songSeconds, type Project, type Slot } from "@/lib/daw/project";
+import { SLOTS, STEPS, isEmptyPattern, songLength, songSeconds, type Project, type Slot } from "@/lib/daw/project";
 import { createClient } from "@/lib/supabase/client";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
@@ -34,12 +35,13 @@ export function Player({
   const loopSlot: Slot = useMemo(() => SLOTS.find((s) => !isEmptyPattern(project.patterns[s])) ?? "A", [project]);
   const bars = hasSong ? songLength(project) : 0;
   const [playing, setPlaying] = useState(false);
-  const [bar, setBar] = useState(-1);
+  const steps = bars * STEPS; // la canzone in sedicesimi: la scala del cursore
+  const [cur, setCur] = useState(-1); // il sedicesimo che suona (-1 = fermo)
   const engine = useRef<Engine | null>(null);
   const counted = useRef(false);
   const lastBar = useRef(-1);
   const lastStep = useRef(-1);
-  const [from, setFrom] = useState(0); // la battuta da cui parte Ascolta (il cursore, da fermo)
+  const [from, setFrom] = useState(0); // il sedicesimo da cui parte Ascolta (il cursore, da fermo)
   const seekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const jumping = useRef(false); // mentre il cursore fa ripartire la musica: il motore torna indietro, ma non è la fine
 
@@ -54,7 +56,7 @@ export function Player({
   const stop = () => {
     engine.current?.stop();
     setPlaying(false);
-    setBar(-1);
+    setCur(-1);
     setFrom(0);
     lastBar.current = -1;
     lastStep.current = -1;
@@ -76,13 +78,13 @@ export function Player({
             lastBar.current = b;
             lastStep.current = s;
           }
-          setBar(b);
+          setCur(b >= 0 ? b * STEPS + (s % STEPS) : -1);
         },
       );
     }
     lastBar.current = -1;
     lastStep.current = -1;
-    await engine.current.start(hasSong ? at : 0);
+    await engine.current.start(hasSong ? Math.floor(at / STEPS) : 0, 0, hasSong ? at % STEPS : 0);
     setPlaying(true);
     // il contatore degli ascolti: una volta per visita
     if (count && !counted.current) {
@@ -95,11 +97,11 @@ export function Player({
   };
 
   // il cursore: da fermo sceglie da dove partire; mentre suona salta lì (dopo un attimo, così trascinando non riparte a
-  // ogni battuta che attraversa)
+  // ogni punto che attraversa)
   const seek = (to: number) => {
     setFrom(to);
     if (!playing) return;
-    setBar(to);
+    setCur(to);
     if (seekTimer.current) clearTimeout(seekTimer.current);
     seekTimer.current = setTimeout(async () => {
       jumping.current = true;
@@ -110,8 +112,8 @@ export function Player({
   };
 
   const total = hasSong ? songSeconds(project) : 0;
-  const pos = playing && bar >= 0 ? bar : from; // la battuta mostrata
-  const done = hasSong ? (pos / bars) * total : 0;
+  const pos = playing && cur >= 0 ? cur : from; // il sedicesimo mostrato
+  const done = hasSong && steps ? (pos / steps) * total : 0;
   return (
     <div className="ds-stack ds-listen ds-glow">
       <section className="ds-module ds-listen-card">
@@ -127,7 +129,7 @@ export function Player({
           </button>
           {hasSong && (
             <span className="ds-listen-time" aria-live="off">
-              {clock(done)} / {clock(total)}
+              {clock(Math.floor(done))} / {clock(total)}
             </span>
           )}
         </div>
@@ -137,12 +139,12 @@ export function Player({
             type="range"
             className="ds-listen-seek"
             aria-label="Posizione nella canzone"
-            aria-valuetext={`battuta ${pos + 1} di ${bars}, ${clock(done)}`}
+            aria-valuetext={`${clock(Math.floor(done))} di ${clock(total)}, battuta ${Math.floor(pos / STEPS) + 1}`}
             min={0}
-            max={bars - 1}
+            max={steps - 1}
             step={1}
             value={pos}
-            style={{ "--fill": `${bars > 1 ? (pos / (bars - 1)) * 100 : 0}%` } as React.CSSProperties}
+            style={{ "--fill": `${steps > 1 ? (pos / (steps - 1)) * 100 : 0}%` } as React.CSSProperties}
             onChange={(e) => seek(Number(e.target.value))}
           />
         )}

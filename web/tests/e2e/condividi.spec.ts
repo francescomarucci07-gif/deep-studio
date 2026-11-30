@@ -58,12 +58,12 @@ test("il lettore: il cursore sposta la canzone, da fermo e mentre suona", async 
   await apri(page, "ascolta");
   await page.route("**/rest/v1/rpc/ascolto_play", (r) => r.fulfill({ status: 204, body: "" }));
   const cursore = page.getByRole("slider", { name: "Posizione nella canzone" });
-  await expect(cursore).toHaveAttribute("max", "3");
-  // da fermo: scelgo la battuta 3 (0:03 su 0:07) e Ascolta parte da lì
-  await cursore.fill("2");
+  await expect(cursore).toHaveAttribute("max", "63"); // 4 battute × 16 sedicesimi
+  // da fermo: scelgo metà canzone (0:03 su 0:07), anche a metà battuta, e Ascolta parte da lì
+  await cursore.fill("37");
   await expect(page.locator(".ds-listen-time")).toHaveText("0:03 / 0:07");
   await page.getByRole("button", { name: "▶ Ascolta" }).click();
-  await expect(cursore).toHaveValue(/^[23]$/);
+  await expect.poll(async () => Number(await cursore.inputValue())).toBeGreaterThanOrEqual(37);
   // mentre suona: torno all'inizio e la canzone riparte da lì
   await cursore.fill("0");
   await expect(page.locator(".ds-listen-time")).toHaveText(/0:0[0-2] \/ 0:07/);

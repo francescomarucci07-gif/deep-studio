@@ -21,6 +21,7 @@ export class Engine {
   private ctx: AudioContext;
   private graph: Graph;
   private timer: ReturnType<typeof setInterval> | null = null;
+  private midBar = false; // partito a metà battuta: le automazioni di questa battuta vanno messe subito
   private run = 0; // cambia a ogni Stop: gli avvisi dei passi programmati prima dello Stop non arrivano più
   private step = 0;
   private bar = 0;
@@ -72,13 +73,15 @@ export class Engine {
 
   // fromBar: in modalità song la battuta da cui partire (il marker); a fine canzone si torna lì.
   // countIn: quanti click di metronomo (uno per battito) prima della prima battuta; 0 = parte subito.
-  async start(fromBar = 0, countIn = 0) {
+  // fromStep: lo step (0–15) della battuta da cui partire, per partire a metà battuta (il cursore del lettore dei link).
+  async start(fromBar = 0, countIn = 0, fromStep = 0) {
     // prima sblocco l'audio, poi aspetto il limiter: su iPhone e Safari l'audio parte solo se resume() arriva nello
     // stesso istante del tocco (prima di qualsiasi await), altrimenti resta muto
     const unlocked = this.ctx.resume();
     await this.ready;
     await unlocked;
-    this.step = 0;
+    this.step = Math.max(0, Math.min(STEPS - 1, Math.floor(fromStep)));
+    this.midBar = this.step > 0;
     this.recent = [];
     this.bar = fromBar;
     this.loopFrom = fromBar;
@@ -180,7 +183,8 @@ export class Engine {
       if (this.metronome && s % 4 === 0 && !late) this.graph.click(this.nextTime, s === 0);
       // swing: gli step in levare (2, 4, 6… contando da 1) arrivano un po' dopo
       const t = this.nextTime + (s % 2 === 1 ? p.swing * stepDur : 0);
-      if (song && s === 0) this.graph.automateBar(bar, this.nextTime, STEPS * stepDur, songLength(p) - 1);
+      if (song && (s === 0 || this.midBar)) this.graph.automateBar(bar, this.nextTime - s * stepDur, STEPS * stepDur, songLength(p) - 1);
+      this.midBar = false;
       if (slot && !late) this.graph.playStep(p.patterns[slot], ps, t, stepDur);
       this.recent.push({ t, step: ps, slot });
       if (this.recent.length > 32) this.recent.shift();

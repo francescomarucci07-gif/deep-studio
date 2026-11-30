@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { Onda } from "@/components/Onda";
 import { hasSupabase } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
 // Sempre al momento della richiesta: dipende da chi ha fatto il login.
 export const dynamic = "force-dynamic";
+
+const COSE = ["Beat e Roll", "Mixer con bus e plugin", "6 lezioni guidate", "Il coach ti ascolta mentre suoni", "Link di ascolto", "Export per FL Studio"];
 
 export default async function Home() {
   let loggedIn = false;
@@ -13,20 +16,25 @@ export default async function Home() {
   }
 
   return (
-    <section className="ds-module">
-      <h1 className="ds-module-title">Deep Studio</h1>
-      <div className="ds-stack">
-        <p className="ds-heading">Il tuo mix, ascoltato da un mentore che parla FL Studio.</p>
-        <p className="ds-lead">
-          Carica l&apos;export della traccia (e gli stem, se vuoi): misuriamo loudness, low end, stereo e
-          sezioni, e il coach ti dà 3–5 note da provare subito sul mixer.
+    <div className="ds-glow ds-home">
+      <section className="ds-home-hero">
+        <p className="ds-home-kicker">House nel browser · con un coach</p>
+        <h1 className="ds-home-title">Accendi lo studio.</h1>
+        <p className="ds-home-lead">
+          Crea la tua prima traccia house stasera, senza installare niente. Il coach vede il tuo progetto e ti guida passo
+          per passo, anche a voce.
         </p>
-        <div className="ds-row">
-          <Link href={loggedIn ? "/studio" : "/accedi"} className="ds-pad ds-pad--primary">
-            {loggedIn ? "Vai allo studio" : "Entra"}
-          </Link>
-        </div>
-      </div>
-    </section>
+        <Link href={loggedIn ? "/studio" : "/accedi"} className="ds-pad ds-pad--primary ds-home-cta">
+          {loggedIn ? "Vai allo studio" : "Entra"}
+        </Link>
+        {!loggedIn && <p className="ds-home-note">Gratis · niente password: ti mando un link per email</p>}
+      </section>
+      <Onda />
+      <ul className="ds-home-chips" aria-label="Cosa trovi nello studio">
+        {COSE.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ul>
+    </div>
   );
 }

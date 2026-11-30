@@ -3026,3 +3026,134 @@ ol.ds-led-row {
   border-color: var(--ds-accent);
   color: var(--ds-accent);
 }
+
+/* ---- pagine d'ingresso (home, Accedi, link): luce viola e azzurra soffusa e l'onda che scorre (Onda.tsx) ---- */
+body:has(.ds-glow) {
+  background:
+    radial-gradient(900px 520px at 78% 12%, rgb(154 116 224 / 0.26), transparent 60%),
+    radial-gradient(700px 480px at 8% 88%, rgb(108 195 220 / 0.14), transparent 60%),
+    var(--ds-bg);
+  background-attachment: fixed;
+}
+.ds-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-7);
+  padding-top: var(--ds-space-6);
+}
+.ds-home-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.ds-home-kicker {
+  margin: 0 0 var(--ds-space-3);
+  color: var(--ds-accent-strong);
+  font: 600 var(--ds-text-xs) var(--ds-font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.ds-home-title {
+  margin: 0 0 var(--ds-space-4);
+  font-size: clamp(2.8rem, 8vw, 5rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  background: linear-gradient(90deg, #efe9ff, var(--ds-accent-strong) 55%, var(--hw-lcd-text));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ds-home-lead {
+  max-width: 34rem;
+  margin: 0 0 var(--ds-space-5);
+  color: var(--ds-text-muted);
+  font-size: 1.15rem;
+}
+.ds-home-cta {
+  min-width: 10rem;
+}
+.ds-home-note {
+  margin: var(--ds-space-3) 0 0;
+  color: var(--ds-text-faint);
+  font-size: var(--ds-text-sm);
+}
+.ds-home-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ds-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ds-home-chips li {
+  padding: 6px 14px;
+  border: 1px solid var(--ds-border-strong);
+  border-radius: 999px;
+  background: rgb(27 24 38 / 0.6);
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-sm);
+}
+
+.ds-onda {
+  position: relative;
+  height: 140px;
+  overflow: hidden;
+  /* le barre entrano e escono sfumando dai bordi */
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.ds-onda-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  height: 100%;
+  animation: ds-onda 32s linear infinite;
+}
+.ds-onda-track span {
+  width: 5px;
+  margin-right: 4px;
+  border-radius: 3px;
+  background: linear-gradient(var(--hw-led-red, #d1708f), var(--ds-accent) 35%, var(--hw-lcd-text) 50%, var(--ds-accent) 65%, #d1708f);
+}
+/* a destra della testina la parte che deve ancora suonare: più spenta */
+.ds-onda::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 50%;
+  background: rgb(14 12 20 / 0.55);
+  pointer-events: none;
+}
+.ds-onda-head {
+  position: absolute;
+  top: 6%;
+  bottom: 6%;
+  left: 50%;
+  z-index: 1;
+  width: 2px;
+  border-radius: 1px;
+  background: #efe9ff;
+  box-shadow: 0 0 10px rgb(180 149 240 / 0.8);
+}
+@keyframes ds-onda {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-onda-track {
+    animation: none;
+  }
+}
+@media (max-width: 640px) {
+  .ds-onda {
+    height: 96px;
+  }
+  .ds-onda-track span {
+    width: 4px;
+    margin-right: 3px;
+  }
+}

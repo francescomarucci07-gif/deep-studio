@@ -52,7 +52,8 @@ db/         migrations/ 0001 init (tabelle, RLS, bucket, realtime), 0002 advisor
             0004 progetti dello studio (projects) + coach_messages.project_id, 0005 cronologia (project_versions),
             0006–0007 segnalazioni dallo studio (tabella segnalazioni, limite di 30 al giorno con un trigger),
             0008 admins + segnalazioni lette e segnate risolte dagli admin, 0009 link di ascolto (ascolti),
-            0010 consumi del coach per gli admin (funzione consumi_coach: solo totali), 0011 esercizi (modalità lezione)
+            0010 consumi del coach per gli admin (funzione consumi_coach: solo totali), 0011 esercizi (modalità lezione),
+            0012 una copia per studente (projects.esercizio_id, esercizio_mia_copia)
 web/        app Next.js 15 (login, studio, nuova analisi, stato job, privacy); design/tokens.css =
             unica fonte di colori e stili (palette "Neon morbido"; font Geist, Chakra Petch, Geist Mono
             caricati in app/layout.tsx con next/font). Collegamento a Supabase e Vercel: docs/DEPLOY.md
@@ -205,6 +206,9 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   crea "Esercizio · titolo" tra i progetti dello studente); senza login passa da `/accedi?next=…` (LoginForm porta `next` nel
   link magico). Nello studio dello studente la scheda `Consegna.tsx` in basso a sinistra, e il coach la legge in `describe()`
   (dà indizi, non la soluzione: `crea-v32`). L'insegnante non vede ancora le copie degli studenti (serve il loro consenso).
+  **Rifiniture** (1 dic): una copia per studente (migrazione 0012: `projects.esercizio_id`; `esercizio_copia` riapre la copia che
+  c'è già e non la riconta; la pagina chiede `esercizio_mia_copia` e mostra "Apri la tua copia"); sezione **I miei esercizi** in
+  Il tuo studio (`app/studio/page.tsx`, `CopiaLink.tsx`: link, copie, Apri il progetto); il tour nomina Esercizio nella tappa Export.
 - **Consumi del coach** (24 nov): pagina **/studio/consumi** (solo admin, link "Consumi" in Il tuo studio): costo, risposte,
   token per periodo (7/30/90 giorni), per persona (numero, niente email) e per giorno, stima al mese per persona e per 20
   amici. Legge la funzione `consumi_coach(giorni)` (migrazione 0010, security definer: solo totali, mai il testo; errore
@@ -226,7 +230,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   `/api/voce` è fuori dal middleware (una risposta con il cookie di sessione non deve finire nella cache condivisa).
 - **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice; `vitest.config.mts`);
   `e2e/` con Playwright (`playwright.config.ts`: fa la build con un Supabase finto e apre `/prova-studio`, una pagina
-  che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|esercizio|esercizio-loggato|studente|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
+  che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|esercizio|esercizio-loggato|esercizio-copiato|studente|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
   la rete verso database e coach è finta, aiuti in `aiuto.ts`). Le prove controllano risultati, non millisecondi.
 - **Stati del job** (enum `job_status`): `in_coda → in_analisi → separazione_stem → coach → pronta`,
   più `errore`. L'utente crea solo job `in_coda` e può rimettere in coda un job in errore con

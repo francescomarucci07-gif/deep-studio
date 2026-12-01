@@ -39,5 +39,7 @@ export default async function EsercizioPage({
   const { errore } = await searchParams;
   const supabase = await createClient();
   const loggato = Boolean((await supabase.auth.getUser()).data.user);
-  return <EsercizioView codice={codice} row={row} loggato={loggato} errore={Boolean(errore)} />;
+  // ce l'ha già? (migrazione 0012) allora il pulsante la riapre invece di farne un'altra
+  const miaCopia = loggato ? (((await supabase.rpc("esercizio_mia_copia", { p_codice: codice })).data as string | null) ?? null) : null;
+  return <EsercizioView codice={codice} row={row} loggato={loggato} errore={Boolean(errore)} miaCopia={miaCopia} />;
 }

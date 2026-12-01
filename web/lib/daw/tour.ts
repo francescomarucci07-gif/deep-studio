@@ -85,7 +85,7 @@ export const TOUR: TourStep[] = [
   },
   {
     title: "Esporta e chiedi un parere",
-    text: "Quando sei pronto, Export ti dà la traccia in WAV, gli stem (un WAV per strumento) o le note in MIDI, da portare in FL Studio. Link di ascolto crea un link da mandare agli amici: ascoltano la traccia dal telefono, anche senza account. Parere mi fa ascoltare l'export e ti dico cosa sistemare nel mix. Se sbagli qualcosa, le frecce accanto a Versioni annullano e ripetono l'ultima modifica, come Ctrl+Z e Ctrl+Y; Versioni ti riporta a una versione salvata.",
+    text: "Quando sei pronto, Export ti dà la traccia in WAV, gli stem (un WAV per strumento) o le note in MIDI, da portare in FL Studio. Link di ascolto crea un link da mandare agli amici: ascoltano la traccia dal telefono, anche senza account. Esercizio è per chi insegna: scrivi una consegna e mandi il link, e ogni studente si copia il progetto nel suo studio. Parere mi fa ascoltare l'export e ti dico cosa sistemare nel mix. Se sbagli qualcosa, le frecce accanto a Versioni annullano e ripetono l'ultima modifica, come Ctrl+Z e Ctrl+Y; Versioni ti riporta a una versione salvata.",
     target: ".hw-transport",
     view: "beat",
   },

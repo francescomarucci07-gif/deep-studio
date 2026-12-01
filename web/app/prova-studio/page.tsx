@@ -67,12 +67,13 @@ export default async function ProvaStudio({ searchParams }: { searchParams: Prom
   if (p === "ascolta")
     return <Player codice="codicediprova12345678" title="Prova ascolto" project={normalize({ ...starter, bpm: 140 })} updatedAt="2026-11-20T10:00:00Z" />;
   // la pagina di un esercizio (/esercizio/<codice>), da fuori (senza login) o da dentro
-  if (p === "esercizio" || p === "esercizio-loggato")
+  if (p === "esercizio" || p === "esercizio-loggato" || p === "esercizio-copiato")
     return (
       <EsercizioView
         codice="codicediprova12345678"
         row={{ title: "Bassline in levare", consegna: "Scrivi una bassline in levare nel pattern A.\nPoi mettila nella canzone.", data: starter, copie: 2, updated_at: "2026-11-26T10:00:00Z" }}
-        loggato={p === "esercizio-loggato"}
+        loggato={p !== "esercizio"}
+        miaCopia={p === "esercizio-copiato" ? "00000000-0000-0000-0000-000000000003" : null}
         errore={false}
       />
     );

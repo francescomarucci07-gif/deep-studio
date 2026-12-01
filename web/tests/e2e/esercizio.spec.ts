@@ -48,6 +48,10 @@ test("pagina dell'esercizio: consegna, ascolto e Copia nel mio studio (con e sen
   await expect(page.locator('form[action="/esercizio/codicediprova12345678/copia"]')).toHaveAttribute("method", "post");
   await apri(page, "esercizio-loggato");
   await expect(page.getByText("Nasce un progetto tuo")).toBeVisible();
+  // chi ce l'ha già: niente seconda copia, il pulsante riapre la sua
+  await apri(page, "esercizio-copiato");
+  await expect(page.getByRole("link", { name: "Apri la tua copia" })).toHaveAttribute("href", "/studio/crea/00000000-0000-0000-0000-000000000003");
+  await expect(page.getByRole("button", { name: "Copia nel mio studio" })).toHaveCount(0);
   expect(err).toEqual([]);
 });
 

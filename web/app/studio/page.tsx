@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SupabaseMissing } from "@/components/SupabaseMissing";
 import { TEMPLATES, TEMPLATE_IDS } from "@/lib/daw/templates";
+import { CopiaLink } from "./CopiaLink";
 import { ProjectActions } from "./ProjectActions";
 import { JOB_STEPS } from "@/lib/jobs";
 import { STAGES, SUBGENRES, labelOf } from "@/lib/options";
@@ -16,6 +17,7 @@ type Job = { id: string; status: string; created_at: string };
 type Version = { id: string; version_no: number; stage: string; jobs: Job[] };
 type Track = { id: string; title: string; subgenre: string; track_versions: Version[] };
 type Project = { id: string; title: string; bpm: number; updated_at: string };
+type Esercizio = { codice: string; title: string; copie: number; project_id: string; updated_at: string };
 
 function statusLabel(status: string) {
   if (status === "errore") return "Errore";
@@ -30,17 +32,20 @@ export default async function Studio() {
   } = await supabase.auth.getUser();
 
   // La RLS restituisce solo le righe dell'utente loggato: nessun filtro owner_id qui.
-  const [{ data, error }, { data: projectRows }] = await Promise.all([
+  const [{ data, error }, { data: projectRows }, { data: esercizioRows }] = await Promise.all([
     supabase
       .from("tracks")
       .select("id, title, subgenre, track_versions(id, version_no, stage, jobs(id, status, created_at))")
       .order("created_at", { ascending: false }),
     supabase.from("projects").select("id, title, bpm, updated_at").order("updated_at", { ascending: false }),
+    // gli esercizi che ho creato (RLS: solo i miei), per ritrovarli senza aprire ogni progetto
+    supabase.from("esercizi").select("codice, title, copie, project_id, updated_at").order("updated_at", { ascending: false }),
   ]);
   // la tabella admins risponde solo per sé stessi (RLS): c'è una riga = sei admin, vedi il link alle segnalazioni
   const { data: admin } = user ? await supabase.from("admins").select("user_id").eq("user_id", user.id).maybeSingle() : { data: null };
   const tracks = (data ?? []) as Track[];
   const projects = (projectRows ?? []) as Project[];
+  const esercizi = (esercizioRows ?? []) as Esercizio[];
 
   return (
     <div className="ds-stack">
@@ -111,6 +116,34 @@ export default async function Studio() {
           </ul>
         )}
       </section>
+
+      {esercizi.length > 0 && (
+        <section className="ds-module" aria-labelledby="ds-miei-esercizi">
+          <h2 id="ds-miei-esercizi" className="ds-module-title">
+            I miei esercizi
+          </h2>
+          <ul className="ds-list">
+            {esercizi.map((e) => (
+              <li key={e.codice}>
+                <div>
+                  <strong>{e.title}</strong>
+                  <div className="ds-meta">
+                    {e.copie === 1 ? "1 copia" : `${e.copie} copie`} · aggiornato il{" "}
+                    {new Date(e.updated_at).toLocaleDateString("it-IT", { day: "numeric", month: "short" })}
+                  </div>
+                </div>
+                <div className="ds-row">
+                  <CopiaLink path={`/esercizio/${e.codice}`} />
+                  <Link href={`/studio/crea/${e.project_id}`} className="ds-pad">
+                    Apri il progetto
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="ds-meta">Per cambiare la consegna o rifare la fotografia: apri il progetto, poi ⤓ Export → Esercizio.</p>
+        </section>
+      )}
 
       <section className="ds-module">
         <div className="ds-row ds-row--between">

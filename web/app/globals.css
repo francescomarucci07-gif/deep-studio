@@ -2679,6 +2679,11 @@ ol.ds-led-row {
   box-shadow: 0 14px 40px rgb(0 0 0 / 0.55);
   transform: translateX(-50%);
 }
+/* nei passi che si fanno nei pannelli in basso (i synth sotto il Roll) la scheda sale, per non coprirli */
+.ds-lesson[data-top="true"] {
+  top: 120px;
+  bottom: auto;
+}
 .ds-lesson[data-small="true"] {
   width: auto;
   padding: 6px 12px;

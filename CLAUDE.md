@@ -129,6 +129,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   la sesta del 23 nov, dopo la segnalazione "non trovo il bus": mute e fader del bus Drums, + Nuovo bus, Chords e Lead dentro,
   un plugin sul bus, il Send del clap; la settima dell'1 dic: Sub, Filter passa-alto su Chords e Lead, Compressore sul Bass, kick
   sopra il basso, sidechain con il Play; coach `crea-v33`); ogni passo ha
+  (se `top: true`, la scheda sale in alto per non coprire i synth sotto il Roll: `data-top`)
   istruzione, suggerimento e `done(ctx)` che guarda il progetto: quando è vero la lezione va avanti da sola. La prima
   parte da un pattern vuoto. "Chiedi al coach" manda il passo nella chat. Lezioni finite in `ds-lezioni` (browser).
   Al primo login (`auth/callback`), se l'account non ha progetti e non ha visto il tour, si crea un progetto

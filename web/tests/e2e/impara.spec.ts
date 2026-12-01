@@ -109,10 +109,9 @@ test("lezione 7, il low end: apre il Roll sul basso, Sub fa andare avanti e port
   const titolo = page.locator(".ds-lesson .ds-lesson-title");
   await expect(titolo).toHaveText(/1\/6/);
   await expect(page.locator(".console-stage")).toHaveAttribute("data-view", "roll");
-  // la scheda della lezione copre il pannello Bass synth: la riduco toccando il titolo, come farebbe chi la segue
-  await titolo.click();
+  // in questo passo la scheda sta in alto: il pannello Bass synth in basso resta libero
+  await expect(page.locator(".ds-lesson")).toHaveAttribute("data-top", "true");
   await page.getByRole("button", { name: "Sub", exact: true }).click();
-  await titolo.click();
   await expect(titolo).toHaveText(/2\/6/);
   await expect(page.locator(".console-stage")).toHaveAttribute("data-view", "mixer");
   expect(err).toEqual([]);

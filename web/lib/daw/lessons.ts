@@ -19,6 +19,7 @@ export type LessonStep = {
   hint: string; // se ti blocchi
   view?: LessonView; // la pagina da aprire per questo passo
   roll?: "bass" | "lead" | "chords"; // la scheda del Roll
+  top?: boolean; // la scheda della lezione va in alto: il passo si fa nei pannelli in basso (i synth sotto il Roll)
   done: (c: LessonCtx) => boolean;
 };
 
@@ -96,9 +97,10 @@ export const LESSONS: Lesson[] = [
       },
       {
         text: "Scegli un suono di basso diverso da Saw, per esempio Sub per un low end pulito o Reese per uno più scuro.",
-        hint: "I suoni sono nel pannello Bass synth sotto il Roll: clicca un nome e lo senti subito. Se questa scheda copre il pannello, tocca il suo titolo per rimpicciolirla.",
+        hint: "I suoni sono nel pannello Bass synth sotto il Roll: clicca un nome e lo senti subito.",
         view: "roll",
         roll: "bass",
+        top: true,
         done: (c) => (pat(c).sounds?.bass ?? c.project.bassSound).wave !== "sawtooth",
       },
       {
@@ -277,9 +279,10 @@ export const LESSONS: Lesson[] = [
     steps: [
       {
         text: "Nel Roll, scheda Bass, scegli il suono Sub: è quasi un'onda pura, profonda e pulita. È il basso più facile da far stare insieme al kick.",
-        hint: "I suoni sono nel pannello Bass synth sotto il Roll (se questa scheda lo copre, tocca il suo titolo per rimpicciolirla). Sub ha poche armoniche: occupa solo i bassi e lascia spazio al resto.",
+        hint: "I suoni sono nel pannello Bass synth sotto il Roll. Sub ha poche armoniche: occupa solo i bassi e lascia spazio al resto.",
         view: "roll",
         roll: "bass",
+        top: true,
         done: (c) => (pat(c).sounds?.bass ?? c.project.bassSound).wave === "sub",
       },
       {

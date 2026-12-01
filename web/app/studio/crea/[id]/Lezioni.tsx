@@ -166,7 +166,7 @@ export function Lezioni({
         </div>
       )}
       {lesson && active && (
-        <div className="ds-lesson" data-small={small} role="region" aria-label={`Lezione: ${lesson.title}`} aria-live="polite">
+        <div className="ds-lesson" data-small={small} data-top={!!step?.top && !small} role="region" aria-label={`Lezione: ${lesson.title}`} aria-live="polite">
           <div className="ds-tour-head">
             <button type="button" className="ds-lesson-title" onClick={() => setSmall(!small)} title={small ? "Apri la lezione" : "Riduci"}>
               Lezione · {lesson.title}

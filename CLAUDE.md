@@ -53,7 +53,7 @@ db/         migrations/ 0001 init (tabelle, RLS, bucket, realtime), 0002 advisor
             0006–0007 segnalazioni dallo studio (tabella segnalazioni, limite di 30 al giorno con un trigger),
             0008 admins + segnalazioni lette e segnate risolte dagli admin, 0009 link di ascolto (ascolti),
             0010 consumi del coach per gli admin (funzione consumi_coach: solo totali), 0011 esercizi (modalità lezione),
-            0012 una copia per studente (projects.esercizio_id, esercizio_mia_copia)
+            0012 una copia per studente (projects.esercizio_id, esercizio_mia_copia), 0013 sample propri (bucket samples)
 web/        app Next.js 15 (login, studio, nuova analisi, stato job, privacy); design/tokens.css =
             unica fonte di colori e stili (palette "Neon morbido"; font Geist, Chakra Petch, Geist Mono
             caricati in app/layout.tsx con next/font). Collegamento a Supabase e Vercel: docs/DEPLOY.md
@@ -219,6 +219,13 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   `toRollNotes` (sedicesimi al BPM, `fold` nell'estensione, basso mono = vince la nota più forte, lead fino a 6, velocity dalla
   forza, "prima nota sul primo step"). "Metti nel pattern" = `replaceNotes` in `useStudio.tsx`: sostituisce le note di quello
   strumento nel pattern, un passo di Annulla. L'audio non esce dal browser e non si salva.
+- **Sample propri** (1 dic, `docs/ADR-0002-sample-propri.md`, deciso con Spencer): passo 1 fatto = pagina **/studio/sample**
+  ("I miei sample", link in Il tuo studio; `app/studio/sample/`, `Libreria.tsx`): registra o carica, il browser converte
+  (`lib/daw/samples.ts`: mono 44,1 kHz, silenzio tolto, max 30 s, WAV 16 bit `encodeWav16`), ascolti, nome, casella diritti
+  obbligatoria, salva nel bucket privato `samples` (`<utente>/<id>.wav`, solo `audio/wav` fino a 3 MB) + tabella `samples`
+  (migrazione 0013: RLS, si cambia solo il nome, percorso nella propria cartella, trigger 40 sample / 120 MB). Ascolta con
+  URL firmato di 60 s, Rinomina, Elimina (riga poi file). Riga nella Privacy: i sample non scadono. Prossimi passi: 2) canali
+  Sample nel Beat e nel Mixer, 3) Resample e Stretch (WSOLA nostro), 4) export e link di ascolto (copia dei sample).
 - **Consumi del coach** (24 nov): pagina **/studio/consumi** (solo admin, link "Consumi" in Il tuo studio): costo, risposte,
   token per periodo (7/30/90 giorni), per persona (numero, niente email) e per giorno, stima al mese per persona e per 20
   amici. Legge la funzione `consumi_coach(giorni)` (migrazione 0010, security definer: solo totali, mai il testo; errore
@@ -238,9 +245,9 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   audio, sbloccato al primo tocco (`unlockVoice`: sul telefono prima l'audio veniva bloccato e partiva la voce del browser).
   La voce del browser solo se scelta o con ElevenLabs non configurato (503); se ElevenLabs non risponde: silenzio.
   `/api/voce` è fuori dal middleware (una risposta con il cookie di sessione non deve finire nella cache condivisa).
-- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi; `vitest.config.mts`);
+- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples; `vitest.config.mts`);
   `e2e/` con Playwright (`playwright.config.ts`: fa la build con un Supabase finto e apre `/prova-studio`, una pagina
-  che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|esercizio|esercizio-loggato|esercizio-copiato|studente|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
+  che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|sample|esercizio|esercizio-loggato|esercizio-copiato|studente|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
   la rete verso database e coach è finta, aiuti in `aiuto.ts`). Le prove controllano risultati, non millisecondi.
 - **Stati del job** (enum `job_status`): `in_coda → in_analisi → separazione_stem → coach → pronta`,
   più `errore`. L'utente crea solo job `in_coda` e può rimettere in coda un job in errore con
@@ -313,7 +320,7 @@ ripristini sono sempre un passo a sé. Non si salva tra una visita e l'altra. ~~
 **Idee per i prossimi giorni (lista del 17 nov; ✱ = consigliate per prime):**
 - Studio: ~~scala nel Roll~~ **fatta il 20 nov**; ~~progetti modello per genere~~ **fatti il 21 nov**; ~~quantize e velocity nel Roll~~ **fatti il 21 nov** (corsia Vel per step);
   ~~duplica/rinomina/cancella progetti~~ **fatto il 21 nov**; ~~tastiera MIDI vera~~ **fatta il 18 nov**; ~~pattern da 2 o 4 battute~~ **fatti il 18 nov**; ~~export MIDI e
-  degli stem~~ **fatto il 18 nov**; ~~più strumenti~~ **fatti il 19 nov** (tom, shaker, Lead 2; il pad c'era già negli accordi); sample propri (proposta in `docs/ADR-0002-sample-propri.md`, 20 nov: da decidere con Francesco e Spencer); ~~Roll più
+  degli stem~~ **fatto il 18 nov**; ~~più strumenti~~ **fatti il 19 nov** (tom, shaker, Lead 2; il pad c'era già negli accordi); sample propri (**decisi l'1 dic**, passo 1 fatto: vedi "Sample propri" in "Cose da sapere"); ~~Roll più
   comodo~~ **fatto il 18 nov** (Ctrl/Shift + trascina seleziona; frecce sposta, Shift = ottava o battito; Ctrl+C/X/V/D/A,
   Canc; `rollKey` e `placeNotes` in `Daw.tsx`; ogni comando è un passo di Annulla; restano quantize e velocity per nota); ~~automazioni del volume~~ **fatte il 18 nov** (`volAuto`: master,
   canali e bus, 0–1 come il fader; pagina Auto con Filtro/Volume; mute e solo vincono; restano send e plugin); ~~send verso i bus~~ **fatto il 19 nov**; ~~bus dentro bus~~ **fatto il 20 nov**; ~~metronomo~~ **fatto il 18 nov** (pulsante Metro accanto a 1234; `engine.metronome`, click su ogni battito con

@@ -4,6 +4,7 @@ import user from "@/tests/e2e/progetto-utente.json";
 import { TEMPLATES, isTemplate } from "@/lib/daw/templates";
 import { Player } from "../ascolta/[codice]/Player";
 import { EsercizioView } from "../esercizio/[codice]/EsercizioView";
+import { Libreria } from "../studio/sample/Libreria";
 import { ProjectActions } from "../studio/ProjectActions";
 import { Daw } from "../studio/crea/[id]/Daw";
 
@@ -66,6 +67,14 @@ export default async function ProvaStudio({ searchParams }: { searchParams: Prom
   // il lettore del link di ascolto (/ascolta/<codice>) con la traccia di prova, senza database
   if (p === "ascolta")
     return <Player codice="codicediprova12345678" title="Prova ascolto" project={normalize({ ...starter, bpm: 140 })} updatedAt="2026-11-20T10:00:00Z" />;
+  // la libreria I miei sample, con un sample già salvato
+  if (p === "sample")
+    return (
+      <Libreria
+        userId="00000000-0000-0000-0000-0000000000aa"
+        initial={[{ id: "s1", nome: "Clap mio", durata: 0.4, bytes: 35324, path: "00000000-0000-0000-0000-0000000000aa/s1.wav", created_at: "2026-12-01T10:00:00Z" }]}
+      />
+    );
   // la pagina di un esercizio (/esercizio/<codice>), da fuori (senza login) o da dentro
   if (p === "esercizio" || p === "esercizio-loggato" || p === "esercizio-copiato")
     return (

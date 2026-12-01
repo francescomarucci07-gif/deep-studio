@@ -58,6 +58,9 @@ export default async function Studio() {
           <a href="#nuovo" className="ds-pad ds-pad--primary">
             Nuovo progetto
           </a>
+          <Link href="/studio/sample" className="ds-pad">
+            I miei sample
+          </Link>
           {admin && (
             <Link href="/studio/segnalazioni" className="ds-pad">
               Segnalazioni

@@ -24,6 +24,11 @@ export default function Privacy() {
           L’audio viene cancellato dopo <strong>30 giorni</strong> dal caricamento. Restano le misure (numeri come
           loudness e bilanciamento) e le note, così puoi confrontare le versioni della traccia.
         </p>
+        <p>
+          I <strong>sample</strong> che registri o carichi per usarli nello studio (I miei sample) sono diversi: restano
+          finché li cancelli tu, perché i tuoi progetti li usano. Sono privati come il resto: li senti solo tu. Quando li
+          salvi confermi di avere i diritti per usarli (li hai fatti tu, o hai il permesso di chi li ha fatti).
+        </p>
 
         <h2>Cosa non facciamo</h2>
         <p>

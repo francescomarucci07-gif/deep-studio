@@ -2,7 +2,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page } from "@playwright/test";
 
-export type Progetto = "starter" | "empty" | "user" | "export" | "tour" | "segnala" | "pesto" | "send" | "ascolta" | "progetti" | "esercizio" | "esercizio-loggato" | "esercizio-copiato" | "studente" | `modello-${string}`;
+export type Progetto = "starter" | "empty" | "user" | "export" | "tour" | "segnala" | "pesto" | "send" | "ascolta" | "progetti" | "sample" | "esercizio" | "esercizio-loggato" | "esercizio-copiato" | "studente" | `modello-${string}`;
 
 // apre lo studio con un progetto; il database e il coach rispondono finti, il tour è già visto (tranne con "tour")
 export async function apri(page: Page, p: Progetto = "starter") {
@@ -88,3 +88,32 @@ export function wav(b: Buffer) {
   }
   throw new Error("WAV senza dati");
 }
+
+// un WAV mono 16 bit con note pure (un po' di armoniche, attacco e rilascio morbidi), mezzo secondo ciascuna
+export function melodia(midi: number[], noteSec = 0.5, rate = 22050) {
+  const n = Math.round(midi.length * noteSec * rate);
+  const data = Buffer.alloc(44 + n * 2);
+  data.write("RIFF", 0);
+  data.writeUInt32LE(36 + n * 2, 4);
+  data.write("WAVEfmt ", 8);
+  data.writeUInt32LE(16, 16);
+  data.writeUInt16LE(1, 20);
+  data.writeUInt16LE(1, 22);
+  data.writeUInt32LE(rate, 24);
+  data.writeUInt32LE(rate * 2, 28);
+  data.writeUInt16LE(2, 32);
+  data.writeUInt16LE(16, 34);
+  data.write("data", 36);
+  data.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    const k = Math.floor(t / noteSec);
+    const local = t - k * noteSec;
+    const f = 440 * 2 ** ((midi[k] - 69) / 12);
+    const env = Math.min(1, local / 0.01) * Math.min(1, (noteSec - local) / 0.05);
+    const v = 0.5 * env * (Math.sin(2 * Math.PI * f * t) + 0.3 * Math.sin(4 * Math.PI * f * t));
+    data.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32000), 44 + i * 2);
+  }
+  return data;
+}
+

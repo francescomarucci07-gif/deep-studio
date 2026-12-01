@@ -1,6 +1,6 @@
 # ADR-0002 · Sample propri nello studio
 
-Data: 20 nov 2026 · Proposto da: Claude per Francesco · **Da decidere con Francesco e Spencer** (tocca P6: storage e costi)
+Data: 20 nov 2026 · Proposto da: Claude per Francesco · **Deciso l'1 dic 2026** (vedi "Decisione" in fondo; tocca P6: storage e costi)
 
 ## Contesto
 
@@ -71,3 +71,23 @@ B. Nello stesso bucket `audio` dei mix: più semplice, ma mescola file con regol
 2. Limiti: 10 secondi, 2 MB per file, 40 sample / 40 MB a persona vanno bene?
 3. Il testo sui diritti e la riga nella Privacy: li scriviamo noi o servono parole di un legale?
 4. Spencer: bucket separato e copia dei sample per il link di ascolto vanno bene per il P6?
+
+## Decisione (1 dic 2026, Francesco con Spencer)
+
+Francesco e Spencer non vogliono solo "il tuo kick al posto di quello del kit": vogliono **tracce audio** registrate o
+caricate, usate come sample, che si possono **allungare/accorciare (stretch)** e passare negli **effetti**.
+
+- **Si parte dai canali Sample** (l'opzione 2, non la 1): fino a 4 canali "Sample" nel Beat e nel Mixer (FX, Send, Solo),
+  il sample suona sugli step accesi; taglio inizio/fine, tono ±12 semitoni. **Dopo**: tracce audio lunghe nella Song
+  (l'opzione 3).
+- **Stretch in due modi**: *Resample* (cambia velocità e tono insieme, come un giradischi) e *Stretch* (cambia la durata ma
+  non il tono, per le voci), per mettere il sample a N battiti del tempo del progetto. Lo stretch lo scriviamo noi (WSOLA,
+  nel browser, nessun pacchetto nuovo): buono su voci e loop corti, non perfetto come quello di Ableton.
+- **Limiti**: **30 secondi** per sample (WAV mono 44,1 kHz 16 bit, circa 2,6 MB), **40 sample e 120 MB a persona**
+  (controllati dal database). Con il piano Free (1 GB) bastano per una decina di persone attive: prima di aprire a più
+  persone serve il piano Pro (P6).
+- Bucket privato **`samples`** (opzione A), tabella `samples` con RLS, sample che **non scadono**; casella sui diritti
+  obbligatoria e riga nella pagina Privacy; per il link di ascolto, copia dei sample usati (come proposto sopra).
+
+Passi: 1) libreria "I miei sample" (registra/carica, converti, salva, ascolta, rinomina, cancella); 2) canali Sample nello
+studio; 3) Resample e Stretch; 4) export e link di ascolto.

@@ -23,7 +23,16 @@ export const DRUMS = [
 // le righe di batteria aggiunte dopo (19 nov): nei progetti di prima seguono il routing del kick
 const NEW_DRUMS: DrumId[] = ["tom", "shaker"];
 export type DrumId = (typeof DRUMS)[number]["id"];
-export type ChannelId = DrumId | "bass" | "chords" | LeadInst;
+export type ChannelId = DrumId | "bass" | "chords" | LeadInst | SampleCh;
+// I canali Sample (1 dic, ADR-0002): fino a 4 sample propri (I miei sample), ognuno con il suo canale nel mixer. Il
+// progetto dice quale sample suona in ogni canale (project.samples), il pattern su quali step (pattern.smp).
+export const SAMPLE_CHANNELS = ["smp1", "smp2", "smp3", "smp4"] as const;
+export type SampleCh = (typeof SAMPLE_CHANNELS)[number];
+export const isSampleCh = (v: unknown): v is SampleCh => SAMPLE_CHANNELS.includes(v as SampleCh);
+// start/end: il taglio in secondi (end 0 = fino alla fine); pitch: semitoni, -12…12 (come un campionatore: cambia anche
+// la velocità)
+export type SampleSlot = { id: string; path: string; nome: string; durata: number; start: number; end: number; pitch: number };
+export const SAMPLE_PITCH = 12;
 // I due lead (19 nov): stesso synth polifonico, suono, note e canale propri. Nelle chiavi di lunghezze e velocity il
 // lead è "l" (l5, l5:72), il Lead 2 è "m" (m5, m5:72), il basso "b".
 export const LEADS = ["lead", "lead2"] as const;
@@ -143,7 +152,7 @@ export type MixTarget = AutoTarget | BusId;
 // Effetti di ogni canale. filter: -1…1 come il filtro di un mixer da DJ (sinistra = passa-basso,
 // il suono si chiude; destra = passa-alto, si assottiglia; 0 = spento). reverb e delay: 0…1 di send.
 export type ChannelFx = { filter: number; reverb: number; delay: number };
-export const CHANNEL_IDS: ChannelId[] = [...DRUMS.map((d) => d.id), "bass", "chords", "lead", "lead2"];
+export const CHANNEL_IDS: ChannelId[] = [...DRUMS.map((d) => d.id), "bass", "chords", "lead", "lead2", ...SAMPLE_CHANNELS];
 
 // Automazioni: il filtro del master o di un canale, un valore (o null) per ogni battuta della canzone.
 // Tra due punti il valore scorre in modo graduale; prima del primo e dopo l'ultimo resta fermo.
@@ -162,6 +171,7 @@ export type Pattern = {
   len?: Record<string, number>; // lunghezza in step delle note lunghe (chiavi di lenKey); manca = nota di uno step
   vel?: Record<string, number>; // velocity (forza) dei colpi e delle note, 0.1–1; manca = VEL_DEFAULT
   bars?: PatternBars; // quante battute è lungo il pattern (manca = 1); le righe sono lunghe STEPS × bars
+  smp?: Partial<Record<SampleCh, boolean[]>>; // gli step dei canali Sample (solo quelli con almeno un colpo)
 };
 
 // Pattern lunghi (come in FL): 1, 2 o 4 battute. Gli step si contano dall'inizio del pattern (0–63), i battiti degli
@@ -191,6 +201,7 @@ export function setPatternBars(pat: Pattern, n: PatternBars) {
   for (const { id } of DRUMS) pat.drums[id] = grow(pat.drums[id], to, (x) => x);
   pat.bass = grow(pat.bass, to, (x) => x);
   for (const r of LEADS) pat[r] = grow(pat[r], to, (x) => [...x]);
+  if (pat.smp) for (const c of SAMPLE_CHANNELS) if (pat.smp[c]) pat.smp[c] = grow(pat.smp[c]!, to, (x) => x);
   pat.chords = grow(pat.chords, (to / STEPS) * BEATS, (x) => x.map((c) => ({ ...c })));
   // le chiavi di lunghezze e velocity hanno lo step dentro: le copio sulle battute nuove, o tolgo quelle fuori
   const remap = (rec: Record<string, number> | undefined) => {
@@ -304,6 +315,7 @@ export type Project = {
   buses: Record<BusId, Bus>;
   sidechain: boolean; // il kick abbassa il basso
   key?: Key; // la tonalità (scale.ts): illumina le note nel Roll e la usa il coach; manca = nessuna
+  samples?: Partial<Record<SampleCh, SampleSlot>>; // i sample dei canali Sample (manca = canale vuoto)
   // la consegna, se il progetto è un esercizio (scritto dall'insegnante o copiato da /esercizio/<codice>)
   esercizio?: Esercizio;
   mixer: Record<ChannelId, Channel>;
@@ -312,6 +324,31 @@ export type Project = {
 export type Esercizio = { titolo: string; consegna: string };
 export const ESERCIZIO_TITOLO_MAX = 120;
 export const ESERCIZIO_CONSEGNA_MAX = 1500;
+// i sample dei canali: solo percorsi nella forma <utente>/<id>.wav, taglio e tono dentro i limiti
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const SAMPLE_PATH = new RegExp(`^${UUID}/${UUID}\\.wav$`);
+export function normSamples(v: unknown): Project["samples"] | undefined {
+  const r = (v && typeof v === "object" ? v : {}) as Record<string, Partial<SampleSlot>>;
+  const out: Partial<Record<SampleCh, SampleSlot>> = {};
+  for (const c of SAMPLE_CHANNELS) {
+    const x = r[c];
+    if (!x || typeof x.path !== "string" || !SAMPLE_PATH.test(x.path) || typeof x.id !== "string") continue;
+    const durata = clamp(x.durata, 0.01, 31, 1);
+    const start = clamp(x.start, 0, durata, 0);
+    const end = clamp(x.end, 0, durata, 0);
+    out[c] = {
+      id: x.id.slice(0, 40),
+      path: x.path,
+      nome: typeof x.nome === "string" && x.nome.trim() ? x.nome.trim().slice(0, 60) : "Sample",
+      durata,
+      start,
+      end: end > start ? end : 0,
+      pitch: Math.round(clamp(x.pitch, -SAMPLE_PITCH, SAMPLE_PITCH, 0)),
+    };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 export function normEsercizio(v: unknown): Esercizio | undefined {
   const r = (v && typeof v === "object" ? v : {}) as Partial<Record<keyof Esercizio, unknown>>;
   const titolo = typeof r.titolo === "string" ? r.titolo.trim().slice(0, ESERCIZIO_TITOLO_MAX) : "";
@@ -344,7 +381,8 @@ export const isEmptyPattern = (p: Pattern) =>
   p.lead.every((n) => n.length === 0) &&
   p.lead2.every((n) => n.length === 0) &&
   p.chords.every((c) => c.length === 0) &&
-  DRUMS.every(({ id }) => p.drums[id].every((s) => !s));
+  DRUMS.every(({ id }) => p.drums[id].every((s) => !s)) &&
+  !Object.values(p.smp ?? {}).some((row) => row?.some(Boolean));
 
 // Valore di una corsia di automazione alla battuta "bar" (anche con la virgola: 4.5 = metà della quinta).
 // Prima del primo punto vale "base", cioè la manopola del filtro: un build che parte alla battuta 9
@@ -484,6 +522,7 @@ export function starterProject(): Project {
       chords: { filter: 0, reverb: 0.3, delay: 0 },
       lead: { filter: 0, reverb: 0.18, delay: 0.5 },
       lead2: { filter: 0, reverb: 0.25, delay: 0.3 },
+      ...(Object.fromEntries(SAMPLE_CHANNELS.map((c) => [c, { filter: 0, reverb: 0, delay: 0 }])) as Record<SampleCh, ChannelFx>),
     },
     masterFilter: 0,
     automation: {},
@@ -502,6 +541,7 @@ export function starterProject(): Project {
       chords: { volume: 0.45, muted: false, out: "master" },
       lead: { volume: 0.5, muted: false, out: "master" },
       lead2: { volume: 0.45, muted: false, out: "master" },
+      ...(Object.fromEntries(SAMPLE_CHANNELS.map((c) => [c, { volume: 0.7, muted: false, out: "master" }])) as Record<SampleCh, Channel>),
     },
     buses: { ...emptyBuses(), bus1: { ...emptyBuses().bus1, shown: true } },
   };
@@ -582,6 +622,10 @@ function normalizePattern(raw: unknown): Pattern {
     ...(Object.keys(sounds).length ? { sounds } : {}),
     ...(bars > 1 ? { bars } : {}),
   };
+  const smp = Object.fromEntries(
+    SAMPLE_CHANNELS.map((c) => [c, steps(r.smp?.[c])] as const).filter(([, row]) => row.some(Boolean)),
+  ) as Pattern["smp"];
+  if (smp && Object.keys(smp).length) pat.smp = smp;
   // lunghezze: solo per note che esistono, intere, dentro la battuta e senza coprire la nota dopo
   const lens = r.len && typeof r.len === "object" ? (r.len as Record<string, unknown>) : {};
   for (let st = 0; st < n; st++) {
@@ -682,6 +726,7 @@ export function normalize(raw: unknown): Project {
     sidechain: typeof r.sidechain === "boolean" ? r.sidechain : d.sidechain,
     ...(normKey(r.key) ? { key: normKey(r.key) } : {}),
     ...(normEsercizio(r.esercizio) ? { esercizio: normEsercizio(r.esercizio) } : {}),
+    ...(normSamples(r.samples) ? { samples: normSamples(r.samples) } : {}),
     mixer: Object.fromEntries(
       (Object.keys(d.mixer) as ChannelId[]).map((id) => [
         id,
@@ -762,7 +807,18 @@ export function describe(p: Project, title: string, editing: Slot) {
   const ch = (id: ChannelId) => `vol ${pct(p.mixer[id].volume)}${p.mixer[id].muted ? ", MUTO" : ""}`;
   const lines = [
     `Progetto "${title}": ${p.bpm} BPM, swing ${pct(p.swing)}, sidechain kick→basso ${p.sidechain ? "acceso" : "spento"}.`,
-    `Mixer: ${DRUMS.map(({ id, label }) => `${label} ${ch(id)}`).join("; ")}; Bass ${ch("bass")}; Accordi ${ch("chords")}; Lead ${ch("lead")}; Lead 2 ${ch("lead2")}.`,
+    `Mixer: ${DRUMS.map(({ id, label }) => `${label} ${ch(id)}`).join("; ")}; Bass ${ch("bass")}; Accordi ${ch("chords")}; Lead ${ch("lead")}; Lead 2 ${ch("lead2")}${SAMPLE_CHANNELS.filter((c) => p.samples?.[c]).map((c) => `; ${c} ${ch(c)}`).join("")}.`,
+    ...(p.samples
+      ? [
+          `Canali Sample (suoni registrati o caricati dal producer, I miei sample; tu non li senti e non li puoi scrivere con gli strumenti, puoi solo consigliare su quali step accenderli nel Beat e come regolarli): ${SAMPLE_CHANNELS.filter((c) => p.samples?.[c])
+            .map((c) => {
+              const x = p.samples![c]!;
+              const fine = x.end > 0 ? x.end : x.durata;
+              return `${c} = "${x.nome}" (${x.durata.toFixed(1)} s, suona da ${x.start.toFixed(2)} a ${fine.toFixed(2)} s${x.pitch ? `, tono ${x.pitch > 0 ? "+" : ""}${x.pitch}` : ""})`;
+            })
+            .join("; ")}.`,
+        ]
+      : []),
     `Kit di batteria: ${KITS[p.kit].label} (${KITS[p.kit].hint}).`,
     p.key
       ? `Tonalità: ${keyName(p.key)} (scelta dal producer: nel Roll le note della scala sono illuminate; scrivi melodie, bassline e accordi dentro la scala, a meno che non ti chieda altro).`
@@ -794,6 +850,7 @@ export function describe(p: Project, title: string, editing: Slot) {
     if (isEmptyPattern(pat)) continue;
     lines.push(`Pattern ${s}${patBars(pat) > 1 ? ` (${patBars(pat)} battute: step 1–${patSteps(pat)}, battiti 1–${patBars(pat) * BEATS}; nella canzone occupa ${patBars(pat)} battute di fila)` : ""}:`);
     for (const { id, label } of DRUMS) lines.push(`  ${label.padEnd(9)} ${pat.drums[id].map((x) => (x ? "x" : ".")).join("")}`);
+    for (const c of SAMPLE_CHANNELS) if (p.samples?.[c] && pat.smp?.[c]) lines.push(`  ${c.padEnd(9)} ${pat.smp[c]!.map((x) => (x ? "x" : ".")).join("")}`);
     const ln = (r: NoteInst, i: number, n: number) => (noteLen(pat, r, i, n) > 1 ? `(${noteLen(pat, r, i, n)})` : "");
     const notes = pat.bass.map((n, i) => (n === null ? null : `${i + 1}:${noteName(n)}${ln("bass", i, n)}`)).filter(Boolean);
     lines.push(`  Bass      ${notes.length ? notes.join(" ") : "nessuna nota"}`);

@@ -1,7 +1,9 @@
 "use client";
 
-// La pagina Beat: lo step sequencer con batteria, Bass, Lead, Lead 2 e Chord, pattern, lunghezza e velocity.
-import { DRUMS, LEADS, LEAD_LABEL, NOTE_PREFIX, STEPS, chordName, noteName } from "@/lib/daw/project";
+// La pagina Beat: lo step sequencer con batteria, Sample, Bass, Lead, Lead 2 e Chord, pattern, lunghezza e velocity.
+import { useState } from "react";
+import { DRUMS, LEADS, LEAD_LABEL, NOTE_PREFIX, SAMPLE_CHANNELS, STEPS, chordName, noteName, type SampleCh } from "@/lib/daw/project";
+import { SampleCanale } from "./SampleCanale";
 import type { Studio } from "./useStudio";
 
 export function BeatView({ studio }: { studio: Studio }) {
@@ -26,11 +28,22 @@ export function BeatView({ studio }: { studio: Studio }) {
     soloButton,
     step,
     toggleDrum,
+    toggleSample,
+    assignSample,
+    setSampleSlot,
+    removeSample,
+    missingSamples,
+    project,
     velBar,
     velMode,
     velProps,
     velShown,
   } = studio;
+  // il pannello del canale Sample aperto (scegli il sample, taglio, tono)
+  const [smpOpen, setSmpOpen] = useState<SampleCh | null>(null);
+  const used = SAMPLE_CHANNELS.filter((c) => project.samples?.[c]);
+  const free = SAMPLE_CHANNELS.find((c) => !project.samples?.[c]);
+  const smpLabel = (c: SampleCh) => `Sample ${SAMPLE_CHANNELS.indexOf(c) + 1}`;
   return (
     <section className="hw-panel hw-seq" data-panel="beat" aria-label="Step sequencer">
       <div className="hw-seq-head">
@@ -57,6 +70,7 @@ export function BeatView({ studio }: { studio: Studio }) {
             <span className="hw-btn-led" />
             {velMode && velShown !== null ? `Vel ${velShown}%` : "Vel"}
           </button>
+
         </div>
       </div>
       <div className="hw-seq-grid">
@@ -86,6 +100,46 @@ export function BeatView({ studio }: { studio: Studio }) {
             ))}
           </div>
         ))}
+        {/* i canali Sample: un sample tuo (I miei sample) sugli step accesi */}
+        {used.map((c) => {
+          const nome = project.samples?.[c]?.nome ?? smpLabel(c);
+          return (
+            <div key={c} className="hw-seq-row" data-row={c}>
+              <div className="hw-seq-label">
+                <button type="button" className="hw-seq-name hw-seq-name--sample" title={`${smpLabel(c)}: ${nome}. Clic: taglio, tono, cambia`} onClick={() => setSmpOpen(c)}>
+                  {nome}
+                </button>
+                {soloButton(c, nome)}
+              </div>
+              {cols.map((i) => [!!pat.smp?.[c]?.[i], i] as const).map(([on, i]) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="hw-key hw-key--sample"
+                  data-group={Math.floor((i % STEPS) / 4)}
+                  aria-pressed={on}
+                  aria-label={`${nome} step ${i + 1}`}
+                  data-now={i === step && playingSlot === editing}
+                  onClick={() => !velMode && toggleSample(c, i)}
+                >
+                  <span className="hw-key-led" />
+                </button>
+              ))}
+            </div>
+          );
+        })}
+        {smpOpen && (
+          <SampleCanale
+            ch={smpOpen}
+            label={smpLabel(smpOpen)}
+            slot={project.samples?.[smpOpen]}
+            onAssign={(r) => assignSample(smpOpen, r)}
+            onChange={(patch) => setSampleSlot(smpOpen, patch)}
+            onRemove={() => removeSample(smpOpen)}
+            onPreview={() => void engine().preview(smpOpen)}
+            onClose={() => setSmpOpen(null)}
+          />
+        )}
         <div className="hw-seq-row" data-row="bass">
           <div className="hw-seq-label">
             <button type="button" className="hw-seq-name" onClick={() => openRoll("bass")}>
@@ -167,10 +221,24 @@ export function BeatView({ studio }: { studio: Studio }) {
             </span>
           ))}
         </div>
-        <div className="hw-seq-row hw-seq-numbers" aria-hidden="true">
-          <span />
+        <div className="hw-seq-row hw-seq-numbers">
+          {/* nella cella libera sotto le etichette: "+ Sample" (niente righe in più: il Beat resta tutto nello schermo) */}
+          <span className="hw-seq-addcell">
+            {free ? (
+              <button type="button" className="hw-seq-add" onClick={() => setSmpOpen(free)} title="Un suono tuo (I miei sample) in una riga del Beat, con il suo canale nel Mixer">
+                + Sample
+              </button>
+            ) : null}
+            {missingSamples > 0 && (
+              <span className="hw-seq-warn" role="status" title="Cancellato da I miei sample, o non raggiungibile: quel canale resta in silenzio">
+                {missingSamples === 1 ? "1 mancante" : `${missingSamples} mancanti`}
+              </span>
+            )}
+          </span>
           {Array.from({ length: STEPS }, (_, i) => (
-            <span key={i}>{i + 1}</span>
+            <span key={i} aria-hidden="true">
+              {i + 1}
+            </span>
           ))}
         </div>
       </div>

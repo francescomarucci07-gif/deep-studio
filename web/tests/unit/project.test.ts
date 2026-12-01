@@ -224,3 +224,44 @@ describe("esercizio (modalità lezione)", () => {
     expect(descrivi(normalize(starterProject()), "Prova", "A")).not.toContain("ESERCIZIO");
   });
 });
+
+describe("canali Sample", () => {
+  const PATH = "00000000-0000-0000-0000-0000000000aa/11111111-1111-1111-1111-111111111111.wav";
+  it("normalize tiene i sample validi, ripulisce taglio e tono, scarta percorsi strani", () => {
+    const p = normalize({
+      ...starterProject(),
+      samples: {
+        smp1: { id: "x", path: PATH, nome: " Vox ", durata: 2, start: 3, end: 1.5, pitch: 40 },
+        smp2: { id: "y", path: "../altro/file.wav", nome: "furbo", durata: 1, start: 0, end: 0, pitch: 0 },
+      },
+      patterns: { ...starterProject().patterns, A: { ...starterProject().patterns.A, smp: { smp1: [true, false, true], smp3: [false] } } },
+    });
+    expect(p.samples).toEqual({ smp1: { id: "x", path: PATH, nome: "Vox", durata: 2, start: 2, end: 0, pitch: 12 } });
+    expect(p.patterns.A.smp?.smp1?.slice(0, 4)).toEqual([true, false, true, false]);
+    expect(p.patterns.A.smp?.smp1).toHaveLength(16);
+    expect(p.patterns.A.smp?.smp3).toBeUndefined(); // riga senza colpi: non si salva
+    expect(p.mixer.smp1.volume).toBeGreaterThan(0);
+  });
+
+  it("un pattern con soli colpi di sample non è vuoto; allungarlo a 2 battute copia anche i sample", async () => {
+    const { isEmptyPattern, emptyPattern, setPatternBars } = await import("@/lib/daw/project");
+    const pat = emptyPattern();
+    expect(isEmptyPattern(pat)).toBe(true);
+    pat.smp = { smp2: Array.from({ length: 16 }, (_, i) => i === 3) };
+    expect(isEmptyPattern(pat)).toBe(false);
+    setPatternBars(pat, 2);
+    expect(pat.smp.smp2!.map((x, i) => (x ? i : -1)).filter((i) => i >= 0)).toEqual([3, 19]);
+  });
+
+  it("il coach vede i canali Sample e le loro righe", async () => {
+    const { describe: descrivi } = await import("@/lib/daw/project");
+    const p = normalize({
+      ...starterProject(),
+      samples: { smp1: { id: "x", path: PATH, nome: "Vox", durata: 2, start: 0, end: 0, pitch: -3 } },
+      patterns: { ...starterProject().patterns, A: { ...starterProject().patterns.A, smp: { smp1: [false, false, true] } } },
+    });
+    const d = descrivi(p, "Prova", "A");
+    expect(d).toContain('smp1 = "Vox" (2.0 s, suona da 0.00 a 2.00 s, tono -3)');
+    expect(d).toContain("smp1      ..x.............");
+  });
+});

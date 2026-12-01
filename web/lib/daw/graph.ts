@@ -3,6 +3,7 @@
 // che renderizza il WAV (render.ts), così il file esportato suona come quello che senti.
 // Tutti i suoni sono sintetizzati: niente campioni da scaricare o licenziare.
 import { bandDb, MASTER_BANDS, type Frame, type MasterBand } from "./listen";
+import { sampleBuffer } from "./sample-buffers";
 import {
   AUTO_TARGETS,
   BEATS,
@@ -32,6 +33,9 @@ import {
   LEADS,
   NOTE_PREFIX,
   isLeadInst,
+  SAMPLE_CHANNELS,
+  isSampleCh,
+  type SampleCh,
   type Slot,
   type ChannelId,
   type Chord,
@@ -46,7 +50,7 @@ import { INSERT_SLOTS, PLUGINS, type PluginInstance } from "./plugins";
 const mtof = (m: number) => 440 * 2 ** ((m - 69) / 12);
 
 // Posizione nello stereo di ogni canale
-const PAN: Record<ChannelId, number> = { kick: 0, clap: 0, hat: 0.18, openhat: -0.15, perc: -0.28, tom: 0.22, shaker: 0.3, bass: 0, chords: 0, lead: 0.05, lead2: -0.12 };
+const PAN: Record<ChannelId, number> = { kick: 0, clap: 0, hat: 0.18, openhat: -0.15, perc: -0.28, tom: 0.22, shaker: 0.3, bass: 0, chords: 0, lead: 0.05, lead2: -0.12, smp1: 0, smp2: 0, smp3: 0, smp4: 0 };
 const DELAY_MAX = 0.6; // send del delay al massimo della manopola: oltre, l'eco copre il canale
 
 // Il filtro DJ: un passa-basso e un passa-alto in fila, mossi insieme da un solo valore -1…1
@@ -190,6 +194,7 @@ export class Graph {
       chords: make("chords", true),
       lead: make("lead"),
       lead2: make("lead2"),
+      ...(Object.fromEntries(SAMPLE_CHANNELS.map((c) => [c, make(c)])) as Record<SampleCh, GainNode>),
     };
     this.filters = filters as Record<AutoTarget, DjFilter>;
     this.chains = chains as Record<MixTarget, { from: AudioNode; to: AudioNode }>;
@@ -446,6 +451,7 @@ export class Graph {
     // velocity: ogni colpo e ogni nota con la sua forza (0.8 = come prima)
     for (const { id } of DRUMS) if (pat.drums[id][s]) this.drum(id, t, velGain(velOf(pat, `${id}${s}`)));
     if (pat.drums.kick[s] && p.sidechain) this.sidechain(t, stepDur);
+    if (pat.smp) for (const c of SAMPLE_CHANNELS) if (pat.smp[c]?.[s]) this.sample(c, t);
     // ogni pattern suona con il suo suono, se ce l'ha, altrimenti con quello del progetto
     const bs = soundOf(p, pat, "bass"), cs = soundOf(p, pat, "chords");
     const n = pat.bass[s];
@@ -506,6 +512,7 @@ export class Graph {
     if (id === "bass") this.bassNote(t, opts.note ?? 33, stepDur * 2, soundOf(p, pat, "bass"), lv);
     else if (isLeadInst(id)) this.leadNote(t, opts.note ?? 69, stepDur * 2, soundOf(p, pat, id), lv, false, id);
     else if (id === "chords") this.chord(t, opts.chord ?? { root: 9, type: "min7" }, stepDur * 8, soundOf(p, pat, "chords"), lv);
+    else if (isSampleCh(id)) this.sample(id, t, lv);
     else this.drum(id, t, lv);
   }
 
@@ -594,6 +601,41 @@ export class Graph {
     const s = this.ctx.createWaveShaper();
     s.curve = this.drive;
     return s;
+  }
+
+  // Un sample proprio (canali Sample): dal punto di inizio a quello di fine, con il tono (come un campionatore: più alto =
+  // più veloce). Un colpo nuovo ferma quello di prima sullo stesso canale, con 5 ms di dissolvenza (niente click), come
+  // un pad di FL: i vocal chop non si accavallano.
+  private sampleVoices: Partial<Record<SampleCh, { src: AudioBufferSourceNode; g: GainNode }>> = {};
+  private sample(ch: SampleCh, t: number, level = 1) {
+    const slot = this.getProject().samples?.[ch];
+    const buf = slot && sampleBuffer(slot.path);
+    if (!slot || !buf) return;
+    const prev = this.sampleVoices[ch];
+    if (prev) {
+      prev.g.gain.setTargetAtTime(0, t, 0.005);
+      try {
+        prev.src.stop(t + 0.05);
+      } catch {
+        // già fermato
+      }
+    }
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const rate = 2 ** (slot.pitch / 12);
+    src.playbackRate.value = rate;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(level, t);
+    src.connect(g).connect(this.channels[ch]);
+    const start = Math.min(slot.start, buf.duration);
+    const end = slot.end > start ? Math.min(slot.end, buf.duration) : buf.duration;
+    const dur = (end - start) / rate; // quanto dura in secondi veri, al tono scelto
+    src.start(t, start);
+    g.gain.setValueAtTime(level, t + Math.max(0, dur - 0.005));
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    src.stop(t + dur + 0.01);
+    this.sampleVoices[ch] = { src, g };
   }
 
   private drum(id: DrumId, t: number, level = 1) {

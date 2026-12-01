@@ -3210,3 +3210,52 @@ body:has(.ds-glow) {
 .ds-sample-new .ds-label {
   margin-bottom: calc(var(--ds-space-4) * -1 + 4px);
 }
+/* canali Sample nel Beat (ADR-0002) */
+.hw-seq-row[data-row^="smp"] {
+  --key: var(--hw-lcd-text);
+}
+.hw-seq-name--sample {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--hw-lcd-text);
+}
+.hw-seq-warn {
+  color: var(--hw-led-red, #e2647f);
+  font: 600 11px var(--ds-font-mono);
+  align-self: center;
+}
+.ds-smp-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  margin: var(--ds-space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+.ds-smp-range {
+  width: 100%;
+  accent-color: var(--ds-accent);
+}
+.hw-seq-addcell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hw-seq-add {
+  padding: 0 7px;
+  line-height: 11px;
+  border: 1px dashed var(--hw-panel-edge);
+  border-radius: 6px;
+  background: none;
+  color: var(--hw-lcd-text);
+  font: 600 10px var(--ds-font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.hw-seq-add:hover,
+.hw-seq-add:focus-visible {
+  border-style: solid;
+  border-color: var(--hw-lcd-text);
+}

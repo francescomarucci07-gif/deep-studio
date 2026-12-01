@@ -32,6 +32,15 @@ describe("scrivi_pattern", () => {
     expect(p.patterns.B.sounds?.lead?.wave).toBe("bell");
     expect(p.leadSound.wave).toBe("pluck");
   });
+
+  it("riscrivendo un pattern il coach lascia i colpi dei canali Sample", () => {
+    const start = starterProject();
+    start.samples = { smp1: { id: "x", path: "00000000-0000-0000-0000-0000000000aa/11111111-1111-1111-1111-111111111111.wav", nome: "Vox", durata: 1, start: 0, end: 0, pitch: 0 } };
+    start.patterns.A.smp = { smp1: Array.from({ length: 16 }, (_, i) => i === 14) };
+    const w = createStudioWriter(start, "A");
+    w.run("scrivi_pattern", { ...base, slot: "A" });
+    expect(w.result().project.patterns.A.smp?.smp1?.[14]).toBe(true);
+  });
 });
 
 describe("scrivi_effetti", () => {

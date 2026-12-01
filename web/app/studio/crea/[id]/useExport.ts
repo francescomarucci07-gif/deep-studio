@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { projectToMidi } from "@/lib/daw/midifile";
 import type { ChannelId, Project, Slot } from "@/lib/daw/project";
-import { isLeadInst } from "@/lib/daw/project";
+import { isLeadInst, isSampleCh } from "@/lib/daw/project";
 import { encodeWav, renderAudio, renderPlan } from "@/lib/daw/render";
 import { storeZip } from "@/lib/daw/zip";
-import { CHANNELS } from "./ui";
+import { CHANNELS, channelName } from "./ui";
 
 type ExportArgs = {
   projectRef: { current: Project };
@@ -71,14 +71,16 @@ export function useExport({ projectRef, titleRef, songMode, editing, setExportin
       const plays = (c: ChannelId) =>
         !p.mixer[c].muted &&
         pats.some((pt) =>
-          c === "bass" ? pt.bass.some((n) => n !== null) : isLeadInst(c) ? pt[c].some((n) => n.length) : c === "chords" ? pt.chords.some((x) => x.length) : pt.drums[c].some(Boolean),
+          c === "bass" ? pt.bass.some((n) => n !== null) : isLeadInst(c) ? pt[c].some((n) => n.length) : c === "chords" ? pt.chords.some((x) => x.length) : isSampleCh(c) ? !!pt.smp?.[c]?.some(Boolean) : pt.drums[c].some(Boolean),
         );
       const list = CHANNELS.filter((c) => plays(c.id));
       const files: { name: string; data: Uint8Array }[] = [];
       for (const [k, c] of list.entries()) {
         setExportMsg(`Stem ${k + 1}/${list.length}`);
         const wav = encodeWav(await renderAudio(p, exportWhat(), c.id));
-        files.push({ name: `${String(k + 1).padStart(2, "0")} ${c.label}.wav`, data: new Uint8Array(await wav.arrayBuffer()) });
+        // i canali Sample si chiamano come il loro sample (senza i caratteri che i file non accettano)
+        const nome = channelName(p, c.id).replace(/[\\/:*?"<>|]/g, "-");
+        files.push({ name: `${String(k + 1).padStart(2, "0")} ${nome}.wav`, data: new Uint8Array(await wav.arrayBuffer()) });
       }
       download(storeZip(files), `${fileBase()} - stem.zip`);
     });

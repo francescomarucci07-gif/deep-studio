@@ -468,6 +468,8 @@ export function createStudioWriter(current: Project, editing: Slot) {
         lead: poly(i.melodia),
         lead2: poly(i.melodia_2),
         ...(Object.keys(sounds).length ? { sounds: sounds as Pattern["sounds"] } : {}),
+        // i colpi dei canali Sample il coach non li scrive: restano quelli che c'erano
+        ...(old.smp ? { smp: old.smp } : {}),
       };
       project = normalize({
         ...project,

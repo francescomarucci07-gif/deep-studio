@@ -23,11 +23,14 @@ import {
   type ChordType,
   DRUMS,
   type DrumId,
+  type SampleCh,
+  type SampleSlot,
   LEAD_VOICES,
   setSend,
   LEADS,
   NOTE_PREFIX,
   isLeadInst,
+  isSampleCh,
   MIX_TARGETS,
   type MixTarget,
   type Out,
@@ -67,6 +70,7 @@ import {
 import { SAMPLE_RATE, renderAudio, renderPlan } from "@/lib/daw/render";
 import { AUTO_EVERY_MS, type Version, loadVersion, saveVersion } from "@/lib/daw/versions";
 import { createClient } from "@/lib/supabase/client";
+import { loadProjectSamples, loadSample } from "@/lib/daw/sample-cache";
 import {
   CHANNELS,
   PADS,
@@ -570,6 +574,67 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     });
     if (turningOn && !playing) void engine().preview(d);
   };
+
+  // I canali Sample: gli step (come la batteria), il sample assegnato, il taglio e il tono
+  const toggleSample = (c: SampleCh, i: number) => {
+    const turningOn = !pat.smp?.[c]?.[i];
+    update((p) => {
+      const pp = p.patterns[editing];
+      const row = pp.smp?.[c] ?? Array(pp.bass.length).fill(false);
+      row[i] = turningOn;
+      if (row.some(Boolean)) pp.smp = { ...pp.smp, [c]: row };
+      else if (pp.smp) {
+        delete pp.smp[c];
+        if (!Object.keys(pp.smp).length) delete pp.smp;
+      }
+    });
+    if (turningOn && !playing) void engine().preview(c);
+  };
+  const assignSample = (c: SampleCh, s: { id: string; path: string; nome: string; durata: number | string }) => {
+    lastEdit.current = 0;
+    update((p) => {
+      p.samples = { ...p.samples, [c]: { id: s.id, path: s.path, nome: s.nome, durata: Number(s.durata), start: 0, end: 0, pitch: 0 } };
+    });
+    void loadSample(s.path).then((b) => {
+      if (b && !playing) void engine().preview(c);
+    });
+  };
+  const setSampleSlot = (c: SampleCh, patch: Partial<Pick<SampleSlot, "start" | "end" | "pitch">>) =>
+    update((p) => {
+      const cur = p.samples?.[c];
+      if (cur) p.samples = { ...p.samples, [c]: { ...cur, ...patch } };
+    });
+  const removeSample = (c: SampleCh) => {
+    lastEdit.current = 0;
+    update((p) => {
+      if (p.samples) {
+        delete p.samples[c];
+        if (!Object.keys(p.samples).length) delete p.samples;
+      }
+      for (const pt of Object.values(p.patterns)) {
+        if (pt.smp) {
+          delete pt.smp[c];
+          if (!Object.keys(pt.smp).length) delete pt.smp;
+        }
+      }
+    });
+  };
+  // scarico i sample del progetto (all'apertura e quando ne assegni uno nuovo); quanti non si trovano più
+  const samplePaths = Object.values(project.samples ?? {})
+    .map((s) => s.path)
+    .join(",");
+  const [missingSamples, setMissingSamples] = useState(0);
+  useEffect(() => {
+    if (!samplePaths) {
+      setMissingSamples(0);
+      return;
+    }
+    let alive = true;
+    void loadProjectSamples(projectRef.current).then((n) => alive && setMissingSamples(n));
+    return () => {
+      alive = false;
+    };
+  }, [samplePaths]);
 
   // una nota nel piano roll (basso o lead): clic su una nota accesa = la spegne
   // piano roll: sul basso una nota per step (la nuova sostituisce la vecchia), sul lead più note insieme
@@ -1208,12 +1273,19 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
         ? sounding[c][step].length > 0
         : c === "chords"
           ? step % 4 === 0 && sounding.chords[step / 4].length > 0
-          : sounding.drums[c][step]));
+          : isSampleCh(c)
+            ? !!sounding.smp?.[c]?.[step]
+            : sounding.drums[c][step]));
 
   return {
     ascolto,
     quantize,
     replaceNotes,
+    toggleSample,
+    assignSample,
+    setSampleSlot,
+    removeSample,
+    missingSamples,
     sendBus,
     setSendBus,
     routeBus,

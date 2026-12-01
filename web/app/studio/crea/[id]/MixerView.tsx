@@ -12,7 +12,7 @@ import {
   pluginParams,
 } from "@/lib/daw/plugins";
 import { BUS_IDS, BUS_UNITY, type Out, busTargets, filterLabel } from "@/lib/daw/project";
-import { CHANNELS, pct } from "./ui";
+import { channelName, pct, shownChannels } from "./ui";
 import type { Studio } from "./useStudio";
 
 export function MixerView({ studio }: { studio: Studio }) {
@@ -55,7 +55,7 @@ export function MixerView({ studio }: { studio: Studio }) {
         </p>
       </div>
       <div className="hw-strips">
-        {CHANNELS.map(({ id: c, label }) => (
+        {shownChannels(project).map(({ id: c }) => ({ id: c, label: channelName(project, c) })).map(({ id: c, label }) => (
           <div key={c} className="hw-strip">
             <span
               className="hw-meter"
@@ -171,8 +171,8 @@ export function MixerView({ studio }: { studio: Studio }) {
         {/* i bus: tracce di gruppo, come gli insert di FL in cui mandi più canali */}
         {BUS_IDS.filter((b) => project.buses[b].shown).map((b) => {
           const bus = project.buses[b];
-          const inside = CHANNELS.filter((c) => project.mixer[c.id].out === b);
-          const senders = CHANNELS.filter((c) => (project.mixer[c.id].sends?.[b] ?? 0) > 0);
+          const inside = shownChannels(project).filter((c) => project.mixer[c.id].out === b);
+          const senders = shownChannels(project).filter((c) => (project.mixer[c.id].sends?.[b] ?? 0) > 0);
           const subBuses = BUS_IDS.filter((x) => project.buses[x].shown && project.buses[x].out === b);
           const db = 20 * Math.log10(Math.max(1e-4, bus.volume / BUS_UNITY));
           return (

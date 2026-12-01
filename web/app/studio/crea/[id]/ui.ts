@@ -10,6 +10,9 @@ import {
   LEAD_HIGH,
   LEAD_LOW,
   isLeadInst,
+  isSampleCh,
+  type Project,
+  SAMPLE_CHANNELS,
 } from "@/lib/daw/project";
 
 export type SaveState = "salvato" | "modificato" | "salvo" | "errore";
@@ -90,8 +93,14 @@ export const CHANNELS: { id: ChannelId; label: string }[] = [
   { id: "chords", label: "Chords" },
   { id: "lead", label: "Lead" },
   { id: "lead2", label: "Lead 2" },
+  ...SAMPLE_CHANNELS.map((id, i) => ({ id, label: `Sample ${i + 1}` })),
 ];
-export const isDrum = (c: ChannelId): c is DrumId => c !== "bass" && c !== "chords" && !isLeadInst(c);
+export const isDrum = (c: ChannelId): c is DrumId => c !== "bass" && c !== "chords" && !isLeadInst(c) && !isSampleCh(c);
+// i canali da mostrare: i Sample solo se hanno un sample (gli altri sempre)
+export const shownChannels = (p: Project) => CHANNELS.filter((c) => !isSampleCh(c.id) || p.samples?.[c.id]);
+// il nome di un canale: per un Sample, il nome del sample
+export const channelName = (p: Project, c: ChannelId) =>
+  isSampleCh(c) ? (p.samples?.[c]?.nome ?? CHANNELS.find((x) => x.id === c)?.label ?? c) : (CHANNELS.find((x) => x.id === c)?.label ?? c);
 export const TYPE_LABEL: Record<ChordType, string> = {
   min: "minore",
   maj: "maggiore",

@@ -1,8 +1,8 @@
 "use client";
 
 // La pagina Auto: le automazioni del filtro e del volume, battuta per battuta.
-import { AUTO_TARGETS, type AutoTarget, MIX_TARGETS, type MixTarget, isBus, laneValue } from "@/lib/daw/project";
-import { CHANNELS } from "./ui";
+import { AUTO_TARGETS, type AutoTarget, MIX_TARGETS, type MixTarget, isBus, isSampleCh, laneValue } from "@/lib/daw/project";
+import { channelName } from "./ui";
 import type { Studio } from "./useStudio";
 
 export function AutoView({ studio }: { studio: Studio }) {
@@ -55,10 +55,10 @@ export function AutoView({ studio }: { studio: Studio }) {
               value={volTarget}
               onChange={(e) => setVolTarget(e.target.value as MixTarget)}
             >
-              {MIX_TARGETS.filter((t) => !isBus(t) || project.buses[t].shown || project.volAuto?.[t]).map((t) => (
+              {MIX_TARGETS.filter((t) => (isBus(t) ? project.buses[t].shown || project.volAuto?.[t] : !isSampleCh(t) || project.samples?.[t] || project.volAuto?.[t])).map((t) => (
                 <option key={t} value={t}>
                   {project.volAuto?.[t] ? "● " : ""}
-                  {t === "master" ? "Master" : isBus(t) ? `Bus ${project.buses[t].name}` : CHANNELS.find((c) => c.id === t)?.label}
+                  {t === "master" ? "Master" : isBus(t) ? `Bus ${project.buses[t].name}` : channelName(project, t)}
                 </option>
               ))}
             </select>
@@ -69,10 +69,10 @@ export function AutoView({ studio }: { studio: Studio }) {
               value={autoTarget}
               onChange={(e) => setAutoTarget(e.target.value as AutoTarget)}
             >
-              {AUTO_TARGETS.map((t) => (
+              {AUTO_TARGETS.filter((t) => !isSampleCh(t) || project.samples?.[t] || project.automation[t]).map((t) => (
                 <option key={t} value={t}>
                   {project.automation[t] ? "● " : ""}
-                  {t === "master" ? "Master" : CHANNELS.find((c) => c.id === t)?.label}
+                  {t === "master" ? "Master" : channelName(project, t)}
                 </option>
               ))}
             </select>

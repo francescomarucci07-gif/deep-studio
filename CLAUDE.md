@@ -224,8 +224,18 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   (`lib/daw/samples.ts`: mono 44,1 kHz, silenzio tolto, max 30 s, WAV 16 bit `encodeWav16`), ascolti, nome, casella diritti
   obbligatoria, salva nel bucket privato `samples` (`<utente>/<id>.wav`, solo `audio/wav` fino a 3 MB) + tabella `samples`
   (migrazione 0013: RLS, si cambia solo il nome, percorso nella propria cartella, trigger 40 sample / 120 MB). Ascolta con
-  URL firmato di 60 s, Rinomina, Elimina (riga poi file). Riga nella Privacy: i sample non scadono. Prossimi passi: 2) canali
-  Sample nel Beat e nel Mixer, 3) Resample e Stretch (WSOLA nostro), 4) export e link di ascolto (copia dei sample).
+  URL firmato di 60 s, Rinomina, Elimina (riga poi file). Riga nella Privacy: i sample non scadono.
+  **Passo 2 fatto (1 dic): canali Sample** `smp1`–`smp4` in `CHANNEL_IDS` (quindi mixer, FX, insert, Send, Solo, automazioni,
+  stem li hanno già); `project.samples` = { smpN: { id, path, nome, durata, start, end, pitch } } (`normSamples`: solo percorsi
+  `<uuid>/<uuid>.wav`), `pattern.smp` = { smpN: boolean[] } (solo righe con colpi; `isEmptyPattern` e `setPatternBars` li
+  contano). Nel Beat una riga per sample usato (nome del sample, `toggleSample`) e **+ Sample** nella cella sotto le etichette
+  (non aggiunge righe: il Beat resta nello schermo); `SampleCanale.tsx` = scegli dalla libreria / Prova, Inizio, Fine, Tono
+  ±12 / Cambia / Togli. Motore: `Graph.sample()` (un colpo nuovo chiude il precedente con 5 ms di dissolvenza; tono = velocità),
+  buffer in `lib/daw/sample-buffers.ts`, scaricati da `sample-cache.ts` (URL firmato, una volta per file; `renderAudio` li
+  aspetta); `missingSamples` = "N mancanti". Mixer e Auto mostrano solo i canali Sample usati (`shownChannels`, `channelName`);
+  stem con il nome del sample; il coach li vede in `describe()` ma non li scrive (`scrivi_pattern` lascia `smp`). Non ancora:
+  link di ascolto ed esercizi (i sample sono privati: lì restano muti), MIDI. Prossimi: 3) Resample e Stretch (WSOLA nostro),
+  4) link di ascolto (copia dei sample).
 - **Consumi del coach** (24 nov): pagina **/studio/consumi** (solo admin, link "Consumi" in Il tuo studio): costo, risposte,
   token per periodo (7/30/90 giorni), per persona (numero, niente email) e per giorno, stima al mese per persona e per 20
   amici. Legge la funzione `consumi_coach(giorni)` (migrazione 0010, security definer: solo totali, mai il testo; errore

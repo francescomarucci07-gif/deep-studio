@@ -1,6 +1,7 @@
 // Export WAV: la stessa catena audio dello studio (graph.ts), suonata in un OfflineAudioContext.
 // Offline il browser calcola l'audio più veloce del tempo reale e senza perdere colpi.
 import { Graph } from "./graph";
+import { loadProjectSamples } from "./sample-cache";
 import { loadLimiter } from "./limiter";
 import { truePeak } from "./measure";
 import { CHANNEL_IDS, STEPS, barOf, songLength, type ChannelId, type Project, type Slot } from "./project";
@@ -19,6 +20,7 @@ export function renderPlan(p: Project, what: RenderWhat): (Slot | null)[] {
 // stem: suona solo quel canale (gli altri muti), senza la catena del master e senza abbassare il volume a fine
 // render: gli stem sommati in FL danno il mix prima del master
 export async function renderAudio(p0: Project, what: RenderWhat, stem?: ChannelId): Promise<AudioBuffer> {
+  await loadProjectSamples(p0); // i sample propri devono essere scaricati prima di suonare
   const p: Project = stem
     ? { ...p0, mixer: Object.fromEntries(CHANNEL_IDS.map((id) => [id, { ...p0.mixer[id], muted: id !== stem || p0.mixer[id].muted }])) as Project["mixer"] }
     : p0;

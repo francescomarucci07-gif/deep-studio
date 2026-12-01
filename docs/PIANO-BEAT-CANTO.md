@@ -17,7 +17,7 @@ progetti modello, coach Claude, voce ElevenLabs (solo lettura di testo). Motore 
 | :--- | :--- | :--- |
 | Sequencer con Tone.js | No: avremmo due motori audio che fanno la stessa cosa; teniamo il nostro | Tone.js MIT |
 | Forma d'onda, taglio e loop | wavesurfer.js per audio caricato o registrato; serve prima l'ADR-0002 (sample propri) | BSD-3 |
-| Audio → MIDI | Basic Pitch (Spotify), versione JS nel browser, zero costi di server | Apache-2.0 |
+| Audio → MIDI (**fatto l'1 dic**: 🎤 Audio nel Roll) | Basic Pitch (Spotify), versione JS nel browser, zero costi di server | Apache-2.0 |
 | Separazione stem | Demucs su Modal (già previsto per M2, serve Spencer) | MIT |
 | **Modalità lezione** (**fatta il 26 nov**) | Ruolo insegnante; tabella `esercizi` con RLS (come `ascolti`); link all'esercizio; "Copia nel mio studio" crea un progetto dello studente | nessuna libreria |
 | Plugin VST | Solo una pagina di download consigliati: Vital, Surge XT (codice GPL3), Spitfire LABS, Valhalla Supermassive, TDR Nova (gratis, non open source). Non si incorporano | link esterni |

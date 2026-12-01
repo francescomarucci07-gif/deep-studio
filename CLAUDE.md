@@ -212,6 +212,13 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   **Rifiniture** (1 dic): una copia per studente (migrazione 0012: `projects.esercizio_id`; `esercizio_copia` riapre la copia che
   c'è già e non la riconta; la pagina chiede `esercizio_mia_copia` e mostra "Apri la tua copia"); sezione **I miei esercizi** in
   Il tuo studio (`app/studio/page.tsx`, `CopiaLink.tsx`: link, copie, Apri il progetto); il tour nomina Esercizio nella tappa Export.
+- **Audio → MIDI** (1 dic): pulsante **🎤 Audio** nel Roll (Bass, Lead, Lead 2; `AudioMidi.tsx`): registri con il microfono
+  (fino alla durata del pattern + 1 s, senza i filtri del telefono) o carichi un file; `lib/daw/audio-midi.ts`: `transcribe`
+  (decodifica, mono 22,05 kHz, max 20 s, poi Basic Pitch di Spotify, `@spotify/basic-pitch` 1.0.1, Apache-2.0, con
+  TensorFlow.js; caricato solo al primo uso, ~1 MB in un chunk a parte; modello in `public/models/basic-pitch/`) e
+  `toRollNotes` (sedicesimi al BPM, `fold` nell'estensione, basso mono = vince la nota più forte, lead fino a 6, velocity dalla
+  forza, "prima nota sul primo step"). "Metti nel pattern" = `replaceNotes` in `useStudio.tsx`: sostituisce le note di quello
+  strumento nel pattern, un passo di Annulla. L'audio non esce dal browser e non si salva.
 - **Consumi del coach** (24 nov): pagina **/studio/consumi** (solo admin, link "Consumi" in Il tuo studio): costo, risposte,
   token per periodo (7/30/90 giorni), per persona (numero, niente email) e per giorno, stima al mese per persona e per 20
   amici. Legge la funzione `consumi_coach(giorni)` (migrazione 0010, security definer: solo totali, mai il testo; errore
@@ -231,7 +238,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   audio, sbloccato al primo tocco (`unlockVoice`: sul telefono prima l'audio veniva bloccato e partiva la voce del browser).
   La voce del browser solo se scelta o con ElevenLabs non configurato (503); se ElevenLabs non risponde: silenzio.
   `/api/voce` è fuori dal middleware (una risposta con il cookie di sessione non deve finire nella cache condivisa).
-- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice; `vitest.config.mts`);
+- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi; `vitest.config.mts`);
   `e2e/` con Playwright (`playwright.config.ts`: fa la build con un Supabase finto e apre `/prova-studio`, una pagina
   che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|esercizio|esercizio-loggato|esercizio-copiato|studente|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
   la rete verso database e coach è finta, aiuti in `aiuto.ts`). Le prove controllano risultati, non millisecondi.

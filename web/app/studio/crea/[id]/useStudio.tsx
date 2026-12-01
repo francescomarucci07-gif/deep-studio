@@ -835,6 +835,17 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     });
     setSel(new Set(ok.map((x) => `${x.s}:${x.n}`)));
   };
+  // Audio → MIDI (AudioMidi.tsx): le note trascritte prendono il posto di quelle dello strumento nel pattern che stai
+  // modificando, in un solo passo di Annulla
+  const replaceNotes = (r: RollId, items: { s: number; n: number; len: number; vel?: number }[]) => {
+    const cur = projectRef.current.patterns[playbackRef.current.editing];
+    const old: { s: number; n: number }[] = [];
+    for (let st = 0; st < cur.bass.length; st++) {
+      const list = isLeadInst(r) ? cur[r][st] : cur.bass[st] === null ? [] : [cur.bass[st] as number];
+      for (const n of list) old.push({ s: st, n });
+    }
+    placeNotes(r, items, old);
+  };
   // Quantize (come in FL): sposta l'inizio delle note sulla griglia più larga (2 = 1/8, 4 = 1/4), le selezionate o, se
   // non c'è selezione, tutte quelle dello strumento. Due note che finiscono sullo stesso posto diventano una.
   const quantize = (r: RollId, grid: 2 | 4) => {
@@ -1202,6 +1213,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
   return {
     ascolto,
     quantize,
+    replaceNotes,
     sendBus,
     setSendBus,
     routeBus,

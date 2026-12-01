@@ -2,6 +2,7 @@
 
 // La pagina Roll: il piano roll di Bass, Lead, Lead 2 e Chord, con i synth e i suoni.
 import { Knob } from "@/components/hw/Knob";
+import { AudioMidi } from "./AudioMidi";
 import {
   BASS_WAVES,
   CHORD_LAYERS,
@@ -46,6 +47,7 @@ export function RollView({ studio }: { studio: Studio }) {
     patternButtons,
     project,
     quantize,
+    replaceNotes,
     velBar,
     velProps,
     playing,
@@ -68,6 +70,7 @@ export function RollView({ studio }: { studio: Studio }) {
   // Piega (come il "fold" di FL): nasconde le note fuori scala. Accordi della scala: un clic mette l'accordo della
   // tonalità per quella fondamentale. Sono scelte di comodo, salvate nel browser.
   const [fold, setFold] = useState(false);
+  const [fromAudio, setFromAudio] = useState(false); // la finestra Audio → MIDI
   const [scaleChords, setScaleChords] = useState(true);
   useEffect(() => {
     setFold(stored("ds-roll-piega") === "1");
@@ -214,6 +217,28 @@ export function RollView({ studio }: { studio: Studio }) {
                 1/4
               </button>
             </span>
+          )}
+          {roll !== "chords" && (
+            <button
+              type="button"
+              className="hw-btn hw-btn--small"
+              onClick={() => setFromAudio(true)}
+              aria-label="Da audio a note"
+              title="Da audio a note: canta o suona una melodia e diventa note in questo strumento"
+            >
+              🎤 Audio
+            </button>
+          )}
+          {fromAudio && roll !== "chords" && (
+            <AudioMidi
+              inst={roll}
+              label={ROLLS[roll].label}
+              slot={editing}
+              bpm={project.bpm}
+              steps={pat.bass.length}
+              onApply={(notes) => replaceNotes(roll, notes)}
+              onClose={() => setFromAudio(false)}
+            />
           )}
           {key && roll === "chords" && (
             <button

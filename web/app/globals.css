@@ -3183,3 +3183,23 @@ body:has(.ds-glow) {
   height: 120px;
   margin: var(--ds-space-2) 0;
 }
+/* Audio → MIDI nel Roll */
+.ds-audiomidi-rec {
+  color: var(--hw-led-red, #e2647f);
+  font: 600 var(--ds-text-sm) var(--ds-font-num);
+}
+.ds-audiomidi-file {
+  cursor: pointer;
+}
+.ds-audiomidi-notes {
+  color: var(--ds-accent-strong);
+  font-family: var(--ds-font-num);
+}
+.ds-audiomidi-check {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin: var(--ds-space-2) 0;
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-sm);
+}

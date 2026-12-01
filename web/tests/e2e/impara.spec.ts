@@ -43,6 +43,7 @@ test("lezione 1: parte da un pattern vuoto e va avanti da sola a ogni passo", as
     "4. Costruisci la canzone",
     "5. Build, drop e mix",
     "6. Il mixer e i bus",
+    "7. Il low end: kick e basso",
   ]);
   await page.locator(".ds-learn-list button", { hasText: "Il primo groove" }).click();
   const card = page.locator(".ds-lesson");
@@ -97,5 +98,22 @@ test("lezione 6, il mixer e i bus: apre il Mixer e va avanti con il mute del bus
   await page.keyboard.press("Space");
   await page.locator(".hw-strip--newbus").click();
   await expect(titolo).toHaveText(/4\/6/);
+  expect(err).toEqual([]);
+});
+
+test("lezione 7, il low end: apre il Roll sul basso, Sub fa andare avanti e porta al Mixer", async ({ page }) => {
+  const err = errori(page);
+  await apri(page);
+  await page.getByRole("button", { name: "Impara", exact: true }).first().click();
+  await page.locator(".ds-learn-list button", { hasText: "Il low end" }).click();
+  const titolo = page.locator(".ds-lesson .ds-lesson-title");
+  await expect(titolo).toHaveText(/1\/6/);
+  await expect(page.locator(".console-stage")).toHaveAttribute("data-view", "roll");
+  // la scheda della lezione copre il pannello Bass synth: la riduco toccando il titolo, come farebbe chi la segue
+  await titolo.click();
+  await page.getByRole("button", { name: "Sub", exact: true }).click();
+  await titolo.click();
+  await expect(titolo).toHaveText(/2\/6/);
+  await expect(page.locator(".console-stage")).toHaveAttribute("data-view", "mixer");
   expect(err).toEqual([]);
 });

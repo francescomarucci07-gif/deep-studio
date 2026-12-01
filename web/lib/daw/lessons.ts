@@ -96,7 +96,7 @@ export const LESSONS: Lesson[] = [
       },
       {
         text: "Scegli un suono di basso diverso da Saw, per esempio Sub per un low end pulito o Reese per uno più scuro.",
-        hint: "I suoni sono nel pannello Bass synth sotto il Roll: clicca un nome e lo senti subito.",
+        hint: "I suoni sono nel pannello Bass synth sotto il Roll: clicca un nome e lo senti subito. Se questa scheda copre il pannello, tocca il suo titolo per rimpicciolirla.",
         view: "roll",
         roll: "bass",
         done: (c) => (pat(c).sounds?.bass ?? c.project.bassSound).wave !== "sawtooth",
@@ -264,6 +264,52 @@ export const LESSONS: Lesson[] = [
           const b = synthBus(c);
           return !!b && (c.project.mixer.clap.sends?.[b] ?? 0) > 0.01;
         },
+      },
+    ],
+  },
+  {
+    id: "lowend",
+    title: "Il low end: kick e basso",
+    intro:
+      "Il low end è la parte bassa del mix, quella che senti nel petto in un club. Lì c'è spazio per due soli strumenti, kick e basso: se anche accordi e lead mandano giù i loro bassi, diventa un pantano. Puliamolo come in un mix vero.",
+    outro:
+      "Basso pulito, accordi e lead senza bassi inutili, kick sopra il basso e sidechain: è così che la house spinge forte anche a volume basso. Se il Parere dal vivo non ti avvisa più, il low end è a posto.",
+    steps: [
+      {
+        text: "Nel Roll, scheda Bass, scegli il suono Sub: è quasi un'onda pura, profonda e pulita. È il basso più facile da far stare insieme al kick.",
+        hint: "I suoni sono nel pannello Bass synth sotto il Roll (se questa scheda lo copre, tocca il suo titolo per rimpicciolirla). Sub ha poche armoniche: occupa solo i bassi e lascia spazio al resto.",
+        view: "roll",
+        roll: "bass",
+        done: (c) => (pat(c).sounds?.bass ?? c.project.bassSound).wave === "sub",
+      },
+      {
+        text: "Togli i bassi dagli accordi: nel Mixer gira la manopola Filter del canale Chords verso destra, finché leggi HP (passa-alto).",
+        hint: "Il passa-alto lascia passare gli alti e taglia i bassi. Gli accordi suonano quasi uguali, ma non coprono più il basso.",
+        view: "mixer",
+        done: (c) => c.project.fx.chords.filter >= 0.15,
+      },
+      {
+        text: "Fai lo stesso con il Lead (o il Lead 2): un po' di Filter verso destra.",
+        hint: "Una melodia acuta non ha bisogno dei bassi: tagliarli rende il mix più chiaro. Basta poco.",
+        view: "mixer",
+        done: (c) => c.project.fx.lead.filter >= 0.1 || c.project.fx.lead2.filter >= 0.1,
+      },
+      {
+        text: "Metti un Compressore sul canale Bass (FX sulla sua striscia): tiene il basso più regolare, senza note che saltano fuori.",
+        hint: "Premi FX sulla striscia Bass e scegli Compressore nel primo slot. Le impostazioni di partenza vanno già bene.",
+        view: "mixer",
+        done: (c) => c.project.inserts.bass.some((x) => x?.type === "compressor" && x.on),
+      },
+      {
+        text: "Bilancia: il kick deve stare sopra il basso. Abbassa il fader del Bass sotto il 60%.",
+        hint: "Nella house il kick comanda: si deve sentire chiaro a ogni colpo, e il basso gli sta subito sotto.",
+        view: "mixer",
+        done: (c) => c.project.mixer.bass.volume <= 0.6 && c.project.mixer.kick.volume > c.project.mixer.bass.volume,
+      },
+      {
+        text: "Controlla che il Sidechain sia acceso (in alto a destra) e premi Play: senti il basso che \"respira\" a ogni colpo di kick.",
+        hint: "Con il sidechain il kick abbassa il basso per un attimo a ogni colpo, così non si pestano. Ascolta anche il Parere dal vivo in basso a destra.",
+        done: (c) => c.playing && c.project.sidechain,
       },
     ],
   },

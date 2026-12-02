@@ -4,22 +4,26 @@
 // un URL firmato di un minuto: il bucket "samples" è privato e ognuno vede solo i suoi (migrazione 0013).
 import { createClient } from "@/lib/supabase/client";
 import { samplePlayback, stretchKey, type Project } from "./project";
+import { PUBLIC_BUCKET } from "./share-samples";
 import { wsola } from "./stretch";
 import { sampleBuffer, setSampleBuffer, setStretchedBuffer, stretchedBuffer } from "./sample-buffers";
 
 const pending = new Map<string, Promise<AudioBuffer | null>>();
 let decoder: OfflineAudioContext | null = null;
 
-export function loadSample(path: string): Promise<AudioBuffer | null> {
+// pub: la copia pubblica del link (share-samples.ts), per chi non può leggere l'originale (chi ascolta un link, lo
+// studente che ha copiato un esercizio)
+export function loadSample(path: string, pub?: string): Promise<AudioBuffer | null> {
   const have = sampleBuffer(path);
   if (have) return Promise.resolve(have);
   let p = pending.get(path);
   if (!p) {
     p = (async () => {
-      const { data, error } = await createClient().storage.from("samples").createSignedUrl(path, 60);
-      if (error || !data) return null;
-      const res = await fetch(data.signedUrl);
-      if (!res.ok) return null;
+      const db = createClient();
+      const { data } = await db.storage.from("samples").createSignedUrl(path, 60);
+      let res = data ? await fetch(data.signedUrl) : null;
+      if ((!res || !res.ok) && pub) res = await fetch(db.storage.from(PUBLIC_BUCKET).getPublicUrl(pub).data.publicUrl);
+      if (!res || !res.ok) return null;
       decoder ??= new OfflineAudioContext(1, 1, 44100);
       const buf = await decoder.decodeAudioData(await res.arrayBuffer());
       setSampleBuffer(path, buf);
@@ -36,7 +40,7 @@ export function loadSample(path: string): Promise<AudioBuffer | null> {
 // lo stretch, così il motore li trova pronti.
 export async function loadProjectSamples(p: Project): Promise<number> {
   const list = Object.values(p.samples ?? {});
-  const got = await Promise.all(list.map((s) => loadSample(s.path)));
+  const got = await Promise.all(list.map((s) => loadSample(s.path, s.pub)));
   prepareStretches(p);
   return got.filter((b) => !b).length;
 }

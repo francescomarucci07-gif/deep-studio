@@ -86,13 +86,21 @@ export default async function ProvaStudio({ searchParams }: { searchParams: Prom
         errore={false}
       />
     );
+  // un progetto con un canale Sample (smp1 sugli step 1 e 9); "ascolta-sample" = il lettore del suo link, con la copia pubblica
+  const SMP = "00000000-0000-0000-0000-0000000000aa/11111111-1111-1111-1111-111111111111.wav";
+  const conSample = normalize({
+    ...starter,
+    samples: { smp1: { id: "s1", path: SMP, nome: "Vox chop", durata: 1.5, start: 0, end: 0, pitch: 0, ...(p === "ascolta-sample" ? { pub: "codicediprova12345678/smp1.wav" } : {}) } },
+    patterns: { ...starter.patterns, A: { ...starter.patterns.A, smp: { smp1: hits(0, 8) } } },
+  });
+  if (p === "ascolta-sample") return <Player codice="codicediprova12345678" title="Prova sample" project={conSample} updatedAt="2026-12-02T10:00:00Z" />;
   // il progetto di uno studente copiato da un esercizio: la consegna è dentro
   const studente = p === "studente" ? normalize({ ...starter, esercizio: { titolo: "Bassline in levare", consegna: "Scrivi una bassline in levare nel pattern A." } }) : null;
   return (
     <Daw
       id={p === "segnala" ? "00000000-0000-0000-0000-000000000001" : "prova"}
       initialTitle={p === "export" ? "Prova export" : "Prova"}
-      initialProject={studente ?? data}
+      initialProject={studente ?? (p === "sample-link" ? conSample : data)}
       coachMessages={[]}
       tourDone={p !== "tour"}
     />

@@ -291,3 +291,13 @@ describe("adatta al tempo (sample)", () => {
     expect(p.samples?.smp2?.mode).toBeUndefined();
   });
 });
+
+describe("sample nei link (pub)", () => {
+  it("tiene solo copie pubbliche nella forma <codice>/smpN.wav", () => {
+    const PATH = "00000000-0000-0000-0000-0000000000aa/11111111-1111-1111-1111-111111111111.wav";
+    const base = { id: "x", path: PATH, nome: "Vox", durata: 1, start: 0, end: 0, pitch: 0 };
+    const p = normalize({ ...starterProject(), samples: { smp1: { ...base, pub: "AbC123_xyz-ABCDEFGHIJ12/smp1.wav" }, smp2: { ...base, pub: "../../altro.wav" } } });
+    expect(p.samples?.smp1?.pub).toBe("AbC123_xyz-ABCDEFGHIJ12/smp1.wav");
+    expect(p.samples?.smp2?.pub).toBeUndefined();
+  });
+});

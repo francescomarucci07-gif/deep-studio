@@ -5,6 +5,7 @@
 // fotografia del progetto com'è adesso, con la consegna dentro; "Aggiorna" la rifà, "Togli" spegne il link.
 import { useEffect, useState } from "react";
 import { ESERCIZIO_CONSEGNA_MAX, ESERCIZIO_TITOLO_MAX, type Project } from "@/lib/daw/project";
+import { shareSamples, unshareSamples } from "@/lib/daw/share-samples";
 import { createClient } from "@/lib/supabase/client";
 
 type Row = { codice: string; title: string; consegna: string; copie: number; updated_at: string };
@@ -58,21 +59,28 @@ export function Esercizio({
   const fai = async (azione: "crea" | "aggiorna" | "togli") => {
     setStato("lavoro");
     setCopiato(false);
-    const db = createClient().from("esercizi");
+    const client = createClient();
+    const db = client.from("esercizi");
     const t = titolo.trim().slice(0, ESERCIZIO_TITOLO_MAX) || "Esercizio";
     const c = consegna.trim().slice(0, ESERCIZIO_CONSEGNA_MAX);
     // la fotografia porta con sé la consegna: lo studente la ritrova nel suo progetto (e la legge il coach)
     const data = { ...getProject(), esercizio: { titolo: t, consegna: c } };
-    const res =
+    // i sample propri: una copia per l'esercizio (share-samples.ts), così gli studenti li sentono anche nella loro copia
+    if (azione === "togli" && row) await unshareSamples(client, row.codice);
+    let res =
       azione === "crea"
         ? await db.insert({ project_id: projectId, title: t, consegna: c, data }).select(COLS).single()
         : azione === "aggiorna"
           ? await db
-              .update({ title: t, consegna: c, data, updated_at: new Date().toISOString() })
+              .update({ title: t, consegna: c, data: row ? await shareSamples(client, row.codice, data) : data, updated_at: new Date().toISOString() })
               .eq("project_id", projectId)
               .select(COLS)
               .single()
           : await db.delete().eq("project_id", projectId);
+    const nuovo = azione === "crea" && !res.error ? ((Array.isArray(res.data) ? res.data[0] : res.data) as Row | null) : null;
+    if (nuovo && data.samples) {
+      res = await db.update({ data: await shareSamples(client, nuovo.codice, data) }).eq("project_id", projectId).select(COLS).single();
+    }
     if (res.error) {
       setErrore(res.error.message);
       setStato("errore");

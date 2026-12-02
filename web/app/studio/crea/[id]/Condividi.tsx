@@ -5,6 +5,7 @@
 // non si vedono finché non premi "Aggiorna"; "Togli il link" lo spegne per sempre (un link nuovo avrà un codice nuovo).
 import { useEffect, useState } from "react";
 import type { Project } from "@/lib/daw/project";
+import { shareSamples, unshareSamples } from "@/lib/daw/share-samples";
 import { createClient } from "@/lib/supabase/client";
 
 type Link = { codice: string; ascolti: number; updated_at: string };
@@ -50,18 +51,30 @@ export function Condividi({
   const fai = async (azione: "crea" | "aggiorna" | "togli") => {
     setStato("lavoro");
     setCopiato(false);
-    const db = createClient().from("ascolti");
+    const client = createClient();
+    const db = client.from("ascolti");
     const nome = title.trim().slice(0, 120) || "Senza titolo";
-    const res =
+    // i sample propri: una copia per il link (share-samples.ts), così chi ascolta li sente; togliendo il link si cancellano
+    if (azione === "togli" && link) await unshareSamples(client, link.codice);
+    let res =
       azione === "crea"
         ? await db.insert({ project_id: projectId, title: nome, data: getProject() }).select("codice, ascolti, updated_at").single()
         : azione === "aggiorna"
           ? await db
-              .update({ title: nome, data: getProject(), updated_at: new Date().toISOString() })
+              .update({ title: nome, data: link ? await shareSamples(client, link.codice, getProject()) : getProject(), updated_at: new Date().toISOString() })
               .eq("project_id", projectId)
               .select("codice, ascolti, updated_at")
               .single()
           : await db.delete().eq("project_id", projectId);
+    // appena creato: ora che c'è il codice copio i sample e aggiorno la fotografia
+    const nuovo = azione === "crea" && !res.error ? ((Array.isArray(res.data) ? res.data[0] : res.data) as Link | null) : null;
+    if (nuovo && getProject().samples) {
+      res = await db
+        .update({ data: await shareSamples(client, nuovo.codice, getProject()) })
+        .eq("project_id", projectId)
+        .select("codice, ascolti, updated_at")
+        .single();
+    }
     if (res.error) {
       setErrore(res.error.message);
       setStato("errore");

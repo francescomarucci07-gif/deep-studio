@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Onda } from "@/components/Onda";
 import { Engine } from "@/lib/daw/engine";
 import { SLOTS, STEPS, isEmptyPattern, songLength, songSeconds, type Project, type Slot } from "@/lib/daw/project";
+import { loadProjectSamples } from "@/lib/daw/sample-cache";
 import { createClient } from "@/lib/supabase/client";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
@@ -44,6 +45,12 @@ export function Player({
   const [from, setFrom] = useState(0); // il sedicesimo da cui parte Ascolta (il cursore, da fermo)
   const seekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const jumping = useRef(false); // mentre il cursore fa ripartire la musica: il motore torna indietro, ma non è la fine
+
+  // i sample propri del link (le copie pubbliche): li scarico subito, non quando premi Ascolta (su iPhone l'audio deve
+  // partire nell'istante del tocco, senza aspettare la rete)
+  useEffect(() => {
+    if (project.samples) void loadProjectSamples(project);
+  }, [project]);
 
   useEffect(
     () => () => {

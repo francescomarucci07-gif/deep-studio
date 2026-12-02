@@ -53,7 +53,8 @@ db/         migrations/ 0001 init (tabelle, RLS, bucket, realtime), 0002 advisor
             0006–0007 segnalazioni dallo studio (tabella segnalazioni, limite di 30 al giorno con un trigger),
             0008 admins + segnalazioni lette e segnate risolte dagli admin, 0009 link di ascolto (ascolti),
             0010 consumi del coach per gli admin (funzione consumi_coach: solo totali), 0011 esercizi (modalità lezione),
-            0012 una copia per studente (projects.esercizio_id, esercizio_mia_copia), 0013 sample propri (bucket samples)
+            0012 una copia per studente (projects.esercizio_id, esercizio_mia_copia), 0013 sample propri (bucket samples),
+            0014 sample nei link (bucket samples-pubblici)
 web/        app Next.js 15 (login, studio, nuova analisi, stato job, privacy); design/tokens.css =
             unica fonte di colori e stili (palette "Neon morbido"; font Geist, Chakra Petch, Geist Mono
             caricati in app/layout.tsx con next/font). Collegamento a Supabase e Vercel: docs/DEPLOY.md
@@ -240,7 +241,15 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   rate/stretch/secondi; lo stretch è `lib/daw/stretch.ts` (`wsola`: finestre di 40 ms, ricerca ±6 ms; 30 s × 2 ≈ 0,75 s),
   calcolato da `prepareStretches` (in `sample-cache.ts`, dopo il download e 250 ms dopo ogni modifica, `stretchSig`) e tenuto
   in `sample-buffers.ts` per `stretchKey`; se il pezzo allungato non è ancora pronto quel colpo suona in resample. Coach: riga
-  "adattato a N battiti". Prossimo: 4) link di ascolto ed esercizi con i sample (copia).
+  "adattato a N battiti".
+  **Passo 4 fatto (2 dic): sample nei link e negli esercizi** (migrazione 0014): bucket pubblico `samples-pubblici`, cartella =
+  codice del link (`<codice>/smpN.wav`), lo scrive e lo cancella solo chi possiede il link o l'esercizio con quel codice (nessuna
+  lista per gli altri; si scarica con l'URL esatto). `lib/daw/share-samples.ts`: `shareSamples` (toglie le copie vecchie, copia
+  `samples` → `samples-pubblici` con `copy(..., { destinationBucket })`, scrive `samples.smpN.pub` nella fotografia) e
+  `unshareSamples`; li usano `Condividi.tsx` ed `Esercizio.tsx` (crea: prima la riga, poi la copia e l'aggiornamento della
+  fotografia; Togli: prima le copie). `loadSample(path, pub)`: se l'originale privato non si legge (chi ascolta, lo studente)
+  usa la copia pubblica; il `Player` scarica i sample all'apertura (non al tocco: iPhone). Lo studente che copia un esercizio
+  sente i sample finché l'esercizio c'è. Riga nella Privacy.
 - **Consumi del coach** (24 nov): pagina **/studio/consumi** (solo admin, link "Consumi" in Il tuo studio): costo, risposte,
   token per periodo (7/30/90 giorni), per persona (numero, niente email) e per giorno, stima al mese per persona e per 20
   amici. Legge la funzione `consumi_coach(giorni)` (migrazione 0010, security definer: solo totali, mai il testo; errore
@@ -262,7 +271,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   `/api/voce` è fuori dal middleware (una risposta con il cookie di sessione non deve finire nella cache condivisa).
 - **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples, stretch; `vitest.config.mts`);
   `e2e/` con Playwright (`playwright.config.ts`: fa la build con un Supabase finto e apre `/prova-studio`, una pagina
-  che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|sample|esercizio|esercizio-loggato|esercizio-copiato|studente|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
+  che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|sample|sample-link|ascolta-sample|esercizio|esercizio-loggato|esercizio-copiato|studente|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
   la rete verso database e coach è finta, aiuti in `aiuto.ts`). Le prove controllano risultati, non millisecondi.
 - **Stati del job** (enum `job_status`): `in_coda → in_analisi → separazione_stem → coach → pronta`,
   più `errore`. L'utente crea solo job `in_coda` e può rimettere in coda un job in errore con

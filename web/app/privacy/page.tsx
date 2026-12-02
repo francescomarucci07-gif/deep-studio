@@ -27,7 +27,9 @@ export default function Privacy() {
         <p>
           I <strong>sample</strong> che registri o carichi per usarli nello studio (I miei sample) sono diversi: restano
           finché li cancelli tu, perché i tuoi progetti li usano. Sono privati come il resto: li senti solo tu. Quando li
-          salvi confermi di avere i diritti per usarli (li hai fatti tu, o hai il permesso di chi li ha fatti).
+          salvi confermi di avere i diritti per usarli (li hai fatti tu, o hai il permesso di chi li ha fatti). Se crei un
+          link di ascolto o un esercizio da un progetto che li usa, ne facciamo una copia legata a quel link: la sente chi ha
+          il link, e quando togli il link la copia viene cancellata.
         </p>
 
         <h2>Cosa non facciamo</h2>

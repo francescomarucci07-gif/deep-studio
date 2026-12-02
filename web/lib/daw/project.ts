@@ -43,6 +43,9 @@ export type SampleSlot = {
   pitch: number;
   fit?: number;
   mode?: SampleMode;
+  // la copia per i link di ascolto e gli esercizi (bucket "samples-pubblici", <codice>/smpN.wav): la usa chi non può leggere
+  // l'originale privato (share-samples.ts)
+  pub?: string;
 };
 export const SAMPLE_PITCH = 12;
 export const SAMPLE_FITS = [0, 0.5, 1, 2, 4, 8, 16] as const;
@@ -372,6 +375,7 @@ export function normSamples(v: unknown): Project["samples"] | undefined {
       pitch: Math.round(clamp(x.pitch, -SAMPLE_PITCH, SAMPLE_PITCH, 0)),
       ...(SAMPLE_FITS.includes(x.fit as (typeof SAMPLE_FITS)[number]) && x.fit ? { fit: x.fit } : {}),
       ...(x.mode === "stretch" ? { mode: "stretch" as const } : {}),
+      ...(typeof x.pub === "string" && /^[A-Za-z0-9_-]{16,40}\/smp[1-4]\.wav$/.test(x.pub) ? { pub: x.pub } : {}),
     };
   }
   return Object.keys(out).length ? out : undefined;

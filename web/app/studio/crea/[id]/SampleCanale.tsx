@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { SAMPLE_FITS, SAMPLE_PITCH, samplePlayback, type SampleCh, type SampleSlot } from "@/lib/daw/project";
 import { createClient } from "@/lib/supabase/client";
+import { FormaOnda } from "./FormaOnda";
 
 type Row = { id: string; nome: string; durata: number | string; path: string };
 const sec = (v: number) => `${v.toFixed(2).replace(".", ",")} s`;
@@ -113,6 +114,7 @@ export function SampleCanale({
                 {slot.pitch ? `, tono ${slot.pitch > 0 ? "+" : ""}${slot.pitch}` : ""}
               </span>
             </div>
+            <FormaOnda path={slot.path} durata={slot.durata} start={slot.start} end={slot.end} onChange={onChange} onDone={onPreview} />
             <label className="ds-label" htmlFor={`ds-smp-start-${ch}`}>
               Inizio
             </label>

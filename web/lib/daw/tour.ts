@@ -14,7 +14,7 @@ export type TourStep = {
 export const TOUR: TourStep[] = [
   {
     title: "Benvenuto in Deep Studio",
-    text: "Ciao! Sono il tuo coach. In un paio di minuti ti faccio vedere dove stanno le cose e come si costruisce una traccia house, un pezzo alla volta. Puoi saltare quando vuoi e rivedere il tour dal pulsante Impara, dove trovi anche 7 lezioni guidate. Per un progetto nuovo, nella pagina Il tuo studio scegli un modello: Deep house, Tech house, Progressive, Afro house o vuoto.",
+    text: "Ciao! Sono il tuo coach. In un paio di minuti ti faccio vedere dove stanno le cose e come si costruisce una traccia house, un pezzo alla volta. Puoi saltare quando vuoi e rivedere il tour dal pulsante Impara, dove trovi anche 8 lezioni guidate. Per un progetto nuovo, nella pagina Il tuo studio scegli un modello: Deep house, Tech house, Progressive, Afro house o vuoto.",
   },
   {
     title: "Play, Stop, Rec e Pat/Song",
@@ -64,6 +64,12 @@ export const TOUR: TourStep[] = [
     text: "Qui c'è il synth dello strumento. Clicca un suono per sentirlo e scegliere, e gira il Cutoff per renderlo più scuro o più brillante. Con Tutti il suono vale per ogni pattern; con Solo vale solo per il pattern che stai modificando. Il pulsante FX accanto al nome apre gli effetti dello strumento.",
     target: '[data-panel="roll"] .hw-synths',
     view: "roll",
+  },
+  {
+    title: "I tuoi suoni",
+    text: "Puoi usare anche suoni tuoi. In I miei sample, dalla pagina Il tuo studio, registri una voce o carichi un file. Qui, con più Sample, lo metti in una riga del Beat: lo tagli sulla forma d'onda, lo adatti al tempo e nel Mixer ci metti gli effetti. Nel Roll c'è anche Audio, con il microfono, che fa il contrario: canti una melodia e diventa note.",
+    target: '[data-panel="beat"] .hw-seq-addcell',
+    view: "beat",
   },
   {
     title: "La canzone",

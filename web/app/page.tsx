@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 // Sempre al momento della richiesta: dipende da chi ha fatto il login.
 export const dynamic = "force-dynamic";
 
-const COSE = ["Beat e Roll", "Mixer con bus e plugin", "7 lezioni guidate", "Il coach ti ascolta mentre suoni", "Link di ascolto", "Export per FL Studio"];
+const COSE = ["Beat e Roll", "Mixer con bus e plugin", "8 lezioni guidate", "Il coach ti ascolta mentre suoni", "Link di ascolto", "Export per FL Studio"];
 
 export default async function Home() {
   let loggedIn = false;

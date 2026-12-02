@@ -25,6 +25,15 @@ test("+ Sample: scelgo dalla libreria, suona sugli step, ha il suo canale nel Mi
   await pannello.getByRole("button", { name: /Vox chop/ }).click();
   await expect(page.getByRole("dialog", { name: "Sample 1 · Vox chop" })).toBeVisible();
   await expect.poll(() => scaricato).toBeGreaterThan(0);
+  // la forma d'onda: trascino il bordo destro a metà e la fine del taglio diventa ~0,75 s
+  const onda = page.locator("canvas.ds-onda-sample");
+  await expect(onda).toBeVisible();
+  const box = (await onda.boundingBox())!;
+  await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.getByRole("dialog")).toContainText(/Suona da 0,00 s a 0,7\d s/);
   // il tono
   await page.getByLabel(/Tono/).fill("5");
   await expect(page.getByRole("dialog")).toContainText("tono +5");

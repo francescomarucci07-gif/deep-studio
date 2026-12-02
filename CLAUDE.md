@@ -119,14 +119,14 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   vista e va d'accordo con quello della Song; tra 1000 e 1500 px Versioni, Export e Parere sono solo icona (scritta nel
   tooltip) perché il trasporto stia su una riga. Sul telefono le viste sono in fila nell'ordine delle schede:
   Beat, Roll, Song, Mixer, Auto (`Daw.tsx`).
-- **Tour guidato** (`web/app/studio/crea/[id]/Tour.tsx`): 16 tappe scritte a mano (`TOUR`; aggiornate il 24 nov con Pat/Song,
+- **Tour guidato** (`web/app/studio/crea/[id]/Tour.tsx`): 17 tappe (dal 2 dic anche "I tuoi suoni") scritte a mano (`TOUR`; aggiornate il 24 nov con Pat/Song,
   tom/shaker, Lead 2, La scala, + Nuovo bus e Send, Link di ascolto, Ti ascolto mentre suoni, Segnala), evidenzia la parte
   dello studio e apre la vista giusta; parte da solo la prima volta (`user_metadata.tour_done` nell'account,
   più `ds-tour-visto` nel browser), pulsante Tutorial per rivederlo; voce del coach se accesa. Su telefono salta
   le tappe `wide`. Il pulsante si chiama **Impara** (ex Tutorial): apre il tour e le lezioni.
 - **Lezioni guidate** (`lib/daw/lessons.ts` = testi e controlli, `Lezioni.tsx` = menu Impara e scheda in basso):
-  7 lezioni (Il primo groove, La bassline, Accordi e melodia, Costruisci la canzone, Build drop e mix, Il mixer e i bus,
-  Il low end: kick e basso;
+  8 lezioni (Il primo groove, La bassline, Accordi e melodia, Costruisci la canzone, Build drop e mix, Il mixer e i bus,
+  Il low end: kick e basso, Il tuo primo sample;
   la sesta del 23 nov, dopo la segnalazione "non trovo il bus": mute e fader del bus Drums, + Nuovo bus, Chords e Lead dentro,
   un plugin sul bus, il Send del clap; la settima dell'1 dic: Sub, Filter passa-alto su Chords e Lead, Compressore sul Bass, kick
   sopra il basso, sidechain con il Play; coach `crea-v33`); ogni passo ha
@@ -250,6 +250,9 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   fotografia; Togli: prima le copie). `loadSample(path, pub)`: se l'originale privato non si legge (chi ascolta, lo studente)
   usa la copia pubblica; il `Player` scarica i sample all'apertura (non al tocco: iPhone). Lo studente che copia un esercizio
   sente i sample finché l'esercizio c'è. Riga nella Privacy.
+  **Rifiniture (2 dic)**: forma d'onda nel pannello (`FormaOnda.tsx`: canvas dal buffer in memoria, la parte tagliata fuori è
+  scura, trascini il bordo più vicino per inizio/fine, al rilascio si riascolta); tappa del tour "I tuoi suoni" (17 tappe, 16 sul
+  telefono) e lezione 8 "Il tuo primo sample" (coach `crea-v34`).
 - **Consumi del coach** (24 nov): pagina **/studio/consumi** (solo admin, link "Consumi" in Il tuo studio): costo, risposte,
   token per periodo (7/30/90 giorni), per persona (numero, niente email) e per giorno, stima al mese per persona e per 20
   amici. Legge la funzione `consumi_coach(giorni)` (migrazione 0010, security definer: solo totali, mai il testo; errore

@@ -1,7 +1,7 @@
 // Le lezioni guidate: piccole "missioni" del coach, divise in passi. Ogni passo ha un'istruzione, un suggerimento e
 // un controllo che guarda il progetto mentre lavori: quando il passo è fatto, la lezione va avanti da sola, come un
 // insegnante che ti guarda le mani. I testi sono scritti qui (uguali per tutti, si controllano, non costano token).
-import { BUS_IDS, BUS_UNITY, DRUMS, isBus, MIX_TARGETS, songLength, type BusId, type Pattern, type Project, type Slot } from "./project";
+import { BUS_IDS, BUS_UNITY, DRUMS, isBus, MIX_TARGETS, SAMPLE_CHANNELS, songLength, type BusId, type Pattern, type Project, type Slot } from "./project";
 
 // quello che la lezione può vedere: il progetto e qualche cosa dello studio
 export type LessonCtx = {
@@ -313,6 +313,51 @@ export const LESSONS: Lesson[] = [
         text: "Controlla che il Sidechain sia acceso (in alto a destra) e premi Play: senti il basso che \"respira\" a ogni colpo di kick.",
         hint: "Con il sidechain il kick abbassa il basso per un attimo a ogni colpo, così non si pestano. Ascolta anche il Parere dal vivo in basso a destra.",
         done: (c) => c.playing && c.project.sidechain,
+      },
+    ],
+  },
+  {
+    id: "sample",
+    title: "Il tuo primo sample",
+    intro:
+      "Un sample è un suono tuo dentro lo studio: una voce, un colpo di mani, una parola. Nella house i vocal chop (pezzetti di voce ripetuti a tempo) sono ovunque: facciamone uno.",
+    outro:
+      "Hai un suono tuo nel beat: tagliato, a tempo e con il suo effetto. Prova a cambiargli il tono, o a metterne un altro in una seconda riga.",
+    steps: [
+      {
+        text: "Nel Beat premi + Sample (sotto i nomi delle righe) e scegli un tuo sample. Se non ne hai ancora, registrane uno in I miei sample, dalla pagina Il tuo studio.",
+        hint: "Basta una parola o un \"hey\" registrato con il telefono: il silenzio prima e dopo lo tolgo io.",
+        view: "beat",
+        done: (c) => Object.keys(c.project.samples ?? {}).length > 0,
+      },
+      {
+        text: "Accendi il sample su almeno 2 step della sua riga, per esempio il 3 e l'11 (tra un kick e l'altro).",
+        hint: "La riga del sample ha il suo nome ed è sotto la batteria.",
+        view: "beat",
+        done: (c) => Object.values(pat(c).smp ?? {}).some((row) => (row?.filter(Boolean).length ?? 0) >= 2),
+      },
+      {
+        text: "Tocca il nome del sample e taglialo: trascina i bordi azzurri sulla forma d'onda per tenere solo il pezzo che ti piace.",
+        hint: "Un chop corto (mezzo secondo o meno) suona più ritmico. Quando lasci il bordo, il sample si riascolta.",
+        view: "beat",
+        done: (c) => Object.values(c.project.samples ?? {}).some((x) => !!x && (x.start > 0 || x.end > 0)),
+      },
+      {
+        text: "Nello stesso pannello, in Adatta al tempo, scegli ½ battito o 1 battito: il pezzo dura esattamente quanto il tempo.",
+        hint: "Resample cambia anche il tono (il suono classico dei campionatori), Stretch no: provali tutti e due.",
+        view: "beat",
+        done: (c) => Object.values(c.project.samples ?? {}).some((x) => !!x?.fit),
+      },
+      {
+        text: "Nel Mixer metti un effetto sul canale del sample (FX sulla sua striscia), per esempio un Delay o un Riverbero.",
+        hint: "Il canale del sample ha il suo nome. Un Delay corto su un vocal chop è un classico della house.",
+        view: "mixer",
+        done: (c) => SAMPLE_CHANNELS.some((ch) => c.project.samples?.[ch] && c.project.inserts[ch].some(Boolean)),
+      },
+      {
+        text: "Premi Play e ascolta il tuo sample nel groove.",
+        hint: "Barra spaziatrice o il pulsante Play in alto.",
+        done: (c) => c.playing,
       },
     ],
   },

@@ -97,3 +97,23 @@ describe("lezione 7, il low end", () => {
     expect(steps[5].done(c({ playing: true }))).toBe(true);
   });
 });
+
+describe("lezione 8, il tuo primo sample", () => {
+  it("sample scelto, 2 step, taglio, adatta al tempo, effetto sul suo canale, Play", () => {
+    const steps = LESSONS[7].steps;
+    const p = starterProject();
+    const c = (extra: Partial<LessonCtx> = {}): LessonCtx => ({ project: p, editing: "A", playing: false, songMode: false, exported: false, ...extra });
+    expect(steps.map((s) => s.done(c()))).toEqual([false, false, false, false, false, false]);
+    p.samples = { smp1: { id: "x", path: "u/x.wav", nome: "Hey", durata: 1, start: 0, end: 0, pitch: 0 } };
+    expect(steps[0].done(c())).toBe(true);
+    p.patterns.A.smp = { smp1: Array.from({ length: 16 }, (_, i) => i === 2 || i === 10) };
+    expect(steps[1].done(c())).toBe(true);
+    p.samples.smp1!.end = 0.4;
+    expect(steps[2].done(c())).toBe(true);
+    p.samples.smp1!.fit = 1;
+    expect(steps[3].done(c())).toBe(true);
+    p.inserts.smp1[0] = { type: "delay", on: true, params: {} };
+    expect(steps[4].done(c())).toBe(true);
+    expect(steps[5].done(c({ playing: true }))).toBe(true);
+  });
+});

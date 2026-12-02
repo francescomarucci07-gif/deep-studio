@@ -4,3 +4,8 @@
 const bufs = new Map<string, AudioBuffer>();
 export const sampleBuffer = (path: string) => bufs.get(path);
 export const setSampleBuffer = (path: string, buf: AudioBuffer) => void bufs.set(path, buf);
+
+// i pezzi già allungati con lo stretch (chiave: stretchKey in project.ts)
+const stretched = new Map<string, AudioBuffer>();
+export const stretchedBuffer = (key: string) => stretched.get(key);
+export const setStretchedBuffer = (key: string, buf: AudioBuffer) => void stretched.set(key, buf);

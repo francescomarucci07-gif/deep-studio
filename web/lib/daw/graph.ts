@@ -3,7 +3,7 @@
 // che renderizza il WAV (render.ts), così il file esportato suona come quello che senti.
 // Tutti i suoni sono sintetizzati: niente campioni da scaricare o licenziare.
 import { bandDb, MASTER_BANDS, type Frame, type MasterBand } from "./listen";
-import { sampleBuffer } from "./sample-buffers";
+import { sampleBuffer, stretchedBuffer } from "./sample-buffers";
 import {
   AUTO_TARGETS,
   BEATS,
@@ -35,6 +35,8 @@ import {
   isLeadInst,
   SAMPLE_CHANNELS,
   isSampleCh,
+  samplePlayback,
+  stretchKey,
   type SampleCh,
   type Slot,
   type ChannelId,
@@ -622,15 +624,19 @@ export class Graph {
     }
     const ctx = this.ctx;
     const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const rate = 2 ** (slot.pitch / 12);
-    src.playbackRate.value = rate;
+    // adatta al tempo: resample = leggo più piano o più veloce; stretch = suono il pezzo già allungato (sample-cache.ts),
+    // e se non è ancora pronto ripiego sul resample per quel colpo
+    const play = samplePlayback(slot, this.getProject().bpm);
+    const st = play.stretch !== 1 ? stretchedBuffer(stretchKey(slot, play.stretch)) : undefined;
+    // senza il pezzo allungato: la stessa durata leggendo più veloce o più piano (tono diverso, solo finché non è pronto)
+    src.buffer = st ?? buf;
+    src.playbackRate.value = st || play.stretch === 1 ? play.rate : play.rate / play.stretch;
     const g = ctx.createGain();
     g.gain.setValueAtTime(level, t);
     src.connect(g).connect(this.channels[ch]);
-    const start = Math.min(slot.start, buf.duration);
-    const end = slot.end > start ? Math.min(slot.end, buf.duration) : buf.duration;
-    const dur = (end - start) / rate; // quanto dura in secondi veri, al tono scelto
+    const start = st ? 0 : Math.min(slot.start, buf.duration);
+    const end = st ? st.duration : slot.end > start ? Math.min(slot.end, buf.duration) : buf.duration;
+    const dur = (end - start) / src.playbackRate.value; // quanto dura in secondi veri
     src.start(t, start);
     g.gain.setValueAtTime(level, t + Math.max(0, dur - 0.005));
     g.gain.linearRampToValueAtTime(0, t + dur);

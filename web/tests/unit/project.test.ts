@@ -265,3 +265,29 @@ describe("canali Sample", () => {
     expect(d).toContain("smp1      ..x.............");
   });
 });
+
+describe("adatta al tempo (sample)", () => {
+  const s = { id: "x", path: "p", nome: "Vox", durata: 3, start: 0.5, end: 2.5, pitch: 0 }; // pezzo di 2 s
+  it("senza adattare: la durata naturale; il tono cambia la velocità", async () => {
+    const { samplePlayback } = await import("@/lib/daw/project");
+    expect(samplePlayback(s, 120)).toEqual({ rate: 1, stretch: 1, seconds: 2 });
+    expect(samplePlayback({ ...s, pitch: 12 }, 120).seconds).toBeCloseTo(1);
+  });
+  it("resample a 2 battiti a 120 BPM (1 s): legge il doppio più veloce; stretch: allunga a metà e legge normale", async () => {
+    const { samplePlayback } = await import("@/lib/daw/project");
+    expect(samplePlayback({ ...s, fit: 2 }, 120)).toEqual({ rate: 2, stretch: 1, seconds: 1 });
+    expect(samplePlayback({ ...s, fit: 2, mode: "stretch" }, 120)).toEqual({ rate: 1, stretch: 0.5, seconds: 1 });
+    // stretch con tono +12: il pezzo si allunga a 2 s e si legge al doppio, sempre 1 s in tutto
+    const t = samplePlayback({ ...s, fit: 2, mode: "stretch", pitch: 12 }, 120);
+    expect(t.rate).toBeCloseTo(2);
+    expect(t.stretch).toBeCloseTo(1);
+    expect(t.seconds).toBeCloseTo(1);
+  });
+  it("normalize tiene solo fit della lista e la modalità stretch", () => {
+    const PATH = "00000000-0000-0000-0000-0000000000aa/11111111-1111-1111-1111-111111111111.wav";
+    const p = normalize({ ...starterProject(), samples: { smp1: { ...s, path: PATH, fit: 4, mode: "stretch" }, smp2: { ...s, id: "y", path: PATH, fit: 3, mode: "strano" } } });
+    expect(p.samples?.smp1).toMatchObject({ fit: 4, mode: "stretch" });
+    expect(p.samples?.smp2?.fit).toBeUndefined();
+    expect(p.samples?.smp2?.mode).toBeUndefined();
+  });
+});

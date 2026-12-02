@@ -133,6 +133,7 @@ export function BeatView({ studio }: { studio: Studio }) {
             ch={smpOpen}
             label={smpLabel(smpOpen)}
             slot={project.samples?.[smpOpen]}
+            bpm={project.bpm}
             onAssign={(r) => assignSample(smpOpen, r)}
             onChange={(patch) => setSampleSlot(smpOpen, patch)}
             onRemove={() => removeSample(smpOpen)}

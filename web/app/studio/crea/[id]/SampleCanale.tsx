@@ -4,7 +4,7 @@
 // lo provi e regoli inizio, fine e tono, lo cambi o lo togli dal progetto.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { SAMPLE_PITCH, type SampleCh, type SampleSlot } from "@/lib/daw/project";
+import { SAMPLE_FITS, SAMPLE_PITCH, samplePlayback, type SampleCh, type SampleSlot } from "@/lib/daw/project";
 import { createClient } from "@/lib/supabase/client";
 
 type Row = { id: string; nome: string; durata: number | string; path: string };
@@ -14,6 +14,7 @@ export function SampleCanale({
   ch,
   label,
   slot,
+  bpm,
   onAssign,
   onChange,
   onRemove,
@@ -23,8 +24,9 @@ export function SampleCanale({
   ch: SampleCh;
   label: string;
   slot: SampleSlot | undefined;
+  bpm: number;
   onAssign: (row: Row) => void;
-  onChange: (patch: Partial<Pick<SampleSlot, "start" | "end" | "pitch">>) => void;
+  onChange: (patch: Partial<Pick<SampleSlot, "start" | "end" | "pitch" | "fit" | "mode">>) => void;
   onRemove: () => void;
   onPreview: () => void;
   onClose: () => void;
@@ -157,7 +159,62 @@ export function SampleCanale({
               onChange={(e) => onChange({ pitch: Number(e.target.value) })}
               onPointerUp={onPreview}
             />
-            <p className="ds-meta">Come un campionatore: più alto è anche più veloce, più basso più lento.</p>
+            <p className="ds-meta">
+              {slot.fit && slot.mode === "stretch"
+                ? "In modalità Stretch il tono cambia solo l'intonazione: la durata resta quella dei battiti scelti."
+                : "Come un campionatore: più alto è anche più veloce, più basso più lento."}
+            </p>
+            <span className="ds-label" id={`ds-smp-fit-${ch}`}>
+              Adatta al tempo
+            </span>
+            <div className="ds-smp-fit" role="group" aria-labelledby={`ds-smp-fit-${ch}`}>
+              {SAMPLE_FITS.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className="hw-btn hw-btn--small"
+                  aria-pressed={(slot.fit ?? 0) === f}
+                  onClick={() => {
+                    onChange({ fit: f });
+                    setTimeout(onPreview, 350); // lo stretch si prepara in un attimo
+                  }}
+                >
+                  {f === 0 ? "No" : f === 0.5 ? "½ battito" : f === 1 ? "1 battito" : `${f} battiti`}
+                </button>
+              ))}
+            </div>
+            {!!slot.fit && (
+              <div className="ds-smp-fit" role="group" aria-label="Come adattare">
+                <button
+                  type="button"
+                  className="hw-btn hw-btn--small"
+                  aria-pressed={slot.mode !== "stretch"}
+                  title="Come un giradischi: più lento è anche più grave, più veloce più acuto"
+                  onClick={() => {
+                    onChange({ mode: "resample" });
+                    setTimeout(onPreview, 50);
+                  }}
+                >
+                  Resample
+                </button>
+                <button
+                  type="button"
+                  className="hw-btn hw-btn--small"
+                  aria-pressed={slot.mode === "stretch"}
+                  title="Cambia la durata ma non il tono: per le voci"
+                  onClick={() => {
+                    onChange({ mode: "stretch" });
+                    setTimeout(onPreview, 350);
+                  }}
+                >
+                  Stretch
+                </button>
+              </div>
+            )}
+            <p className="ds-meta">
+              Dura {sec(samplePlayback(slot, bpm).seconds)}
+              {slot.fit ? ` · ${slot.fit === 0.5 ? "mezzo battito" : slot.fit === 1 ? "1 battito" : `${slot.fit} battiti`} a ${bpm} BPM` : " (la sua durata)"}
+            </p>
             <div className="ds-tour-actions">
               <button type="button" className="hw-btn hw-btn--small" onClick={() => setScegli(true)}>
                 Cambia sample

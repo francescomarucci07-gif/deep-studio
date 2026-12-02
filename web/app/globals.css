@@ -2504,6 +2504,9 @@ ol.ds-led-row {
   background: var(--ds-surface-raised);
   color: var(--ds-text);
   box-shadow: 0 18px 50px rgb(0 0 0 / 0.55);
+  /* le finestre lunghe (il pannello di un sample) scorrono dentro lo schermo */
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
 }
 .ds-report-text {
   width: 100%;
@@ -3258,4 +3261,10 @@ body:has(.ds-glow) {
 .hw-seq-add:focus-visible {
   border-style: solid;
   border-color: var(--hw-lcd-text);
+}
+.ds-smp-fit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--ds-space-2);
 }

@@ -234,8 +234,13 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   buffer in `lib/daw/sample-buffers.ts`, scaricati da `sample-cache.ts` (URL firmato, una volta per file; `renderAudio` li
   aspetta); `missingSamples` = "N mancanti". Mixer e Auto mostrano solo i canali Sample usati (`shownChannels`, `channelName`);
   stem con il nome del sample; il coach li vede in `describe()` ma non li scrive (`scrivi_pattern` lascia `smp`). Non ancora:
-  link di ascolto ed esercizi (i sample sono privati: lì restano muti), MIDI. Prossimi: 3) Resample e Stretch (WSOLA nostro),
-  4) link di ascolto (copia dei sample).
+  link di ascolto ed esercizi (i sample sono privati: lì restano muti), MIDI.
+  **Passo 3 fatto (2 dic): Adatta al tempo** nel pannello del sample: `fit` = ½, 1, 2, 4, 8, 16 battiti (`SAMPLE_FITS`) e
+  `mode` resample (velocità e tono insieme) o stretch (durata senza tono). `samplePlayback(slot, bpm)` in `project.ts` dà
+  rate/stretch/secondi; lo stretch è `lib/daw/stretch.ts` (`wsola`: finestre di 40 ms, ricerca ±6 ms; 30 s × 2 ≈ 0,75 s),
+  calcolato da `prepareStretches` (in `sample-cache.ts`, dopo il download e 250 ms dopo ogni modifica, `stretchSig`) e tenuto
+  in `sample-buffers.ts` per `stretchKey`; se il pezzo allungato non è ancora pronto quel colpo suona in resample. Coach: riga
+  "adattato a N battiti". Prossimo: 4) link di ascolto ed esercizi con i sample (copia).
 - **Consumi del coach** (24 nov): pagina **/studio/consumi** (solo admin, link "Consumi" in Il tuo studio): costo, risposte,
   token per periodo (7/30/90 giorni), per persona (numero, niente email) e per giorno, stima al mese per persona e per 20
   amici. Legge la funzione `consumi_coach(giorni)` (migrazione 0010, security definer: solo totali, mai il testo; errore
@@ -255,7 +260,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   audio, sbloccato al primo tocco (`unlockVoice`: sul telefono prima l'audio veniva bloccato e partiva la voce del browser).
   La voce del browser solo se scelta o con ElevenLabs non configurato (503); se ElevenLabs non risponde: silenzio.
   `/api/voce` è fuori dal middleware (una risposta con il cookie di sessione non deve finire nella cache condivisa).
-- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples; `vitest.config.mts`);
+- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples, stretch; `vitest.config.mts`);
   `e2e/` con Playwright (`playwright.config.ts`: fa la build con un Supabase finto e apre `/prova-studio`, una pagina
   che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|sample|esercizio|esercizio-loggato|esercizio-copiato|studente|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
   la rete verso database e coach è finta, aiuti in `aiuto.ts`). Le prove controllano risultati, non millisecondi.

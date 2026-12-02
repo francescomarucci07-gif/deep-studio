@@ -31,8 +31,34 @@ export type SampleCh = (typeof SAMPLE_CHANNELS)[number];
 export const isSampleCh = (v: unknown): v is SampleCh => SAMPLE_CHANNELS.includes(v as SampleCh);
 // start/end: il taglio in secondi (end 0 = fino alla fine); pitch: semitoni, -12…12 (come un campionatore: cambia anche
 // la velocità)
-export type SampleSlot = { id: string; path: string; nome: string; durata: number; start: number; end: number; pitch: number };
+// fit: "adatta al tempo", quanti battiti deve durare il pezzo tagliato al BPM del progetto (0 = la sua durata naturale);
+// mode: come ci arriva, resample (più lento = più grave, come un giradischi) o stretch (cambia la durata, non il tono)
+export type SampleSlot = {
+  id: string;
+  path: string;
+  nome: string;
+  durata: number;
+  start: number;
+  end: number;
+  pitch: number;
+  fit?: number;
+  mode?: SampleMode;
+};
 export const SAMPLE_PITCH = 12;
+export const SAMPLE_FITS = [0, 0.5, 1, 2, 4, 8, 16] as const;
+export type SampleMode = "resample" | "stretch";
+// Come suona un sample: rate = velocità di lettura (1 = com'è; include il tono), stretch = quanto allungare il pezzo
+// prima (1 = niente; solo in modalità stretch). Con fit acceso il pezzo dura esattamente fit battiti.
+export function samplePlayback(s: SampleSlot, bpm: number): { rate: number; stretch: number; seconds: number } {
+  const src = Math.max(0.001, (s.end > s.start ? s.end : s.durata) - s.start);
+  const tone = 2 ** (s.pitch / 12);
+  if (!s.fit) return { rate: tone, stretch: 1, seconds: src / tone };
+  const target = (s.fit * 60) / bpm;
+  if (s.mode === "stretch") return { rate: tone, stretch: (target * tone) / src, seconds: target };
+  return { rate: (tone * src) / target, stretch: 1, seconds: target };
+}
+// la chiave del pezzo già allungato (sample-buffers.ts): cambia se cambiano taglio o allungamento
+export const stretchKey = (s: SampleSlot, stretch: number) => `${s.path}|${s.start.toFixed(3)}|${s.end.toFixed(3)}|${stretch.toFixed(4)}`;
 // I due lead (19 nov): stesso synth polifonico, suono, note e canale propri. Nelle chiavi di lunghezze e velocity il
 // lead è "l" (l5, l5:72), il Lead 2 è "m" (m5, m5:72), il basso "b".
 export const LEADS = ["lead", "lead2"] as const;
@@ -344,6 +370,8 @@ export function normSamples(v: unknown): Project["samples"] | undefined {
       start,
       end: end > start ? end : 0,
       pitch: Math.round(clamp(x.pitch, -SAMPLE_PITCH, SAMPLE_PITCH, 0)),
+      ...(SAMPLE_FITS.includes(x.fit as (typeof SAMPLE_FITS)[number]) && x.fit ? { fit: x.fit } : {}),
+      ...(x.mode === "stretch" ? { mode: "stretch" as const } : {}),
     };
   }
   return Object.keys(out).length ? out : undefined;
@@ -814,7 +842,8 @@ export function describe(p: Project, title: string, editing: Slot) {
             .map((c) => {
               const x = p.samples![c]!;
               const fine = x.end > 0 ? x.end : x.durata;
-              return `${c} = "${x.nome}" (${x.durata.toFixed(1)} s, suona da ${x.start.toFixed(2)} a ${fine.toFixed(2)} s${x.pitch ? `, tono ${x.pitch > 0 ? "+" : ""}${x.pitch}` : ""})`;
+              const fit = x.fit ? `, adattato a ${x.fit} battiti con ${x.mode === "stretch" ? "stretch (stesso tono)" : "resample (cambia anche il tono)"}` : "";
+              return `${c} = "${x.nome}" (${x.durata.toFixed(1)} s, suona da ${x.start.toFixed(2)} a ${fine.toFixed(2)} s${x.pitch ? `, tono ${x.pitch > 0 ? "+" : ""}${x.pitch}` : ""}${fit})`;
             })
             .join("; ")}.`,
         ]

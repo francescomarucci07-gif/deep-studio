@@ -28,6 +28,10 @@ test("+ Sample: scelgo dalla libreria, suona sugli step, ha il suo canale nel Mi
   // il tono
   await page.getByLabel(/Tono/).fill("5");
   await expect(page.getByRole("dialog")).toContainText("tono +5");
+  // adatta al tempo: 2 battiti a 122 BPM, con lo stretch (stesso tono)
+  await page.getByRole("dialog").getByRole("button", { name: "2 battiti" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Stretch" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Dura 0,98 s · 2 battiti a 122 BPM");
   await page.keyboard.press("Escape");
 
   const riga = page.locator('[data-panel="beat"] [data-row="smp1"]');

@@ -70,7 +70,7 @@ import {
 import { SAMPLE_RATE, renderAudio, renderPlan } from "@/lib/daw/render";
 import { AUTO_EVERY_MS, type Version, loadVersion, saveVersion } from "@/lib/daw/versions";
 import { createClient } from "@/lib/supabase/client";
-import { loadProjectSamples, loadSample } from "@/lib/daw/sample-cache";
+import { loadProjectSamples, loadSample, prepareStretches } from "@/lib/daw/sample-cache";
 import {
   CHANNELS,
   PADS,
@@ -599,7 +599,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
       if (b && !playing) void engine().preview(c);
     });
   };
-  const setSampleSlot = (c: SampleCh, patch: Partial<Pick<SampleSlot, "start" | "end" | "pitch">>) =>
+  const setSampleSlot = (c: SampleCh, patch: Partial<Pick<SampleSlot, "start" | "end" | "pitch" | "fit" | "mode">>) =>
     update((p) => {
       const cur = p.samples?.[c];
       if (cur) p.samples = { ...p.samples, [c]: { ...cur, ...patch } };
@@ -635,6 +635,18 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
       alive = false;
     };
   }, [samplePaths]);
+
+  // lo stretch dei sample (WSOLA) si ricalcola quando cambiano taglio, tono, battiti, modalità o BPM, dopo un attimo di
+  // pausa (mentre trascini un cursore non serve rifarlo a ogni passo)
+  const stretchSig = `${project.bpm}|${Object.values(project.samples ?? {})
+    .map((s) => `${s.path}${s.start}${s.end}${s.pitch}${s.fit ?? 0}${s.mode ?? ""}`)
+    .join(",")}`;
+  useEffect(() => {
+    if (!project.samples) return;
+    const t = setTimeout(() => prepareStretches(projectRef.current), 250);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- basta la firma delle impostazioni
+  }, [stretchSig]);
 
   // una nota nel piano roll (basso o lead): clic su una nota accesa = la spegne
   // piano roll: sul basso una nota per step (la nuova sostituisce la vecchia), sul lead più note insieme

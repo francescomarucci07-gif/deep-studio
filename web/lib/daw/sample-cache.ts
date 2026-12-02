@@ -3,8 +3,9 @@
 // Scarica i sample usati da un progetto (una volta sola per file) e li mette in sample-buffers.ts. Il file si legge con
 // un URL firmato di un minuto: il bucket "samples" è privato e ognuno vede solo i suoi (migrazione 0013).
 import { createClient } from "@/lib/supabase/client";
-import type { Project } from "./project";
-import { sampleBuffer, setSampleBuffer } from "./sample-buffers";
+import { samplePlayback, stretchKey, type Project } from "./project";
+import { wsola } from "./stretch";
+import { sampleBuffer, setSampleBuffer, setStretchedBuffer, stretchedBuffer } from "./sample-buffers";
 
 const pending = new Map<string, Promise<AudioBuffer | null>>();
 let decoder: OfflineAudioContext | null = null;
@@ -31,9 +32,28 @@ export function loadSample(path: string): Promise<AudioBuffer | null> {
   return p;
 }
 
-// tutti i sample del progetto: quanti mancano (cancellati o non raggiungibili)
+// tutti i sample del progetto: quanti mancano (cancellati o non raggiungibili). Prepara anche i pezzi da allungare con
+// lo stretch, così il motore li trova pronti.
 export async function loadProjectSamples(p: Project): Promise<number> {
   const list = Object.values(p.samples ?? {});
   const got = await Promise.all(list.map((s) => loadSample(s.path)));
+  prepareStretches(p);
   return got.filter((b) => !b).length;
+}
+
+// Lo stretch (WSOLA, stretch.ts) del pezzo tagliato di ogni sample in modalità stretch, una volta per impostazione.
+export function prepareStretches(p: Project) {
+  for (const s of Object.values(p.samples ?? {})) {
+    const { stretch } = samplePlayback(s, p.bpm);
+    if (stretch === 1) continue;
+    const key = stretchKey(s, stretch);
+    const src = sampleBuffer(s.path);
+    if (!src || stretchedBuffer(key)) continue;
+    const a = Math.floor(Math.min(s.start, src.duration) * src.sampleRate);
+    const b = Math.floor((s.end > s.start ? Math.min(s.end, src.duration) : src.duration) * src.sampleRate);
+    const out = wsola(src.getChannelData(0).subarray(a, b), stretch, src.sampleRate);
+    const buf = new AudioBuffer({ length: out.length, sampleRate: src.sampleRate, numberOfChannels: 1 });
+    buf.copyToChannel(out as Float32Array<ArrayBuffer>, 0);
+    setStretchedBuffer(key, buf);
+  }
 }

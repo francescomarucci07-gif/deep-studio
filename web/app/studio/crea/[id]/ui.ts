@@ -11,6 +11,8 @@ import {
   LEAD_LOW,
   isLeadInst,
   isSampleCh,
+  isAudioTrack,
+  AUDIO_TRACKS,
   type Project,
   SAMPLE_CHANNELS,
 } from "@/lib/daw/project";
@@ -94,10 +96,14 @@ export const CHANNELS: { id: ChannelId; label: string }[] = [
   { id: "lead", label: "Lead" },
   { id: "lead2", label: "Lead 2" },
   ...SAMPLE_CHANNELS.map((id, i) => ({ id, label: `Sample ${i + 1}` })),
+  ...AUDIO_TRACKS.map((id, i) => ({ id, label: `Audio ${i + 1}` })),
 ];
-export const isDrum = (c: ChannelId): c is DrumId => c !== "bass" && c !== "chords" && !isLeadInst(c) && !isSampleCh(c);
-// i canali da mostrare: i Sample solo se hanno un sample (gli altri sempre)
-export const shownChannels = (p: Project) => CHANNELS.filter((c) => !isSampleCh(c.id) || p.samples?.[c.id]);
+export const isDrum = (c: ChannelId): c is DrumId => c !== "bass" && c !== "chords" && !isLeadInst(c) && !isSampleCh(c) && !isAudioTrack(c);
+// un canale Sample o una traccia Audio che il progetto usa (gli altri canali sono sempre usati)
+export const channelUsed = (p: Project, c: ChannelId) =>
+  isSampleCh(c) ? !!p.samples?.[c] : isAudioTrack(c) ? !!p.clips?.some((x) => x.track === c) : true;
+// i canali da mostrare: i Sample solo se hanno un sample, le tracce Audio solo se hanno clip (gli altri sempre)
+export const shownChannels = (p: Project) => CHANNELS.filter((c) => channelUsed(p, c.id));
 // il nome di un canale: per un Sample, il nome del sample
 export const channelName = (p: Project, c: ChannelId) =>
   isSampleCh(c) ? (p.samples?.[c]?.nome ?? CHANNELS.find((x) => x.id === c)?.label ?? c) : (CHANNELS.find((x) => x.id === c)?.label ?? c);

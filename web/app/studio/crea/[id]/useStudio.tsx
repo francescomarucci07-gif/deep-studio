@@ -31,6 +31,13 @@ import {
   NOTE_PREFIX,
   isLeadInst,
   isSampleCh,
+  isAudioTrack,
+  clipEndBar,
+  AUDIO_TRACKS,
+  MAX_CLIPS,
+  newClipId,
+  type AudioTrack,
+  type Clip,
   MIX_TARGETS,
   type MixTarget,
   type Out,
@@ -619,8 +626,46 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
       }
     });
   };
+  // Le clip audio della Song (tracce Audio 1–4). Una clip nuova parte dal marker ▶ sulla prima traccia libera lì.
+  const addClip = (s: { id: string; path: string; nome: string; durata: number | string }, at: number): string | null => {
+    const p0 = projectRef.current;
+    if ((p0.clips?.length ?? 0) >= MAX_CLIPS) return null;
+    const durata = Number(s.durata);
+    const bar = Math.max(0, Math.min(p0.song.length - 1, at));
+    const draft = { id: newClipId(), bar, sample: s.id, path: s.path, nome: s.nome, durata, start: 0, end: 0, gain: 1 };
+    const busy = (t: AudioTrack) => p0.clips?.some((c) => c.track === t && bar < clipEndBar(c, p0.bpm) && c.bar < clipEndBar({ ...draft, track: t }, p0.bpm));
+    const track = AUDIO_TRACKS.find((t) => !busy(t)) ?? AUDIO_TRACKS[0];
+    lastEdit.current = 0;
+    update((p) => {
+      p.clips = [...(p.clips ?? []), { ...draft, track }];
+      // la canzone si allunga se la clip finisce oltre la fila
+      const need = clipEndBar({ ...draft, track }, p.bpm);
+      if (need > p.song.length) resizeSong(p, need);
+    });
+    void loadSample(s.path);
+    return draft.id;
+  };
+  const setClip = (id: string, patch: Partial<Pick<Clip, "bar" | "track" | "start" | "end" | "gain">>) =>
+    update((p) => {
+      p.clips = p.clips?.map((c) => (c.id === id ? { ...c, ...patch } : c));
+      const c = p.clips?.find((x) => x.id === id);
+      if (c && clipEndBar(c, p.bpm) > p.song.length) resizeSong(p, clipEndBar(c, p.bpm));
+    });
+  const removeClip = (id: string) => {
+    lastEdit.current = 0;
+    update((p) => {
+      p.clips = p.clips?.filter((c) => c.id !== id);
+      if (!p.clips?.length) delete p.clips;
+    });
+  };
+  // prova una clip da sola, dall'inizio (Stop la ferma)
+  const previewClip = (id: string) => {
+    const c = projectRef.current.clips?.find((x) => x.id === id);
+    if (c) void engine().previewClip(c);
+  };
+
   // scarico i sample del progetto (all'apertura e quando ne assegni uno nuovo); quanti non si trovano più
-  const samplePaths = Object.values(project.samples ?? {})
+  const samplePaths = [...Object.values(project.samples ?? {}), ...(project.clips ?? [])]
     .map((s) => s.path)
     .join(",");
   const [missingSamples, setMissingSamples] = useState(0);
@@ -1287,7 +1332,9 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
           ? step % 4 === 0 && sounding.chords[step / 4].length > 0
           : isSampleCh(c)
             ? !!sounding.smp?.[c]?.[step]
-            : sounding.drums[c][step]));
+            : isAudioTrack(c)
+              ? songMode && !!project.clips?.some((x) => x.track === c && bar >= x.bar && bar < clipEndBar(x, project.bpm))
+              : sounding.drums[c][step]));
 
   return {
     ascolto,
@@ -1295,6 +1342,10 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     replaceNotes,
     toggleSample,
     assignSample,
+    addClip,
+    setClip,
+    removeClip,
+    previewClip,
     setSampleSlot,
     removeSample,
     missingSamples,

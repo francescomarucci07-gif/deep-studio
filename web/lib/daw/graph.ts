@@ -35,6 +35,12 @@ import {
   isLeadInst,
   SAMPLE_CHANNELS,
   isSampleCh,
+  AUDIO_TRACKS,
+  isAudioTrack,
+  clipEndBar,
+  clipSeconds,
+  type AudioTrack,
+  type Clip,
   samplePlayback,
   stretchKey,
   type SampleCh,
@@ -52,7 +58,7 @@ import { INSERT_SLOTS, PLUGINS, type PluginInstance } from "./plugins";
 const mtof = (m: number) => 440 * 2 ** ((m - 69) / 12);
 
 // Posizione nello stereo di ogni canale
-const PAN: Record<ChannelId, number> = { kick: 0, clap: 0, hat: 0.18, openhat: -0.15, perc: -0.28, tom: 0.22, shaker: 0.3, bass: 0, chords: 0, lead: 0.05, lead2: -0.12, smp1: 0, smp2: 0, smp3: 0, smp4: 0 };
+const PAN: Record<ChannelId, number> = { kick: 0, clap: 0, hat: 0.18, openhat: -0.15, perc: -0.28, tom: 0.22, shaker: 0.3, bass: 0, chords: 0, lead: 0.05, lead2: -0.12, smp1: 0, smp2: 0, smp3: 0, smp4: 0, aud1: 0, aud2: 0, aud3: 0, aud4: 0 };
 const DELAY_MAX = 0.6; // send del delay al massimo della manopola: oltre, l'eco copre il canale
 
 // Il filtro DJ: un passa-basso e un passa-alto in fila, mossi insieme da un solo valore -1…1
@@ -197,6 +203,7 @@ export class Graph {
       lead: make("lead"),
       lead2: make("lead2"),
       ...(Object.fromEntries(SAMPLE_CHANNELS.map((c) => [c, make(c)])) as Record<SampleCh, GainNode>),
+      ...(Object.fromEntries(AUDIO_TRACKS.map((c) => [c, make(c)])) as Record<AudioTrack, GainNode>),
     };
     this.filters = filters as Record<AutoTarget, DjFilter>;
     this.chains = chains as Record<MixTarget, { from: AudioNode; to: AudioNode }>;
@@ -515,6 +522,7 @@ export class Graph {
     else if (isLeadInst(id)) this.leadNote(t, opts.note ?? 69, stepDur * 2, soundOf(p, pat, id), lv, false, id);
     else if (id === "chords") this.chord(t, opts.chord ?? { root: 9, type: "min7" }, stepDur * 8, soundOf(p, pat, "chords"), lv);
     else if (isSampleCh(id)) this.sample(id, t, lv);
+    else if (isAudioTrack(id)) return; // le tracce audio suonano solo le loro clip
     else this.drum(id, t, lv);
   }
 
@@ -642,6 +650,55 @@ export class Graph {
     g.gain.linearRampToValueAtTime(0, t + dur);
     src.stop(t + dur + 0.01);
     this.sampleVoices[ch] = { src, g };
+  }
+
+  // Le clip audio della Song che suonano alla battuta "bar". at = il tempo in cui suona lo step "step" di quella battuta.
+  // Una clip parte all'inizio della sua battuta; se il Play parte più avanti (marker, cursore, ritorno al marker a fine
+  // canzone: fresh) le clip già iniziate partono dal punto giusto del file, come in FL.
+  private clipVoices: AudioBufferSourceNode[] = [];
+  clipsAt(bar: number, step: number, at: number, fresh: boolean) {
+    const p = this.getProject();
+    if (!p.clips) return;
+    const stepDur = 60 / p.bpm / 4;
+    for (const c of p.clips) {
+      if (bar < c.bar || bar >= clipEndBar(c, p.bpm)) continue;
+      if (!(c.bar === bar && step === 0) && !fresh) continue;
+      const into = ((bar - c.bar) * STEPS + step) * stepDur; // quanto della clip è già passato
+      if (into >= clipSeconds(c)) continue;
+      this.clip(c, at, into);
+    }
+  }
+  clip(c: Clip, t: number, into = 0) {
+    const buf = sampleBuffer(c.path);
+    if (!buf) return;
+    const from = Math.min(c.start + into, buf.duration);
+    const to = Math.min(c.end > c.start ? c.end : buf.duration, buf.duration);
+    if (to - from < 0.005) return;
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    // 3 ms di dissolvenza in entrata e in uscita: un taglio a metà forma d'onda farebbe click
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(c.gain, t + 0.003);
+    g.gain.setValueAtTime(c.gain, t + Math.max(0.003, to - from - 0.003));
+    g.gain.linearRampToValueAtTime(0, t + (to - from));
+    src.connect(g).connect(this.channels[c.track]);
+    src.start(t, from);
+    src.stop(t + (to - from) + 0.01);
+    src.onended = () => (this.clipVoices = this.clipVoices.filter((x) => x !== src));
+    this.clipVoices.push(src);
+  }
+  // Stop: le clip si fermano subito (le altre voci finiscono da sole in pochi istanti, una clip può durare minuti)
+  stopClips() {
+    for (const v of this.clipVoices) {
+      try {
+        v.stop();
+      } catch {
+        // già finita
+      }
+    }
+    this.clipVoices = [];
   }
 
   private drum(id: DrumId, t: number, level = 1) {

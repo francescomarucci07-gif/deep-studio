@@ -39,8 +39,8 @@ export function loadSample(path: string, pub?: string): Promise<AudioBuffer | nu
 // tutti i sample del progetto: quanti mancano (cancellati o non raggiungibili). Prepara anche i pezzi da allungare con
 // lo stretch, così il motore li trova pronti.
 export async function loadProjectSamples(p: Project): Promise<number> {
-  const list = Object.values(p.samples ?? {});
-  const got = await Promise.all(list.map((s) => loadSample(s.path, s.pub)));
+  const list = [...Object.values(p.samples ?? {}), ...(p.clips ?? [])];
+  const got = await Promise.all([...new Set(list.map((s) => s.path))].map((path) => loadSample(path, list.find((s) => s.path === path && s.pub)?.pub)));
   prepareStretches(p);
   return got.filter((b) => !b).length;
 }

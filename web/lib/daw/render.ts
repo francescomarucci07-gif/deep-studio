@@ -34,6 +34,7 @@ export async function renderAudio(p0: Project, what: RenderWhat, stem?: ChannelI
   if (what.song) graph.setAutomating(true);
   bars.forEach((slot, b) => {
     if (what.song) graph.automateBar(b, 0.05 + b * STEPS * stepDur, STEPS * stepDur, bars.length - 1);
+    if (what.song) graph.clipsAt(b, 0, 0.05 + b * STEPS * stepDur, false);
     if (!slot) return;
     const k = barOf(p, bars, b); // la battuta del pattern (pattern lunghi)
     for (let s = 0; s < STEPS; s++) {

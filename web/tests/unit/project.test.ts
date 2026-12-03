@@ -18,6 +18,12 @@ import {
   STEPS,
   VEL_DEFAULT,
   velOf,
+  AUDIO_TRACKS,
+  clipEndBar,
+  clipSeconds,
+  describe as describeProject,
+  songLength,
+  type Clip,
 } from "@/lib/daw/project";
 
 describe("normalize", () => {
@@ -299,5 +305,43 @@ describe("sample nei link (pub)", () => {
     const p = normalize({ ...starterProject(), samples: { smp1: { ...base, pub: "AbC123_xyz-ABCDEFGHIJ12/smp1.wav" }, smp2: { ...base, pub: "../../altro.wav" } } });
     expect(p.samples?.smp1?.pub).toBe("AbC123_xyz-ABCDEFGHIJ12/smp1.wav");
     expect(p.samples?.smp2?.pub).toBeUndefined();
+  });
+});
+
+describe("clip audio della Song", () => {
+  const PATH = "00000000-0000-0000-0000-0000000000aa/11111111-1111-1111-1111-111111111111.wav";
+  const clip = { id: "c1", track: "aud1", bar: 20, sample: "s1", path: PATH, nome: "Strofa", durata: 9, start: 1, end: 0, gain: 1 };
+
+  it("normalize tiene le clip buone e scarta quelle strane", () => {
+    const p = normalize({ ...starterProject(), clips: [clip, { ...clip, path: "../altro.wav" }, { ...clip, id: "c1", track: "aud9" }, { ...clip, id: "c1", gain: 9, bar: 999 }] });
+    expect(p.clips).toHaveLength(2);
+    expect(p.clips![0]).toMatchObject({ id: "c1", track: "aud1", bar: 15, start: 1, end: 0 }); // la fila è di 16 battute
+    expect(p.clips![1].id).not.toBe("c1"); // id doppio: ne riceve uno nuovo
+    expect(p.clips![1].gain).toBe(1.5);
+    expect(normalize({ ...starterProject(), clips: "x" }).clips).toBeUndefined();
+  });
+
+  it("una clip allunga la canzone fino a dove finisce", () => {
+    const p = normalize(starterProject());
+    expect(songLength(p)).toBe(4);
+    // 8 s a 120 BPM = 4 battute da 2 s: dalla 11 (indice 10) alla 14
+    p.bpm = 120;
+    p.clips = [{ ...clip, track: "aud1", bar: 10, start: 1, durata: 9 } as Clip];
+    expect(clipSeconds(p.clips[0])).toBe(8);
+    expect(clipEndBar(p.clips[0], 120)).toBe(14);
+    expect(songLength(p)).toBe(14);
+    // un pezzo appena più lungo occupa una battuta in più
+    p.clips[0].end = 9.5;
+    expect(clipEndBar({ ...p.clips[0], durata: 10, end: 9.5 }, 120)).toBe(15);
+  });
+
+  it("le tracce audio hanno il loro canale nel mixer", () => {
+    const p = normalize(starterProject());
+    for (const t of AUDIO_TRACKS) {
+      expect(p.mixer[t]).toMatchObject({ muted: false, out: "master" });
+      expect(p.fx[t]).toBeDefined();
+      expect(p.inserts[t]).toHaveLength(8);
+    }
+    expect(describeProject(normalize({ ...p, clips: [clip] }), "Prova", "A")).toContain('"Strofa" su aud1');
   });
 });

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { projectToMidi } from "@/lib/daw/midifile";
 import type { ChannelId, Project, Slot } from "@/lib/daw/project";
-import { isLeadInst, isSampleCh } from "@/lib/daw/project";
+import { isAudioTrack, isLeadInst, isSampleCh } from "@/lib/daw/project";
 import { encodeWav, renderAudio, renderPlan } from "@/lib/daw/render";
 import { storeZip } from "@/lib/daw/zip";
 import { CHANNELS, channelName } from "./ui";
@@ -70,9 +70,9 @@ export function useExport({ projectRef, titleRef, songMode, editing, setExportin
       const pats = [...new Set(renderPlan(p, exportWhat()).filter((x): x is Slot => x !== null))].map((x) => p.patterns[x]);
       const plays = (c: ChannelId) =>
         !p.mixer[c].muted &&
-        pats.some((pt) =>
+        (isAudioTrack(c) ? exportWhat().song && !!p.clips?.some((x) => x.track === c) : pats.some((pt) =>
           c === "bass" ? pt.bass.some((n) => n !== null) : isLeadInst(c) ? pt[c].some((n) => n.length) : c === "chords" ? pt.chords.some((x) => x.length) : isSampleCh(c) ? !!pt.smp?.[c]?.some(Boolean) : pt.drums[c].some(Boolean),
-        );
+        ));
       const list = CHANNELS.filter((c) => plays(c.id));
       const files: { name: string; data: Uint8Array }[] = [];
       for (const [k, c] of list.entries()) {

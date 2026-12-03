@@ -4,7 +4,7 @@
 // I suoni stanno in graph.ts, condivisi con l'export WAV.
 import { Graph } from "./graph";
 import { loadLimiter } from "./limiter";
-import { STEPS, barOf, patBars, songLength, type ChannelId, type Chord, type Project, type Slot } from "./project";
+import { STEPS, barOf, patBars, songLength, type ChannelId, type Chord, type Clip, type Project, type Slot } from "./project";
 
 // quanto avanti programma l'orologio: più margine = regge meglio i momenti in cui il browser è occupato
 // (apertura del progetto, ridisegno della pagina), ma il Play e i cambi arrivano un attimo dopo
@@ -22,6 +22,7 @@ export class Engine {
   private graph: Graph;
   private timer: ReturnType<typeof setInterval> | null = null;
   private midBar = false; // partito a metà battuta: le automazioni di questa battuta vanno messe subito
+  private fresh = false; // il primo step dopo il Play o dopo il ritorno al marker: le clip audio già iniziate ripartono da lì
   private run = 0; // cambia a ogni Stop: gli avvisi dei passi programmati prima dello Stop non arrivano più
   private step = 0;
   private bar = 0;
@@ -82,6 +83,7 @@ export class Engine {
     await unlocked;
     this.step = Math.max(0, Math.min(STEPS - 1, Math.floor(fromStep)));
     this.midBar = this.step > 0;
+    this.fresh = true;
     this.recent = [];
     this.bar = fromBar;
     this.loopFrom = fromBar;
@@ -127,6 +129,7 @@ export class Engine {
     this.run++;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    this.graph.stopClips();
     for (const c of this.clicks) {
       try {
         c.stop();
@@ -165,6 +168,18 @@ export class Engine {
     this.graph.preview(id, this.ctx.currentTime + 0.01, { ...opts, slot: opts.slot ?? this.getPlayback().editing });
   }
 
+  // una clip audio da sola, dall'inizio (Stop la ferma)
+  async previewClip(c: Clip) {
+    const unlocked = this.ctx.resume();
+    await this.ready;
+    await unlocked;
+    this.graph.stopClips();
+    this.graph.clip(c, this.ctx.currentTime + 0.02);
+  }
+  stopPreview() {
+    this.graph.stopClips();
+  }
+
   private tick() {
     const p = this.getProject();
     const { song, editing } = this.getPlayback();
@@ -185,6 +200,8 @@ export class Engine {
       const t = this.nextTime + (s % 2 === 1 ? p.swing * stepDur : 0);
       if (song && (s === 0 || this.midBar)) this.graph.automateBar(bar, this.nextTime - s * stepDur, STEPS * stepDur, songLength(p) - 1);
       this.midBar = false;
+      if (song && (s === 0 || this.fresh) && !late) this.graph.clipsAt(bar, s, this.nextTime, this.fresh);
+      if (!late) this.fresh = false;
       if (slot && !late) this.graph.playStep(p.patterns[slot], ps, t, stepDur);
       this.recent.push({ t, step: ps, slot });
       if (this.recent.length > 32) this.recent.shift();
@@ -194,6 +211,7 @@ export class Engine {
       this.nextTime += stepDur;
       this.step = (s + 1) % STEPS;
       if (this.step === 0) {
+        if (bar + 1 >= len) this.fresh = true; // si torna al marker: una clip che lo attraversa riparte da lì
         this.bar = bar + 1 < len ? bar + 1 : back;
         this.loop++;
       }

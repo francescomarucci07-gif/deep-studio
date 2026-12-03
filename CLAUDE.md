@@ -253,6 +253,16 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   **Rifiniture (2 dic)**: forma d'onda nel pannello (`FormaOnda.tsx`: canvas dal buffer in memoria, la parte tagliata fuori è
   scura, trascini il bordo più vicino per inizio/fine, al rilascio si riascolta); tappa del tour "I tuoi suoni" (17 tappe, 16 sul
   telefono) e lezione 8 "Il tuo primo sample" (coach `crea-v34`).
+- **Tracce audio nella Song** (3 dic, passo 1): **clip audio** come nella Playlist di FL. `project.clips` (max `MAX_CLIPS` 32) =
+  { id, track `aud1`–`aud4`, bar, sample, path, nome, durata, start, end, gain 0–1,5 } (`normClips`); `AUDIO_TRACKS` sono canali in
+  `CHANNEL_IDS` (Audio 1–4: mixer, FX, insert, Send, automazioni, stem; Mixer e Auto li mostrano solo se hanno clip, `channelUsed` in
+  `ui.ts`). Una clip parte all'inizio della sua battuta e suona tutta alla sua velocità (niente stretch), solo in Song;
+  `clipEndBar` / `clipSeconds`; `songLength` arriva fino alla fine dell'ultima clip. Motore: `Graph.clipsAt(bar, step, t, fresh)`
+  (con `fresh` = primo step dopo Play o ritorno al marker: le clip già iniziate ripartono dal punto giusto), `Graph.clip`,
+  `stopClips` allo Stop; `render.ts` le mette nell'export. UI: **+ Audio** nella Song (sceglie da I miei sample, parte dal marker
+  ▶ sulla prima traccia libera), strisce sotto le battute (`.hw-clip`), pannello `ClipAudio.tsx` (Prova/Stop, forma d'onda per
+  tagliare, battuta ±, traccia, volume, Togli). Coach: riga "Clip audio" in `describe()`. Prossimi passi: registrare nella Song
+  sopra il beat (registrazioni più lunghe di 30 s: limiti e ADR da decidere), clip nei link e negli esercizi (oggi lì sono mute).
 - **Consumi del coach** (24 nov): pagina **/studio/consumi** (solo admin, link "Consumi" in Il tuo studio): costo, risposte,
   token per periodo (7/30/90 giorni), per persona (numero, niente email) e per giorno, stima al mese per persona e per 20
   amici. Legge la funzione `consumi_coach(giorni)` (migrazione 0010, security definer: solo totali, mai il testo; errore
@@ -272,7 +282,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   audio, sbloccato al primo tocco (`unlockVoice`: sul telefono prima l'audio veniva bloccato e partiva la voce del browser).
   La voce del browser solo se scelta o con ElevenLabs non configurato (503); se ElevenLabs non risponde: silenzio.
   `/api/voce` è fuori dal middleware (una risposta con il cookie di sessione non deve finire nella cache condivisa).
-- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples, stretch; `vitest.config.mts`);
+- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples, stretch; `vitest.config.mts`; clip audio in project.test);
   `e2e/` con Playwright (`playwright.config.ts`: fa la build con un Supabase finto e apre `/prova-studio`, una pagina
   che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|sample|sample-link|ascolta-sample|esercizio|esercizio-loggato|esercizio-copiato|studente|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
   la rete verso database e coach è finta, aiuti in `aiuto.ts`). Le prove controllano risultati, non millisecondi.

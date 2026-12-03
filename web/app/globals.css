@@ -1405,6 +1405,51 @@ ol.ds-led-row {
 .hw-bar-slot {
   font: 700 var(--ds-text-md) var(--ds-font-mono);
 }
+/* le clip audio sotto le battute: una riga per traccia usata; una clip lunga è una striscia continua sopra più battute
+   (allunga il pezzo nello spazio tra una battuta e l'altra) con il nome sulla prima */
+.hw-clip {
+  height: 18px;
+  min-width: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--ds-accent) 45%, var(--hw-panel-2));
+  color: var(--ds-text);
+  font: 600 10px var(--ds-font-sans);
+  text-align: left;
+  white-space: nowrap;
+  overflow: visible;
+  cursor: pointer;
+  position: relative;
+  margin-right: -5px;
+}
+.hw-clip[data-track="aud2"] { background: color-mix(in srgb, var(--hw-slot-3) 55%, var(--hw-panel-2)); }
+.hw-clip[data-track="aud3"] { background: color-mix(in srgb, var(--hw-slot-5) 55%, var(--hw-panel-2)); }
+.hw-clip[data-track="aud4"] { background: color-mix(in srgb, var(--hw-slot-7) 55%, var(--hw-panel-2)); }
+.hw-clip[data-first="true"] {
+  border-top-left-radius: 4px;
+  border-bottom-left-radius: 4px;
+  z-index: 1;
+}
+.hw-clip[data-last="true"] {
+  margin-right: 0;
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+}
+.hw-clip[data-empty="true"] {
+  margin-right: 0;
+  background: transparent;
+  cursor: default;
+}
+.hw-clip:focus-visible {
+  outline: 2px solid var(--ds-text);
+  outline-offset: 1px;
+}
+.ds-clip-bar {
+  min-width: 2.5em;
+  text-align: center;
+  font: 700 var(--ds-text-md) var(--ds-font-num);
+}
 
 .hw-select {
   min-height: 34px;

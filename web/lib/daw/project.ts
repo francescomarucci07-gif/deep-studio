@@ -23,12 +23,25 @@ export const DRUMS = [
 // le righe di batteria aggiunte dopo (19 nov): nei progetti di prima seguono il routing del kick
 const NEW_DRUMS: DrumId[] = ["tom", "shaker"];
 export type DrumId = (typeof DRUMS)[number]["id"];
-export type ChannelId = DrumId | "bass" | "chords" | LeadInst | SampleCh;
+export type ChannelId = DrumId | "bass" | "chords" | LeadInst | SampleCh | AudioTrack;
 // I canali Sample (1 dic, ADR-0002): fino a 4 sample propri (I miei sample), ognuno con il suo canale nel mixer. Il
 // progetto dice quale sample suona in ogni canale (project.samples), il pattern su quali step (pattern.smp).
 export const SAMPLE_CHANNELS = ["smp1", "smp2", "smp3", "smp4"] as const;
 export type SampleCh = (typeof SAMPLE_CHANNELS)[number];
 export const isSampleCh = (v: unknown): v is SampleCh => SAMPLE_CHANNELS.includes(v as SampleCh);
+// Le tracce audio della Song (3 dic): come le clip audio della Playlist di FL. Una clip è una registrazione (I miei
+// sample) che parte all'inizio di una battuta della canzone e suona per tutta la sua durata, alla sua velocità, sul canale
+// della sua traccia (Audio 1–4: mixer, FX, insert, Send, automazioni come gli altri). Suona solo in Song, non nei pattern.
+export const AUDIO_TRACKS = ["aud1", "aud2", "aud3", "aud4"] as const;
+export type AudioTrack = (typeof AUDIO_TRACKS)[number];
+export const isAudioTrack = (v: unknown): v is AudioTrack => AUDIO_TRACKS.includes(v as AudioTrack);
+export const MAX_CLIPS = 32;
+// start/end: il pezzo del file che suona, in secondi (end 0 = fino alla fine); gain: 0–1.5 (1 = com'è)
+export type Clip = { id: string; track: AudioTrack; bar: number; sample: string; path: string; nome: string; durata: number; start: number; end: number; gain: number; pub?: string };
+export const clipSeconds = (c: Clip) => Math.max(0.01, (c.end > c.start ? c.end : c.durata) - c.start);
+export const barSeconds = (bpm: number) => (STEPS * 60) / bpm / 4;
+// la battuta dopo l'ultima in cui la clip suona ancora
+export const clipEndBar = (c: Clip, bpm: number) => c.bar + Math.max(1, Math.ceil(clipSeconds(c) / barSeconds(bpm) - 1e-6));
 // start/end: il taglio in secondi (end 0 = fino alla fine); pitch: semitoni, -12…12 (come un campionatore: cambia anche
 // la velocità)
 // fit: "adatta al tempo", quanti battiti deve durare il pezzo tagliato al BPM del progetto (0 = la sua durata naturale);
@@ -181,7 +194,7 @@ export type MixTarget = AutoTarget | BusId;
 // Effetti di ogni canale. filter: -1…1 come il filtro di un mixer da DJ (sinistra = passa-basso,
 // il suono si chiude; destra = passa-alto, si assottiglia; 0 = spento). reverb e delay: 0…1 di send.
 export type ChannelFx = { filter: number; reverb: number; delay: number };
-export const CHANNEL_IDS: ChannelId[] = [...DRUMS.map((d) => d.id), "bass", "chords", "lead", "lead2", ...SAMPLE_CHANNELS];
+export const CHANNEL_IDS: ChannelId[] = [...DRUMS.map((d) => d.id), "bass", "chords", "lead", "lead2", ...SAMPLE_CHANNELS, ...AUDIO_TRACKS];
 
 // Automazioni: il filtro del master o di un canale, un valore (o null) per ogni battuta della canzone.
 // Tra due punti il valore scorre in modo graduale; prima del primo e dopo l'ultimo resta fermo.
@@ -345,6 +358,7 @@ export type Project = {
   sidechain: boolean; // il kick abbassa il basso
   key?: Key; // la tonalità (scale.ts): illumina le note nel Roll e la usa il coach; manca = nessuna
   samples?: Partial<Record<SampleCh, SampleSlot>>; // i sample dei canali Sample (manca = canale vuoto)
+  clips?: Clip[]; // le clip audio della Song (tracce Audio 1–4); manca = nessuna
   // la consegna, se il progetto è un esercizio (scritto dall'insegnante o copiato da /esercizio/<codice>)
   esercizio?: Esercizio;
   mixer: Record<ChannelId, Channel>;
@@ -380,6 +394,37 @@ export function normSamples(v: unknown): Project["samples"] | undefined {
   }
   return Object.keys(out).length ? out : undefined;
 }
+
+export function normClips(v: unknown, songBars: number): Clip[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out: Clip[] = [];
+  const ids = new Set<string>();
+  for (const raw of v.slice(0, MAX_CLIPS)) {
+    const x = (raw && typeof raw === "object" ? raw : {}) as Partial<Clip>;
+    if (typeof x.path !== "string" || !SAMPLE_PATH.test(x.path) || typeof x.sample !== "string" || !isAudioTrack(x.track)) continue;
+    let id = typeof x.id === "string" && /^[A-Za-z0-9_-]{1,24}$/.test(x.id) ? x.id : newClipId();
+    while (ids.has(id)) id = newClipId();
+    ids.add(id);
+    const durata = clamp(x.durata, 0.01, 600, 1);
+    const start = clamp(x.start, 0, durata, 0);
+    const end = clamp(x.end, 0, durata, 0);
+    out.push({
+      id,
+      track: x.track,
+      bar: Math.round(clamp(x.bar, 0, songBars - 1, 0)),
+      sample: x.sample.slice(0, 40),
+      path: x.path,
+      nome: typeof x.nome === "string" && x.nome.trim() ? x.nome.trim().slice(0, 60) : "Audio",
+      durata,
+      start,
+      end: end > start ? end : 0,
+      gain: Math.round(clamp(x.gain, 0, 1.5, 1) * 100) / 100,
+      ...(typeof x.pub === "string" && /^[A-Za-z0-9_-]{16,40}\/clip-[A-Za-z0-9_-]{1,24}\.wav$/.test(x.pub) ? { pub: x.pub } : {}),
+    });
+  }
+  return out.length ? out : undefined;
+}
+export const newClipId = () => Math.random().toString(36).slice(2, 10);
 
 export function normEsercizio(v: unknown): Esercizio | undefined {
   const r = (v && typeof v === "object" ? v : {}) as Partial<Record<keyof Esercizio, unknown>>;
@@ -512,6 +557,8 @@ export function songSeconds(p: Project) {
 export function songLength(p: Project) {
   let last = 0;
   p.song.forEach((s, i) => s && (last = i + 1));
+  // le clip audio allungano la canzone fino a dove finiscono (ma non oltre la fila)
+  for (const c of p.clips ?? []) last = Math.max(last, Math.min(p.song.length, clipEndBar(c, p.bpm)));
   return Math.max(1, last);
 }
 
@@ -555,6 +602,7 @@ export function starterProject(): Project {
       lead: { filter: 0, reverb: 0.18, delay: 0.5 },
       lead2: { filter: 0, reverb: 0.25, delay: 0.3 },
       ...(Object.fromEntries(SAMPLE_CHANNELS.map((c) => [c, { filter: 0, reverb: 0, delay: 0 }])) as Record<SampleCh, ChannelFx>),
+      ...(Object.fromEntries(AUDIO_TRACKS.map((c) => [c, { filter: 0, reverb: 0, delay: 0 }])) as Record<AudioTrack, ChannelFx>),
     },
     masterFilter: 0,
     automation: {},
@@ -574,6 +622,7 @@ export function starterProject(): Project {
       lead: { volume: 0.5, muted: false, out: "master" },
       lead2: { volume: 0.45, muted: false, out: "master" },
       ...(Object.fromEntries(SAMPLE_CHANNELS.map((c) => [c, { volume: 0.7, muted: false, out: "master" }])) as Record<SampleCh, Channel>),
+      ...(Object.fromEntries(AUDIO_TRACKS.map((c) => [c, { volume: 0.7, muted: false, out: "master" }])) as Record<AudioTrack, Channel>),
     },
     buses: { ...emptyBuses(), bus1: { ...emptyBuses().bus1, shown: true } },
   };
@@ -759,6 +808,7 @@ export function normalize(raw: unknown): Project {
     ...(normKey(r.key) ? { key: normKey(r.key) } : {}),
     ...(normEsercizio(r.esercizio) ? { esercizio: normEsercizio(r.esercizio) } : {}),
     ...(normSamples(r.samples) ? { samples: normSamples(r.samples) } : {}),
+    ...(normClips(r.clips, song.length) ? { clips: normClips(r.clips, song.length) } : {}),
     mixer: Object.fromEntries(
       (Object.keys(d.mixer) as ChannelId[]).map((id) => [
         id,
@@ -839,7 +889,14 @@ export function describe(p: Project, title: string, editing: Slot) {
   const ch = (id: ChannelId) => `vol ${pct(p.mixer[id].volume)}${p.mixer[id].muted ? ", MUTO" : ""}`;
   const lines = [
     `Progetto "${title}": ${p.bpm} BPM, swing ${pct(p.swing)}, sidechain kick→basso ${p.sidechain ? "acceso" : "spento"}.`,
-    `Mixer: ${DRUMS.map(({ id, label }) => `${label} ${ch(id)}`).join("; ")}; Bass ${ch("bass")}; Accordi ${ch("chords")}; Lead ${ch("lead")}; Lead 2 ${ch("lead2")}${SAMPLE_CHANNELS.filter((c) => p.samples?.[c]).map((c) => `; ${c} ${ch(c)}`).join("")}.`,
+    `Mixer: ${DRUMS.map(({ id, label }) => `${label} ${ch(id)}`).join("; ")}; Bass ${ch("bass")}; Accordi ${ch("chords")}; Lead ${ch("lead")}; Lead 2 ${ch("lead2")}${SAMPLE_CHANNELS.filter((c) => p.samples?.[c]).map((c) => `; ${c} ${ch(c)}`).join("")}${AUDIO_TRACKS.filter((t) => p.clips?.some((x) => x.track === t)).map((t) => `; ${t} ${ch(t)}`).join("")}.`,
+    ...(p.clips
+      ? [
+          `Clip audio nella Song (registrazioni del producer sulle tracce aud1–aud4, suonano alla loro velocità solo in Song; tu non le senti e non le puoi scrivere, puoi consigliare dove metterle, tagli, volume ed effetti del canale): ${p.clips
+            .map((c) => `"${c.nome}" su ${c.track}, battute ${c.bar + 1}–${clipEndBar(c, p.bpm)} (${clipSeconds(c).toFixed(1)} s${c.gain !== 1 ? `, volume clip ${Math.round(c.gain * 100)}%` : ""})`)
+            .join("; ")}.`,
+        ]
+      : []),
     ...(p.samples
       ? [
           `Canali Sample (suoni registrati o caricati dal producer, I miei sample; tu non li senti e non li puoi scrivere con gli strumenti, puoi solo consigliare su quali step accenderli nel Beat e come regolarli): ${SAMPLE_CHANNELS.filter((c) => p.samples?.[c])

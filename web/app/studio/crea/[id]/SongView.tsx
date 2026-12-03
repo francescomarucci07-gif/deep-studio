@@ -1,7 +1,12 @@
 "use client";
 
-// La pagina Song: la canzone battuta per battuta, il pennello dei pattern e il marker di partenza.
+// La pagina Song: la canzone battuta per battuta, il pennello dei pattern e il marker di partenza. Sotto ogni battuta le
+// clip audio che suonano lì (tracce Audio 1–4, ClipAudio.tsx).
+import { useState } from "react";
 import {
+  AUDIO_TRACKS,
+  MAX_CLIPS,
+  clipEndBar,
   MAX_SONG_BARS,
   MIN_SONG_BARS,
   barOf,
@@ -11,6 +16,7 @@ import {
   songLength,
   songSeconds,
 } from "@/lib/daw/project";
+import { ClipAudio } from "./ClipAudio";
 import { clock } from "./ui";
 import type { Studio } from "./useStudio";
 
@@ -29,7 +35,18 @@ export function SongView({ studio }: { studio: Studio }) {
     setSongMode,
     shown,
     songMode,
+    addClip,
+    setClip,
+    removeClip,
+    previewClip,
+    engine,
   } = studio;
+  // il pannello della clip aperto: "new" = scegli una registrazione, altrimenti l'id della clip
+  const [clipOpen, setClipOpen] = useState<string | null>(null);
+  const clips = project.clips ?? [];
+  const open = clipOpen && clipOpen !== "new" ? clips.find((c) => c.id === clipOpen) : undefined;
+  // le righe delle tracce che hanno almeno una clip (le altre non occupano spazio)
+  const tracks = AUDIO_TRACKS.filter((t) => clips.some((c) => c.track === t));
   return (
     <section className="hw-panel hw-song" data-panel="song" aria-label="Arrangiamento">
       <div className="hw-seq-head">
@@ -60,6 +77,16 @@ export function SongView({ studio }: { studio: Studio }) {
             onClick={removeBars}
           >
             −4
+          </button>
+          <button
+            type="button"
+            className="hw-btn hw-btn--small"
+            data-tour="clip"
+            disabled={clips.length >= MAX_CLIPS}
+            title="Una registrazione (I miei sample) che parte dal marker ▶ e suona tutta"
+            onClick={() => setClipOpen("new")}
+          >
+            + Audio
           </button>
         </div>
         <div className="hw-patterns" role="group" aria-label="Modalità">
@@ -121,15 +148,55 @@ export function SongView({ studio }: { studio: Studio }) {
                 {s && patBars(project.patterns[s]) > 1 && <sub>{barOf(project, project.song, b) + 1}</sub>}
               </span>
             </button>
+            {tracks.map((t) => {
+              const c = clips.find((x) => x.track === t && b >= x.bar && b < clipEndBar(x, project.bpm));
+              if (!c) return <span key={t} className="hw-clip" data-empty="true" />;
+              const first = b === c.bar;
+              const last = b === clipEndBar(c, project.bpm) - 1;
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  className="hw-clip"
+                  data-track={t}
+                  data-first={first}
+                  data-last={last}
+                  aria-label={`Clip audio ${c.nome}, Audio ${AUDIO_TRACKS.indexOf(t) + 1}, battuta ${b + 1}. Apri`}
+                  title={c.nome}
+                  onClick={() => setClipOpen(c.id)}
+                >
+                  {first ? c.nome : ""}
+                </button>
+              );
+            })}
           </div>
         ))}
       </div>
+      {clipOpen && (
+        <ClipAudio
+          clip={open}
+          bpm={project.bpm}
+          songBars={project.song.length}
+          at={effStart}
+          onAdd={(r) => {
+            const id = addClip(r, effStart);
+            setClipOpen(id);
+          }}
+          onChange={(patch) => open && setClip(open.id, patch)}
+          onRemove={() => open && removeClip(open.id)}
+          onPreview={() => open && previewClip(open.id)}
+          onStop={() => engine().stopPreview()}
+          onClose={() => setClipOpen(null)}
+        />
+      )}
       <p className="hw-hint">
         Scegli il <strong>pennello</strong> (un pattern) e clicca le battute per metterlo; un clic su una battuta che ha
         già quel pattern la svuota. Clic sul <strong>numero</strong> di una battuta: la canzone parte da lì (▶) e a fine
         canzone torna lì; clic di nuovo per tornare alla 1. <strong>+4</strong> e <strong>+8</strong> allungano la canzone
         (fino a {MAX_SONG_BARS} battute), <strong>−4</strong> toglie le ultime quattro. In <strong>Song</strong> suona la
         canzone dal marker ▶; in <strong>Pattern</strong> solo il pattern che stai modificando, in loop.
+        Con <strong>+ Audio</strong> metti una registrazione (una voce, un giro di chitarra) che parte dal marker ▶ e suona
+        tutta: la vedi sotto le battute, clic per spostarla, tagliarla o cambiarne il volume. Le clip suonano solo in Song.
       </p>
     </section>
   );

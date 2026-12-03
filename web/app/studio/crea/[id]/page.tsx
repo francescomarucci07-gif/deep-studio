@@ -32,6 +32,7 @@ export default async function Crea({ params }: { params: Promise<{ id: string }>
       initialProject={normalize(project.data)}
       coachMessages={(msgs ?? []) as Msg[]}
       tourDone={user?.user_metadata?.tour_done === true}
+      userId={user?.id}
     />
   );
 }

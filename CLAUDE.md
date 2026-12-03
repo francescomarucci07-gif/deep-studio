@@ -269,8 +269,14 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   (con `fresh` = primo step dopo Play o ritorno al marker: le clip già iniziate ripartono dal punto giusto), `Graph.clip`,
   `stopClips` allo Stop; `render.ts` le mette nell'export. UI: **+ Audio** nella Song (sceglie da I miei sample, parte dal marker
   ▶ sulla prima traccia libera), strisce sotto le battute (`.hw-clip`), pannello `ClipAudio.tsx` (Prova/Stop, forma d'onda per
-  tagliare, battuta ±, traccia, volume, Togli). Coach: riga "Clip audio" in `describe()`. Prossimi passi: registrare nella Song
-  sopra il beat (ora le registrazioni durano fino a 5 minuti, ADR-0003), clip nei link e negli esercizi (oggi lì sono mute).
+  tagliare, battuta ±, traccia, volume, Togli). Coach: riga "Clip audio" in `describe()`. **Passo 2 fatto (3 dic): ● Registra audio**
+  nella Song (`RegistraAudio.tsx`: traccia, casella diritti, consiglio cuffie): count-in, la canzone parte dal marker ▶ e il
+  microfono entra nell'orologio del sequencer con un AudioWorklet (`lib/daw/mic-recorder.ts`, `MicRecorder`, `takeFrom`: ogni
+  pezzo ha il suo istante). Allo Stop tengo l'audio da `engine.startedAt + outputDelay + inputLatency` (il ritardo delle cuffie e
+  del microfono), `trimEnd` + `toSampleRate` (44,1 kHz), MP3 in I miei sample ("Rec battuta N · data", `userId` passato allo
+  studio dalla pagina) e clip a quella battuta (`startAudioRec`/`finishAudioRec` in `useStudio.tsx`; `engine.extendTo` fa andare
+  la canzone oltre la fine fino a 5 minuti). Prossimo: clip nei link e negli esercizi (oggi lì sono mute); forse "Sposta ± ms"
+  sulle clip se all'orecchio la latenza non torna.
 - **Consumi del coach** (24 nov): pagina **/studio/consumi** (solo admin, link "Consumi" in Il tuo studio): costo, risposte,
   token per periodo (7/30/90 giorni), per persona (numero, niente email) e per giorno, stima al mese per persona e per 20
   amici. Legge la funzione `consumi_coach(giorni)` (migrazione 0010, security definer: solo totali, mai il testo; errore
@@ -290,8 +296,8 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   audio, sbloccato al primo tocco (`unlockVoice`: sul telefono prima l'audio veniva bloccato e partiva la voce del browser).
   La voce del browser solo se scelta o con ElevenLabs non configurato (503); se ElevenLabs non risponde: silenzio.
   `/api/voce` è fuori dal middleware (una risposta con il cookie di sessione non deve finire nella cache condivisa).
-- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples (anche MP3), stretch; `vitest.config.mts`; clip audio in project.test);
-  `e2e/` con Playwright (`playwright.config.ts`: fa la build con un Supabase finto e apre `/prova-studio`, una pagina
+- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples (anche MP3), stretch; `vitest.config.mts`; clip audio in project.test, mic-recorder);
+  `e2e/` con Playwright (registra-song usa il microfono finto di Chromium; `playwright.config.ts`: fa la build con un Supabase finto e apre `/prova-studio`, una pagina
   che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|sample|sample-link|sample-mp3|ascolta-sample|esercizio|esercizio-loggato|esercizio-copiato|studente|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
   la rete verso database e coach è finta, aiuti in `aiuto.ts`). Le prove controllano risultati, non millisecondi.
 - **Stati del job** (enum `job_status`): `in_coda → in_analisi → separazione_stem → coach → pronta`,

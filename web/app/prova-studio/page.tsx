@@ -104,6 +104,7 @@ export default async function ProvaStudio({ searchParams }: { searchParams: Prom
       initialProject={studente ?? (p === "sample-link" || p === "sample-mp3" ? conSample : data)}
       coachMessages={[]}
       tourDone={p !== "tour"}
+      userId="00000000-0000-0000-0000-0000000000aa"
     />
   );
 }

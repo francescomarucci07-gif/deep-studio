@@ -35,6 +35,8 @@ import {
   clipEndBar,
   AUDIO_TRACKS,
   MAX_CLIPS,
+  MAX_SONG_BARS,
+  barSeconds,
   newClipId,
   type AudioTrack,
   type Clip,
@@ -78,6 +80,10 @@ import { SAMPLE_RATE, renderAudio, renderPlan } from "@/lib/daw/render";
 import { AUTO_EVERY_MS, type Version, loadVersion, saveVersion } from "@/lib/daw/versions";
 import { createClient } from "@/lib/supabase/client";
 import { loadProjectSamples, loadSample, prepareStretches } from "@/lib/daw/sample-cache";
+import { setSampleBuffer } from "@/lib/daw/sample-buffers";
+import { MicRecorder } from "@/lib/daw/mic-recorder";
+import { encodeMp3, MP3_KBPS } from "@/lib/daw/mp3";
+import { SAMPLE_MAX_SECONDS, toSampleRate, trimEnd } from "@/lib/daw/samples";
 import {
   CHANNELS,
   PADS,
@@ -104,9 +110,10 @@ export type StudioProps = {
   initialProject: Project;
   coachMessages: Msg[];
   tourDone?: boolean; // l'account ha già visto il tour guidato
+  userId?: string; // la cartella delle registrazioni (I miei sample)
 };
 
-export function useStudio({ id, initialTitle, initialProject, coachMessages, tourDone = true }: StudioProps) {
+export function useStudio({ id, initialTitle, initialProject, coachMessages, tourDone = true, userId }: StudioProps) {
   const [project, setProject] = useState(initialProject);
   const [title, setTitle] = useState(initialTitle);
   const [step, setStep] = useState(-1);
@@ -627,14 +634,14 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     });
   };
   // Le clip audio della Song (tracce Audio 1–4). Una clip nuova parte dal marker ▶ sulla prima traccia libera lì.
-  const addClip = (s: { id: string; path: string; nome: string; durata: number | string }, at: number): string | null => {
+  const addClip = (s: { id: string; path: string; nome: string; durata: number | string }, at: number, want?: AudioTrack): string | null => {
     const p0 = projectRef.current;
     if ((p0.clips?.length ?? 0) >= MAX_CLIPS) return null;
     const durata = Number(s.durata);
     const bar = Math.max(0, Math.min(p0.song.length - 1, at));
     const draft = { id: newClipId(), bar, sample: s.id, path: s.path, nome: s.nome, durata, start: 0, end: 0, gain: 1 };
     const busy = (t: AudioTrack) => p0.clips?.some((c) => c.track === t && bar < clipEndBar(c, p0.bpm) && c.bar < clipEndBar({ ...draft, track: t }, p0.bpm));
-    const track = AUDIO_TRACKS.find((t) => !busy(t)) ?? AUDIO_TRACKS[0];
+    const track = want ?? AUDIO_TRACKS.find((t) => !busy(t)) ?? AUDIO_TRACKS[0];
     lastEdit.current = 0;
     update((p) => {
       p.clips = [...(p.clips ?? []), { ...draft, track }];
@@ -658,6 +665,93 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
       if (!p.clips?.length) delete p.clips;
     });
   };
+  // Registrare nella Song (passo 2): il microfono entra nell'orologio del sequencer (mic-recorder.ts), la canzone parte
+  // dal marker ▶ dopo il count-in e tu canti sopra. Allo Stop tengo l'audio dall'istante in cui hai SENTITO la prima
+  // battuta (ritardo delle cuffie + del microfono), lo salvo in MP3 in I miei sample e diventa una clip a quella battuta.
+  type AudioRec = { stato: "pronto" | "registro" | "salvo" | "errore"; bar: number; track: AudioTrack; da?: number; errore?: string; clip?: string };
+  const [audioRec, setAudioRec] = useState<AudioRec | null>(null);
+  const micRef = useRef<{ mic: MicRecorder; bar: number; track: AudioTrack; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const finishRef = useRef<() => Promise<void>>(async () => undefined);
+  const openAudioRec = (track: AudioTrack) => setAudioRec({ stato: "pronto", bar: startRef.current, track });
+  const closeAudioRec = () => {
+    if (micRef.current) {
+      clearTimeout(micRef.current.timer);
+      micRef.current.mic.cancel();
+      micRef.current = null;
+      engineRef.current!.extendTo = 0;
+      stop();
+    }
+    setAudioRec(null);
+  };
+  const startAudioRec = async (track: AudioTrack) => {
+    const bar = startRef.current;
+    let stream: MediaStream;
+    try {
+      // niente filtri del telefono: cambiano il suono e il tempo
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    } catch {
+      setAudioRec({ stato: "errore", bar, track, errore: "Non posso usare il microfono: controlla il permesso del browser." });
+      return;
+    }
+    const e = engine();
+    if (e.playing) stop();
+    const mic = await e.openMic(stream);
+    setSongMode(true);
+    playbackRef.current = { ...playbackRef.current, song: true };
+    // la canzone va avanti oltre la fine finché registri (al massimo 5 minuti)
+    e.extendTo = Math.min(MAX_SONG_BARS, bar + Math.ceil(SAMPLE_MAX_SECONDS / barSeconds(projectRef.current.bpm)) + 1);
+    const timer = setTimeout(() => void finishRef.current(), (SAMPLE_MAX_SECONDS + (countInOn ? 4 * (60 / projectRef.current.bpm) : 0)) * 1000);
+    micRef.current = { mic, bar, track, timer };
+    await play(countInOn ? 4 : 0);
+    setAudioRec({ stato: "registro", bar, track, da: Date.now() });
+  };
+  const finishAudioRec = async () => {
+    const cur = micRef.current;
+    if (!cur) return;
+    micRef.current = null;
+    clearTimeout(cur.timer);
+    const e = engine();
+    const from = e.startedAt + e.outputDelay + cur.mic.inputLatency;
+    e.extendTo = 0;
+    stop();
+    setAudioRec({ stato: "salvo", bar: cur.bar, track: cur.track });
+    const fail = (errore: string) => setAudioRec({ stato: "errore", bar: cur.bar, track: cur.track, errore });
+    try {
+      const { data, sampleRate } = await cur.mic.stop(from);
+      const pcm = await toSampleRate(trimEnd(data, sampleRate), sampleRate, SAMPLE_RATE);
+      if (pcm.length < SAMPLE_RATE * 0.2) return fail("Non ho sentito niente: prova più vicino al microfono.");
+      const clip = pcm.slice(0, SAMPLE_MAX_SECONDS * SAMPLE_RATE);
+      const db = createClient();
+      if (!userId) return fail("Serve il login per salvare la registrazione.");
+      const id = crypto.randomUUID();
+      const path = `${userId}/${id}.mp3`;
+      // la metto subito tra i suoni pronti: si sente senza riscaricarla (ed è già senza il ritardo dell'MP3)
+      const buf = new AudioBuffer({ length: clip.length, numberOfChannels: 1, sampleRate: SAMPLE_RATE });
+      buf.copyToChannel(clip, 0);
+      setSampleBuffer(path, buf);
+      const file = await encodeMp3([clip], SAMPLE_RATE, MP3_KBPS);
+      const up = await db.storage.from("samples").upload(path, file, { contentType: "audio/mpeg" });
+      if (up.error) return fail(`Non sono riuscito a salvarla: ${up.error.message}`);
+      const quando = new Date().toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      const nome = `Rec battuta ${cur.bar + 1} · ${quando}`;
+      const durata = Math.round((clip.length / SAMPLE_RATE) * 1000) / 1000;
+      const ins = await db.from("samples").insert({ id, nome, durata, bytes: file.size, path });
+      if (ins.error) {
+        await db.storage.from("samples").remove([path]);
+        return fail(ins.error.message);
+      }
+      const clipId = addClip({ id, path, nome, durata }, cur.bar, cur.track);
+      setAudioRec({ stato: "pronto", bar: cur.bar, track: cur.track, clip: clipId ?? undefined });
+    } catch (err) {
+      fail(`Qualcosa non ha funzionato: ${err instanceof Error ? err.message : "errore"}`);
+    }
+  };
+  finishRef.current = finishAudioRec;
+  // lo Stop (o la barra spaziatrice) mentre registri chiude la registrazione
+  useEffect(() => {
+    if (!playing && micRef.current && audioRec?.stato === "registro") void finishRef.current();
+  }, [playing, audioRec?.stato]);
+
   // prova una clip da sola, dall'inizio (Stop la ferma)
   const previewClip = (id: string) => {
     const c = projectRef.current.clips?.find((x) => x.id === id);
@@ -1343,6 +1437,11 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     toggleSample,
     assignSample,
     addClip,
+    audioRec,
+    openAudioRec,
+    closeAudioRec,
+    startAudioRec,
+    finishAudioRec,
     setClip,
     removeClip,
     previewClip,

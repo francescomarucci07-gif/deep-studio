@@ -22,6 +22,27 @@ export function trimSilence(data: Float32Array, rate = SAMPLE_RATE): Float32Arra
   return data.slice(Math.max(0, a - m), Math.min(data.length, b + 1 + m));
 }
 
+// Toglie solo il silenzio alla fine (le registrazioni nella Song: l'inizio è allineato alla battuta e non si tocca)
+export function trimEnd(data: Float32Array, rate = SAMPLE_RATE): Float32Array {
+  let b = data.length - 1;
+  while (b >= 0 && Math.abs(data[b]) < SILENCE) b--;
+  if (b < 0) return new Float32Array(0);
+  return data.slice(0, Math.min(data.length, b + 1 + Math.round(MARGIN_S * rate)));
+}
+
+// Cambia la frequenza di campionamento (la scheda audio può lavorare a 48 kHz, i sample sono a 44,1)
+export async function toSampleRate(data: Float32Array, from: number, to = SAMPLE_RATE): Promise<Float32Array> {
+  if (from === to || !data.length) return data;
+  const src = new AudioBuffer({ length: data.length, numberOfChannels: 1, sampleRate: from });
+  src.copyToChannel(data as Float32Array<ArrayBuffer>, 0);
+  const off = new OfflineAudioContext(1, Math.max(1, Math.round((data.length * to) / from)), to);
+  const node = off.createBufferSource();
+  node.buffer = src;
+  node.connect(off.destination);
+  node.start();
+  return (await off.startRendering()).getChannelData(0);
+}
+
 // WAV PCM 16 bit mono
 export function encodeWav16(data: Float32Array, rate = SAMPLE_RATE): ArrayBuffer {
   const out = new DataView(new ArrayBuffer(44 + data.length * 2));

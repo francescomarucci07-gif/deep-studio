@@ -4,6 +4,7 @@
 // I suoni stanno in graph.ts, condivisi con l'export WAV.
 import { Graph } from "./graph";
 import { loadLimiter } from "./limiter";
+import { MicRecorder } from "./mic-recorder";
 import { STEPS, barOf, patBars, songLength, type ChannelId, type Chord, type Clip, type Project, type Slot } from "./project";
 
 // quanto avanti programma l'orologio: più margine = regge meglio i momenti in cui il browser è occupato
@@ -57,6 +58,20 @@ export class Engine {
   }
 
   private ready: Promise<void>;
+  // l'istante (tempo dell'AudioContext) in cui suona il primo step dopo il Play, count-in escluso
+  startedAt = 0;
+  // mentre registri l'audio nella Song: la canzone va avanti fino a questa battuta invece di tornare al marker alla fine
+  extendTo = 0;
+
+  // il microfono nello stesso orologio del sequencer (registrare nella Song, mic-recorder.ts)
+  async openMic(stream: MediaStream) {
+    await this.ctx.resume();
+    return MicRecorder.open(this.ctx, stream);
+  }
+  // il ritardo dell'uscita (browser → casse o cuffie)
+  get outputDelay() {
+    return (this.ctx.outputLatency || 0) + (this.ctx.baseLatency || 0);
+  }
 
   // quanto sta abbassando il limiter del master (dB, 0 = niente): per la spia nel mixer
   get limiterDb() {
@@ -96,6 +111,7 @@ export class Engine {
       this.later(t, countIn - i);
     }
     this.nextTime = t0 + countIn * beat;
+    this.startedAt = this.nextTime;
     if (countIn > 0) this.later(this.nextTime, 0);
     // l'orologio parte subito: programma la prima battuta solo quando il conto sta per finire
     this.timer = setInterval(() => this.tick(), TICK_MS);
@@ -188,7 +204,7 @@ export class Engine {
     while (this.nextTime < this.ctx.currentTime + LOOKAHEAD_S) {
       const late = this.nextTime < this.ctx.currentTime - LATE_S;
       const s = this.step;
-      const len = songLength(p);
+      const len = Math.max(songLength(p), song ? this.extendTo : 0);
       const back = this.loopFrom < len ? this.loopFrom : 0; // il marker, se è dentro la canzone
       const bar = song ? (this.bar < len ? this.bar : back) : 0;
       const slot = song ? p.song[bar] : editing;

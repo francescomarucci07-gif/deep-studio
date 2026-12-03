@@ -17,6 +17,7 @@ import {
   songSeconds,
 } from "@/lib/daw/project";
 import { ClipAudio } from "./ClipAudio";
+import { RegistraAudio } from "./RegistraAudio";
 import { clock } from "./ui";
 import type { Studio } from "./useStudio";
 
@@ -40,6 +41,9 @@ export function SongView({ studio }: { studio: Studio }) {
     removeClip,
     previewClip,
     engine,
+    audioRec,
+    openAudioRec,
+    closeAudioRec,
   } = studio;
   // il pannello della clip aperto: "new" = scegli una registrazione, altrimenti l'id della clip
   const [clipOpen, setClipOpen] = useState<string | null>(null);
@@ -87,6 +91,20 @@ export function SongView({ studio }: { studio: Studio }) {
             onClick={() => setClipOpen("new")}
           >
             + Audio
+          </button>
+          <button
+            type="button"
+            className="hw-btn hw-btn--small"
+            disabled={clips.length >= MAX_CLIPS}
+            title="Canta o suona sopra la canzone: diventa una clip che parte dal marker ▶"
+            onClick={() => {
+              // la prima traccia senza clip sotto il marker
+              const at = effStart;
+              const free = AUDIO_TRACKS.find((t) => !clips.some((c) => c.track === t && c.bar <= at && at < clipEndBar(c, project.bpm)));
+              openAudioRec(free ?? AUDIO_TRACKS[0]);
+            }}
+          >
+            ● Registra audio
           </button>
         </div>
         <div className="hw-patterns" role="group" aria-label="Modalità">
@@ -189,6 +207,15 @@ export function SongView({ studio }: { studio: Studio }) {
           onClose={() => setClipOpen(null)}
         />
       )}
+      {audioRec && (
+        <RegistraAudio
+          studio={studio}
+          onDone={(id) => {
+            closeAudioRec();
+            setClipOpen(id);
+          }}
+        />
+      )}
       <p className="hw-hint">
         Scegli il <strong>pennello</strong> (un pattern) e clicca le battute per metterlo; un clic su una battuta che ha
         già quel pattern la svuota. Clic sul <strong>numero</strong> di una battuta: la canzone parte da lì (▶) e a fine
@@ -197,6 +224,7 @@ export function SongView({ studio }: { studio: Studio }) {
         canzone dal marker ▶; in <strong>Pattern</strong> solo il pattern che stai modificando, in loop.
         Con <strong>+ Audio</strong> metti una registrazione (una voce, un giro di chitarra) che parte dal marker ▶ e suona
         tutta: la vedi sotto le battute, clic per spostarla, tagliarla o cambiarne il volume. Le clip suonano solo in Song.
+        Con <strong>● Registra audio</strong> canti o suoni sopra la canzone (in cuffia): allo Stop diventa una clip.
       </p>
     </section>
   );

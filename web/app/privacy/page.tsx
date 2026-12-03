@@ -29,7 +29,8 @@ export default function Privacy() {
           finché li cancelli tu, perché i tuoi progetti li usano. Sono privati come il resto: li senti solo tu. Quando li
           salvi confermi di avere i diritti per usarli (li hai fatti tu, o hai il permesso di chi li ha fatti). Se crei un
           link di ascolto o un esercizio da un progetto che li usa, ne facciamo una copia legata a quel link: la sente chi ha
-          il link, e quando togli il link la copia viene cancellata.
+          il link, e quando togli il link la copia viene cancellata. I sample nuovi si salvano in MP3 (circa 1 MB al
+          minuto), fino a 5 minuti l’uno e 60 MB in tutto.
         </p>
 
         <h2>Cosa non facciamo</h2>
@@ -42,6 +43,14 @@ export default function Privacy() {
         <p>
           Database e file sono su Supabase, in un data center nell’Unione Europea. Le misure vengono calcolate su
           Modal; le note del coach le scrive Claude (Anthropic), che riceve solo le misure, mai l’audio.
+        </p>
+
+        <h2>Software di altri</h2>
+        <p>
+          Lo studio usa alcune librerie libere, che girano nel tuo browser: Basic Pitch di Spotify (Apache-2.0) per
+          trasformare l’audio in note, e LAME (attraverso{" "}
+          <a href="https://github.com/shijinyu/lamejs">lamejs</a>, licenza LGPL-3.0) per creare gli MP3. Il codice di
+          lamejs è usato senza modifiche, in un file a parte, e si trova al link qui sopra.
         </p>
 
         <h2>Cancellare tutto</h2>

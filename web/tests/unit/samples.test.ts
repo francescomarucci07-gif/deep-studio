@@ -1,6 +1,7 @@
-// I sample propri: silenzio tolto, WAV 16 bit mono giusto.
+// I sample propri: silenzio tolto, WAV 16 bit mono giusto, MP3 valido.
 import { describe, expect, it } from "vitest";
 import { encodeWav16, mb, trimSilence, SAMPLE_RATE } from "@/lib/daw/samples";
+import { encodeMp3, isMp3 } from "@/lib/daw/mp3";
 
 describe("sample", () => {
   it("toglie il silenzio prima e dopo, con 10 ms di respiro", () => {
@@ -25,5 +26,25 @@ describe("sample", () => {
 
   it("i pesi in KB e MB con la virgola", () => {
     expect([mb(0), mb(35324), mb(132344), mb(1.2 * 1024 * 1024), mb(120 * 1024 * 1024)]).toEqual(["0 KB", "34 KB", "129 KB", "1,2 MB", "120 MB"]);
+  });
+});
+
+describe("MP3 (ADR-0003)", () => {
+  it("encodeMp3: frame MP3 validi, circa 128 kbps, mono e stereo", async () => {
+    const rate = 44100;
+    const x = new Float32Array(rate * 2).map((_, i) => 0.5 * Math.sin((2 * Math.PI * 440 * i) / rate));
+    const mono = new Uint8Array(await (await encodeMp3([x], rate, 128)).arrayBuffer());
+    expect(mono[0]).toBe(0xff);
+    expect(mono[1] & 0xe0).toBe(0xe0); // sincronia del primo frame
+    // 2 s a 128 kbps = 32 KB, più un frame o due
+    expect(mono.length).toBeGreaterThan(30_000);
+    expect(mono.length).toBeLessThan(36_000);
+    const stereo = await encodeMp3([x, x], rate, 320);
+    expect(stereo.size).toBeGreaterThan(75_000);
+    expect(stereo.type).toBe("audio/mpeg");
+  });
+  it("isMp3 guarda l'estensione", () => {
+    expect(isMp3("a/b.mp3")).toBe(true);
+    expect(isMp3("a/b.wav")).toBe(false);
   });
 });

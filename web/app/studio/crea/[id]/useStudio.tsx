@@ -1231,7 +1231,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
 
   // Export WAV: in Song tutta la canzone, in Pattern 4 giri del loop che stai modificando
   // Export (useExport.ts): Mix WAV, stem e MIDI
-  const { exportMenu, setExportMenu, exportMsg, exportWav, exportStems, exportMidi } = useExport({
+  const { exportMenu, setExportMenu, exportMsg, exportWav, exportMp3, exportStems, exportMidi } = useExport({
     projectRef,
     titleRef,
     songMode,
@@ -1388,6 +1388,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     exportMsg,
     exportStems,
     exportWav,
+    exportMp3,
     exported,
     exporting,
     firstFree,

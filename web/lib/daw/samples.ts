@@ -1,11 +1,13 @@
-// I sample propri (ADR-0002): prima di salvarli il browser li porta tutti allo stesso formato, WAV mono 44,1 kHz 16 bit,
-// al massimo 30 secondi, senza il silenzio all'inizio e alla fine. File piccoli, uguali per tutti i browser, e il
-// database può controllare i limiti (migrazione 0013: 40 sample e 120 MB a persona).
+// I sample propri (ADR-0002, ADR-0003): prima di salvarli il browser li porta tutti allo stesso formato, mono 44,1 kHz,
+// senza il silenzio all'inizio e alla fine, al massimo 5 minuti, in MP3 128 kbps (piano gratuito; il WAV sarà del piano
+// Pro). File piccoli, uguali per tutti i browser, e il database controlla i limiti (migrazione 0015: 40 sample e 60 MB a
+// persona). I WAV salvati prima restano e suonano come prima.
+import { encodeMp3, MP3_KBPS } from "./mp3";
 
 export const SAMPLE_RATE = 44100;
-export const SAMPLE_MAX_SECONDS = 30;
+export const SAMPLE_MAX_SECONDS = 300;
 export const SAMPLE_MAX_COUNT = 40;
-export const SAMPLE_MAX_BYTES = 120 * 1024 * 1024;
+export const SAMPLE_MAX_BYTES = 60 * 1024 * 1024;
 const SILENCE = 10 ** (-48 / 20); // sotto -48 dB è silenzio (il fruscio di un microfono del telefono)
 const MARGIN_S = 0.01; // 10 ms di respiro prima e dopo, per non tagliare l'attacco
 
@@ -44,7 +46,7 @@ export function encodeWav16(data: Float32Array, rate = SAMPLE_RATE): ArrayBuffer
   return out.buffer;
 }
 
-export type PreparedSample = { wav: Blob; durata: number; bytes: number; data: Float32Array };
+export type PreparedSample = { file: Blob; ext: "mp3"; durata: number; bytes: number; data: Float32Array };
 
 // Un file o una registrazione → il sample pronto da salvare (solo nel browser)
 export async function prepareSample(blob: Blob): Promise<PreparedSample> {
@@ -65,8 +67,8 @@ export async function prepareSample(blob: Blob): Promise<PreparedSample> {
   const mono = (await off.startRendering()).getChannelData(0);
   const trimmed = trimSilence(mono).slice(0, SAMPLE_MAX_SECONDS * SAMPLE_RATE);
   if (!trimmed.length) throw new Error("silenzio");
-  const buf = encodeWav16(trimmed);
-  return { wav: new Blob([buf], { type: "audio/wav" }), durata: trimmed.length / SAMPLE_RATE, bytes: buf.byteLength, data: trimmed };
+  const file = await encodeMp3([trimmed], SAMPLE_RATE, MP3_KBPS);
+  return { file, ext: "mp3", durata: trimmed.length / SAMPLE_RATE, bytes: file.size, data: trimmed };
 }
 
 // il peso di un file per le persone: "129 KB", "1,2 MB", "120 MB"

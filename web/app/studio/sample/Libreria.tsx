@@ -38,7 +38,7 @@ export function Libreria({ userId, initial }: { userId: string; initial: SampleR
     setErrore("");
     try {
       const p = await prepareSample(blob);
-      setNuovo({ ...p, url: URL.createObjectURL(p.wav), nome });
+      setNuovo({ ...p, url: URL.createObjectURL(p.file), nome });
     } catch (e) {
       setErrore(e instanceof Error && e.message === "silenzio" ? "Non ho sentito niente: è tutto silenzio." : "Non riesco a leggere questo audio: prova un WAV o un MP3.");
     }
@@ -73,8 +73,8 @@ export function Libreria({ userId, initial }: { userId: string; initial: SampleR
     setErrore("");
     const db = createClient();
     const id = crypto.randomUUID();
-    const path = `${userId}/${id}.wav`;
-    const up = await db.storage.from("samples").upload(path, nuovo.wav, { contentType: "audio/wav" });
+    const path = `${userId}/${id}.${nuovo.ext}`;
+    const up = await db.storage.from("samples").upload(path, nuovo.file, { contentType: "audio/mpeg" });
     if (up.error) {
       setErrore(`Non sono riuscito a salvarlo: ${up.error.message}`);
       setStato("pronto");
@@ -172,7 +172,7 @@ export function Libreria({ userId, initial }: { userId: string; initial: SampleR
         ) : stato === "registro" ? (
           <div className="ds-row">
             <span className="ds-audiomidi-rec" aria-live="polite">
-              ● Registro… (al massimo {SAMPLE_MAX_SECONDS} secondi)
+              ● Registro… (al massimo {SAMPLE_MAX_SECONDS / 60} minuti)
             </span>
             <button type="button" className="ds-pad ds-pad--primary" onClick={() => rec.current?.stop()}>
               ■ Basta così
@@ -185,7 +185,7 @@ export function Libreria({ userId, initial }: { userId: string; initial: SampleR
         ) : (
           <>
             <p className="ds-lead">
-              Registra con il microfono o carica un file audio (WAV, MP3…). Lo converto in WAV mono, al massimo {SAMPLE_MAX_SECONDS} secondi.
+              Registra con il microfono o carica un file audio (WAV, MP3…). Lo converto in MP3 mono (128 kbps), al massimo {SAMPLE_MAX_SECONDS / 60} minuti: pesa circa 1 MB al minuto. Il salvataggio in WAV sarà del piano Pro.
             </p>
             <div className="ds-row">
               <button type="button" className="ds-pad ds-pad--primary" onClick={() => void registra()}>

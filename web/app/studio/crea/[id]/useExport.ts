@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { projectToMidi } from "@/lib/daw/midifile";
 import type { ChannelId, Project, Slot } from "@/lib/daw/project";
+import { encodeMp3, MP3_EXPORT_KBPS } from "@/lib/daw/mp3";
 import { isAudioTrack, isLeadInst, isSampleCh } from "@/lib/daw/project";
 import { encodeWav, renderAudio, renderPlan } from "@/lib/daw/render";
 import { storeZip } from "@/lib/daw/zip";
@@ -63,6 +64,14 @@ export function useExport({ projectRef, titleRef, songMode, editing, setExportin
   };
   const exportWav = () =>
     runExport(async () => download(encodeWav(await renderAudio(projectRef.current, exportWhat())), `${fileBase()}.wav`));
+  // il mix in MP3 320 kbps (ADR-0003): per mandarlo agli amici o caricarlo; per FL Studio e il mastering meglio il WAV
+  const exportMp3 = () =>
+    runExport(async () => {
+      const buf = await renderAudio(projectRef.current, exportWhat());
+      const ch = Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c));
+      const mp3 = await encodeMp3(ch, buf.sampleRate, MP3_EXPORT_KBPS, (x) => setExportMsg(`MP3 ${Math.round(x * 100)}%`));
+      download(mp3, `${fileBase()}.mp3`);
+    });
   // gli stem: solo gli strumenti che suonano davvero (non muti e con almeno un colpo o una nota nell'export)
   const exportStems = () =>
     runExport(async () => {
@@ -90,5 +99,5 @@ export function useExport({ projectRef, titleRef, songMode, editing, setExportin
       download(new Blob([projectToMidi(p, renderPlan(p, exportWhat()))], { type: "audio/midi" }), `${fileBase()}.mid`);
     });
 
-  return { exportMenu, setExportMenu, exportMsg, exportWav, exportStems, exportMidi };
+  return { exportMenu, setExportMenu, exportMsg, exportWav, exportMp3, exportStems, exportMidi };
 }

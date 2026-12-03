@@ -5,6 +5,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { samplePlayback, stretchKey, type Project } from "./project";
 import { PUBLIC_BUCKET } from "./share-samples";
+import { isMp3, trimMp3 } from "./mp3";
 import { wsola } from "./stretch";
 import { sampleBuffer, setSampleBuffer, setStretchedBuffer, stretchedBuffer } from "./sample-buffers";
 
@@ -25,7 +26,8 @@ export function loadSample(path: string, pub?: string): Promise<AudioBuffer | nu
       if ((!res || !res.ok) && pub) res = await fetch(db.storage.from(PUBLIC_BUCKET).getPublicUrl(pub).data.publicUrl);
       if (!res || !res.ok) return null;
       decoder ??= new OfflineAudioContext(1, 1, 44100);
-      const buf = await decoder.decodeAudioData(await res.arrayBuffer());
+      const raw = await decoder.decodeAudioData(await res.arrayBuffer());
+      const buf = isMp3(path) ? await trimMp3(raw) : raw; // senza il silenzio nascosto dell'MP3: il colpo resta a tempo
       setSampleBuffer(path, buf);
       return buf;
     })().catch(() => null);

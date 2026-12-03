@@ -40,3 +40,15 @@ test("MIDI, stem e mix si scaricano e sono file validi", async ({ page }) => {
   await expect(page.locator(".hw-export-menu")).toHaveCount(0);
   expect(err).toEqual([]);
 });
+
+test("Mix MP3: un file .mp3 da 320 kbps", async ({ page }) => {
+  const err = errori(page);
+  await apri(page, "export");
+  const mp3 = await scarica(page, "Mix MP3");
+  expect(mp3.nome).toMatch(/\.mp3$/);
+  expect(mp3.dati[0]).toBe(0xff);
+  expect(mp3.dati[1] & 0xe0).toBe(0xe0); // il primo frame MP3
+  // 4 giri del pattern a 320 kbps: circa 40 KB al secondo
+  expect(mp3.dati.length).toBeGreaterThan(100_000);
+  expect(err).toEqual([]);
+});

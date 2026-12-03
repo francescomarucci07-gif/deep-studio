@@ -18,6 +18,7 @@ export function TopBar({ studio }: { studio: Studio }) {
     exportMsg,
     exportStems,
     exportWav,
+    exportMp3,
     exporting,
     hist,
     listen,
@@ -166,7 +167,11 @@ export function TopBar({ studio }: { studio: Studio }) {
             <span className="hw-export-menu" role="menu">
               <button type="button" role="menuitem" onClick={() => void exportWav()}>
                 <strong>Mix WAV</strong>
-                <span>tutta la traccia, 24 bit</span>
+                <span>tutta la traccia, 24 bit: per FL Studio e il mastering</span>
+              </button>
+              <button type="button" role="menuitem" onClick={() => void exportMp3()}>
+                <strong>Mix MP3</strong>
+                <span>tutta la traccia, 320 kbps: leggera, da mandare o caricare</span>
               </button>
               <button type="button" role="menuitem" onClick={() => void exportStems()}>
                 <strong>Stem</strong>

@@ -56,7 +56,7 @@ export type SampleSlot = {
   pitch: number;
   fit?: number;
   mode?: SampleMode;
-  // la copia per i link di ascolto e gli esercizi (bucket "samples-pubblici", <codice>/smpN.wav): la usa chi non può leggere
+  // la copia per i link di ascolto e gli esercizi (bucket "samples-pubblici", <codice>/smpN.mp3 o .wav): la usa chi non può leggere
   // l'originale privato (share-samples.ts)
   pub?: string;
 };
@@ -367,9 +367,9 @@ export type Project = {
 export type Esercizio = { titolo: string; consegna: string };
 export const ESERCIZIO_TITOLO_MAX = 120;
 export const ESERCIZIO_CONSEGNA_MAX = 1500;
-// i sample dei canali: solo percorsi nella forma <utente>/<id>.wav, taglio e tono dentro i limiti
+// i sample dei canali: solo percorsi nella forma <utente>/<id>.mp3 (o .wav, quelli di prima e il piano Pro), taglio e tono dentro i limiti
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const SAMPLE_PATH = new RegExp(`^${UUID}/${UUID}\\.wav$`);
+const SAMPLE_PATH = new RegExp(`^${UUID}/${UUID}\\.(wav|mp3)$`);
 export function normSamples(v: unknown): Project["samples"] | undefined {
   const r = (v && typeof v === "object" ? v : {}) as Record<string, Partial<SampleSlot>>;
   const out: Partial<Record<SampleCh, SampleSlot>> = {};
@@ -389,7 +389,7 @@ export function normSamples(v: unknown): Project["samples"] | undefined {
       pitch: Math.round(clamp(x.pitch, -SAMPLE_PITCH, SAMPLE_PITCH, 0)),
       ...(SAMPLE_FITS.includes(x.fit as (typeof SAMPLE_FITS)[number]) && x.fit ? { fit: x.fit } : {}),
       ...(x.mode === "stretch" ? { mode: "stretch" as const } : {}),
-      ...(typeof x.pub === "string" && /^[A-Za-z0-9_-]{16,40}\/smp[1-4]\.wav$/.test(x.pub) ? { pub: x.pub } : {}),
+      ...(typeof x.pub === "string" && /^[A-Za-z0-9_-]{16,40}\/smp[1-4]\.(wav|mp3)$/.test(x.pub) ? { pub: x.pub } : {}),
     };
   }
   return Object.keys(out).length ? out : undefined;
@@ -419,7 +419,7 @@ export function normClips(v: unknown, songBars: number): Clip[] | undefined {
       start,
       end: end > start ? end : 0,
       gain: Math.round(clamp(x.gain, 0, 1.5, 1) * 100) / 100,
-      ...(typeof x.pub === "string" && /^[A-Za-z0-9_-]{16,40}\/clip-[A-Za-z0-9_-]{1,24}\.wav$/.test(x.pub) ? { pub: x.pub } : {}),
+      ...(typeof x.pub === "string" && /^[A-Za-z0-9_-]{16,40}\/clip-[A-Za-z0-9_-]{1,24}\.(wav|mp3)$/.test(x.pub) ? { pub: x.pub } : {}),
     });
   }
   return out.length ? out : undefined;

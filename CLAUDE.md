@@ -54,7 +54,7 @@ db/         migrations/ 0001 init (tabelle, RLS, bucket, realtime), 0002 advisor
             0008 admins + segnalazioni lette e segnate risolte dagli admin, 0009 link di ascolto (ascolti),
             0010 consumi del coach per gli admin (funzione consumi_coach: solo totali), 0011 esercizi (modalità lezione),
             0012 una copia per studente (projects.esercizio_id, esercizio_mia_copia), 0013 sample propri (bucket samples),
-            0014 sample nei link (bucket samples-pubblici)
+            0014 sample nei link (bucket samples-pubblici), 0015 sample in MP3 (5 min, 60 MB, WAV solo per il Pro)
 web/        app Next.js 15 (login, studio, nuova analisi, stato job, privacy); design/tokens.css =
             unica fonte di colori e stili (palette "Neon morbido"; font Geist, Chakra Petch, Geist Mono
             caricati in app/layout.tsx con next/font). Collegamento a Supabase e Vercel: docs/DEPLOY.md
@@ -184,7 +184,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   in `graph.ts` il fader del bus si ricollega in `applyMixer` (`busRoutes`). Coach: `uscita` del bus (`crea-v29`).
 - **Export WAV**: `web/lib/daw/render.ts` suona la stessa catena di `graph.ts` in un OfflineAudioContext
   (Song = la canzone, Pattern = 4 giri) e scrive un WAV 24 bit / 44,1 kHz: si può caricare nell'analisi.
-- **Export** (pulsante ⤓ Export, menu): Mix WAV come prima; **Stem** = un WAV 24 bit per strumento che suona
+- **Export** (pulsante ⤓ Export, menu): Mix WAV come prima; **Mix MP3** 320 kbps (3 dic, `exportMp3`, `encodeMp3` in `lib/daw/mp3.ts`); **Stem** = un WAV 24 bit per strumento che suona
   (`renderAudio(p, what, stem)`: gli altri canali muti, `Graph` con `dry` = senza plugin del master, colla e limiter;
   in uno zip STORE scritto a mano, `lib/daw/zip.ts`); **MIDI** = file .mid tipo 1 (`lib/daw/midifile.ts`: 96 tick
   per quarto, tracce Bass/Lead/Chords/Lead 2/Drums, batteria sul canale 10 General MIDI, lunghezze e velocity; lo swing no).
@@ -253,6 +253,14 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   **Rifiniture (2 dic)**: forma d'onda nel pannello (`FormaOnda.tsx`: canvas dal buffer in memoria, la parte tagliata fuori è
   scura, trascini il bordo più vicino per inizio/fine, al rilascio si riascolta); tappa del tour "I tuoi suoni" (17 tappe, 16 sul
   telefono) e lezione 8 "Il tuo primo sample" (coach `crea-v34`).
+- **Sample in MP3** (3 dic, `docs/ADR-0003-sample-mp3.md`, deciso da Francesco, da confermare con Spencer): piano gratuito =
+  MP3 128 kbps mono, fino a 5 minuti (`SAMPLE_MAX_SECONDS` 300), 40 sample e 60 MB; il WAV sarà del piano **Pro** (che non c'è
+  ancora: il trigger `samples_limite` della migrazione 0015 rifiuta i sample nuovi non `.mp3`; bucket `samples` solo
+  `audio/mpeg`, 6 MB). I WAV di prima restano. Encoder: `@breezystack/lamejs` 1.2.7 (**LGPL-3.0**, import dinamico = file a
+  parte, citato nella Privacy, "Software di altri"). `lib/daw/mp3.ts`: `encodeMp3`, `mp3Offset` (ogni browser misura una volta
+  il "silenzio nascosto" dell'MP3 decodificando `CAL`, un click di 835 byte: con Chrome 1105 campioni) e `trimMp3`, usato da
+  `loadSample` per i percorsi `.mp3`: i colpi restano a tempo (test `sample-mp3.spec.ts`, prova `?p=sample-mp3`). Percorsi
+  accettati `<uuid>/<uuid>.(wav|mp3)`; le copie dei link prendono l'estensione dell'originale.
 - **Tracce audio nella Song** (3 dic, passo 1): **clip audio** come nella Playlist di FL. `project.clips` (max `MAX_CLIPS` 32) =
   { id, track `aud1`–`aud4`, bar, sample, path, nome, durata, start, end, gain 0–1,5 } (`normClips`); `AUDIO_TRACKS` sono canali in
   `CHANNEL_IDS` (Audio 1–4: mixer, FX, insert, Send, automazioni, stem; Mixer e Auto li mostrano solo se hanno clip, `channelUsed` in
@@ -262,7 +270,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   `stopClips` allo Stop; `render.ts` le mette nell'export. UI: **+ Audio** nella Song (sceglie da I miei sample, parte dal marker
   ▶ sulla prima traccia libera), strisce sotto le battute (`.hw-clip`), pannello `ClipAudio.tsx` (Prova/Stop, forma d'onda per
   tagliare, battuta ±, traccia, volume, Togli). Coach: riga "Clip audio" in `describe()`. Prossimi passi: registrare nella Song
-  sopra il beat (registrazioni più lunghe di 30 s: limiti e ADR da decidere), clip nei link e negli esercizi (oggi lì sono mute).
+  sopra il beat (ora le registrazioni durano fino a 5 minuti, ADR-0003), clip nei link e negli esercizi (oggi lì sono mute).
 - **Consumi del coach** (24 nov): pagina **/studio/consumi** (solo admin, link "Consumi" in Il tuo studio): costo, risposte,
   token per periodo (7/30/90 giorni), per persona (numero, niente email) e per giorno, stima al mese per persona e per 20
   amici. Legge la funzione `consumi_coach(giorni)` (migrazione 0010, security definer: solo totali, mai il testo; errore
@@ -282,9 +290,9 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   audio, sbloccato al primo tocco (`unlockVoice`: sul telefono prima l'audio veniva bloccato e partiva la voce del browser).
   La voce del browser solo se scelta o con ElevenLabs non configurato (503); se ElevenLabs non risponde: silenzio.
   `/api/voce` è fuori dal middleware (una risposta con il cookie di sessione non deve finire nella cache condivisa).
-- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples, stretch; `vitest.config.mts`; clip audio in project.test);
+- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples (anche MP3), stretch; `vitest.config.mts`; clip audio in project.test);
   `e2e/` con Playwright (`playwright.config.ts`: fa la build con un Supabase finto e apre `/prova-studio`, una pagina
-  che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|sample|sample-link|ascolta-sample|esercizio|esercizio-loggato|esercizio-copiato|studente|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
+  che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|sample|sample-link|sample-mp3|ascolta-sample|esercizio|esercizio-loggato|esercizio-copiato|studente|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
   la rete verso database e coach è finta, aiuti in `aiuto.ts`). Le prove controllano risultati, non millisecondi.
 - **Stati del job** (enum `job_status`): `in_coda → in_analisi → separazione_stem → coach → pronta`,
   più `errore`. L'utente crea solo job `in_coda` e può rimettere in coda un job in errore con

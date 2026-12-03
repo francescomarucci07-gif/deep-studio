@@ -17,6 +17,7 @@ import {
   songSeconds,
 } from "@/lib/daw/project";
 import { ClipAudio } from "./ClipAudio";
+import { ClipOnda } from "./ClipOnda";
 import { RegistraAudio } from "./RegistraAudio";
 import { clock } from "./ui";
 import type { Studio } from "./useStudio";
@@ -183,7 +184,8 @@ export function SongView({ studio }: { studio: Studio }) {
                   title={c.nome}
                   onClick={() => setClipOpen(c.id)}
                 >
-                  {first ? c.nome : ""}
+                  <ClipOnda clip={c} bar={b} bpm={project.bpm} />
+                  {first && <span className="hw-clip-nome">{c.nome}</span>}
                 </button>
               );
             })}

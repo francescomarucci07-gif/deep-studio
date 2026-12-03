@@ -1,37 +1,60 @@
 "use client";
 
-// I sample nei link di ascolto e negli esercizi (migrazione 0014). I sample sono privati: quando condividi, copio quelli
-// usati dal progetto nel bucket pubblico "samples-pubblici", nella cartella con il codice del link (<codice>/smp1.mp3, o .wav
-// per i sample salvati in WAV), e
-// scrivo nella fotografia dove trovarli (samples.smpN.pub). Chi ha il link li sente; togliere il link cancella le copie.
+// I sample e le clip audio nei link di ascolto e negli esercizi (migrazione 0014). Le registrazioni sono private: quando
+// condividi, copio quelle usate dal progetto nel bucket pubblico "samples-pubblici", nella cartella con il codice del link
+// (<codice>/smp1.mp3 per i canali Sample, <codice>/clip-<id>.mp3 per le clip della Song; .wav per quelle salvate in WAV), e
+// scrivo nella fotografia dove trovarle (campo pub). Chi ha il link le sente; togliere il link cancella le copie.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { SAMPLE_CHANNELS, type Project } from "./project";
 
 export const PUBLIC_BUCKET = "samples-pubblici";
+const noPub = <T extends { pub?: string }>(x: T): T => {
+  const y = { ...x };
+  delete y.pub;
+  return y;
+};
+const ext = (path: string) => (path.endsWith(".mp3") ? "mp3" : "wav");
 
-// copia i sample del progetto nella cartella del link; restituisce la fotografia con i percorsi pubblici
+// copia sample e clip del progetto nella cartella del link; restituisce la fotografia con i percorsi pubblici
 export async function shareSamples(db: SupabaseClient, codice: string, p: Project): Promise<Project> {
-  if (!p.samples) return p;
-  const pub = db.storage.from(PUBLIC_BUCKET);
-  const samples = { ...p.samples };
-  // via le copie di prima (un sample tolto dal progetto non deve restare nel link)
-  await pub.remove(oldCopies(codice));
-  for (const c of SAMPLE_CHANNELS) {
-    const s = samples[c];
-    if (!s) continue;
-    const to = `${codice}/${c}.${s.path.endsWith(".mp3") ? "mp3" : "wav"}`;
-    const { error } = await db.storage.from("samples").copy(s.path, to, { destinationBucket: PUBLIC_BUCKET });
-    // non è mio (per esempio il progetto copiato da un esercizio): resta senza copia, nel link quel canale è muto
-    if (error) {
-      const rest = { ...s };
-      delete rest.pub;
-      samples[c] = rest;
-    } else samples[c] = { ...s, pub: to };
+  if (!p.samples && !p.clips?.length) return p;
+  // via le copie di prima (un sample o una clip tolti dal progetto non devono restare nel link)
+  await unshareSamples(db, codice);
+  // false = non è mio (per esempio il progetto copiato da un esercizio): resta senza copia, nel link è muto
+  const copy = async (from: string, to: string) =>
+    !(await db.storage.from("samples").copy(from, to, { destinationBucket: PUBLIC_BUCKET })).error;
+  const out = { ...p };
+  if (p.samples) {
+    const samples = { ...p.samples };
+    for (const c of SAMPLE_CHANNELS) {
+      const s = samples[c];
+      if (!s) continue;
+      const to = `${codice}/${c}.${ext(s.path)}`;
+      samples[c] = (await copy(s.path, to)) ? { ...s, pub: to } : noPub(s);
+    }
+    out.samples = samples;
   }
-  return { ...p, samples };
+  if (p.clips?.length) {
+    // più clip della stessa registrazione = una copia sola
+    const done = new Map<string, string | null>();
+    const clips = [];
+    for (const c of p.clips) {
+      if (!done.has(c.path)) {
+        const to = `${codice}/clip-${c.id}.${ext(c.path)}`;
+        done.set(c.path, (await copy(c.path, to)) ? to : null);
+      }
+      const to = done.get(c.path);
+      clips.push(to ? { ...c, pub: to } : noPub(c));
+    }
+    out.clips = clips;
+  }
+  return out;
 }
 
+// cancella tutto quello che c'è nella cartella del link (la policy lascia elencare solo a chi possiede il link)
 export async function unshareSamples(db: SupabaseClient, codice: string) {
-  await db.storage.from(PUBLIC_BUCKET).remove(oldCopies(codice));
+  const pub = db.storage.from(PUBLIC_BUCKET);
+  const { data } = await pub.list(codice, { limit: 100 });
+  const names = new Set([...SAMPLE_CHANNELS.flatMap((c) => [`${c}.wav`, `${c}.mp3`]), ...(data ?? []).map((f) => f.name)]);
+  await pub.remove([...names].map((n) => `${codice}/${n}`));
 }
-const oldCopies = (codice: string) => SAMPLE_CHANNELS.flatMap((c) => [`${codice}/${c}.wav`, `${codice}/${c}.mp3`]);

@@ -234,8 +234,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   ±12 / Cambia / Togli. Motore: `Graph.sample()` (un colpo nuovo chiude il precedente con 5 ms di dissolvenza; tono = velocità),
   buffer in `lib/daw/sample-buffers.ts`, scaricati da `sample-cache.ts` (URL firmato, una volta per file; `renderAudio` li
   aspetta); `missingSamples` = "N mancanti". Mixer e Auto mostrano solo i canali Sample usati (`shownChannels`, `channelName`);
-  stem con il nome del sample; il coach li vede in `describe()` ma non li scrive (`scrivi_pattern` lascia `smp`). Non ancora:
-  link di ascolto ed esercizi (i sample sono privati: lì restano muti), MIDI.
+  stem con il nome del sample; il coach li vede in `describe()` ma non li scrive (`scrivi_pattern` lascia `smp`). Non ancora: MIDI.
   **Passo 3 fatto (2 dic): Adatta al tempo** nel pannello del sample: `fit` = ½, 1, 2, 4, 8, 16 battiti (`SAMPLE_FITS`) e
   `mode` resample (velocità e tono insieme) o stretch (durata senza tono). `samplePlayback(slot, bpm)` in `project.ts` dà
   rate/stretch/secondi; lo stretch è `lib/daw/stretch.ts` (`wsola`: finestre di 40 ms, ricerca ±6 ms; 30 s × 2 ≈ 0,75 s),
@@ -275,8 +274,11 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   pezzo ha il suo istante). Allo Stop tengo l'audio da `engine.startedAt + outputDelay + inputLatency` (il ritardo delle cuffie e
   del microfono), `trimEnd` + `toSampleRate` (44,1 kHz), MP3 in I miei sample ("Rec battuta N · data", `userId` passato allo
   studio dalla pagina) e clip a quella battuta (`startAudioRec`/`finishAudioRec` in `useStudio.tsx`; `engine.extendTo` fa andare
-  la canzone oltre la fine fino a 5 minuti). Prossimo: clip nei link e negli esercizi (oggi lì sono mute); forse "Sposta ± ms"
-  sulle clip se all'orecchio la latenza non torna.
+  la canzone oltre la fine fino a 5 minuti). **Passo 3 fatto (3 dic)**: clip nei link di
+  ascolto e negli esercizi (`shareSamples` copia anche le clip in `<codice>/clip-<id>.mp3`, una copia per registrazione, e
+  scrive `clips[].pub`; `unshareSamples` elenca la cartella del link e la svuota tutta; il `Player` scarica anche le clip);
+  forma d'onda dentro le strisce della Song (`ClipOnda.tsx`: ogni casella disegna la sua battuta di registrazione). Forse
+  più avanti "Sposta ± ms" sulle clip, se all'orecchio la latenza non torna.
 - **Consumi del coach** (24 nov): pagina **/studio/consumi** (solo admin, link "Consumi" in Il tuo studio): costo, risposte,
   token per periodo (7/30/90 giorni), per persona (numero, niente email) e per giorno, stima al mese per persona e per 20
   amici. Legge la funzione `consumi_coach(giorni)` (migrazione 0010, security definer: solo totali, mai il testo; errore

@@ -49,7 +49,7 @@ export function Player({
   // i sample propri del link (le copie pubbliche): li scarico subito, non quando premi Ascolta (su iPhone l'audio deve
   // partire nell'istante del tocco, senza aspettare la rete)
   useEffect(() => {
-    if (project.samples) void loadProjectSamples(project);
+    if (project.samples || project.clips?.length) void loadProjectSamples(project);
   }, [project]);
 
   useEffect(

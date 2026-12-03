@@ -15,6 +15,10 @@ test("link di ascolto con un sample: copia nella cartella del codice, poi via co
     copie.push(r.request().postDataJSON());
     return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ Key: "x" }) });
   });
+  // nella cartella c'è una clip di un vecchio aggiornamento: deve sparire
+  await page.route("**/storage/v1/object/list/samples-pubblici", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ name: "clip-vecchia.mp3" }]) }),
+  );
   await page.route("**/storage/v1/object/samples-pubblici", (r) => {
     tolti.push(r.request().postDataJSON()?.prefixes ?? []);
     return r.fulfill({ status: 200, contentType: "application/json", body: "[]" });
@@ -37,17 +41,29 @@ test("link di ascolto con un sample: copia nella cartella del codice, poi via co
     destinationKey: `${CODICE}/smp1.wav`,
     destinationBucket: "samples-pubblici",
   });
-  // la fotografia salvata dice dove sta la copia
-  expect(salvati.at(-1)).toMatchObject({ data: { samples: { smp1: { pub: `${CODICE}/smp1.wav` } } } });
+  // la clip: due clip della stessa registrazione = una copia sola
+  expect(copie).toHaveLength(2);
+  expect(copie[1]).toMatchObject({ sourceKey: "00000000-0000-0000-0000-0000000000aa/99999999-9999-9999-9999-999999999999.mp3", destinationKey: `${CODICE}/clip-c0.mp3` });
+  expect(tolti[0]).toContain(`${CODICE}/clip-vecchia.mp3`);
+  // la fotografia salvata dice dove stanno le copie
+  expect(salvati.at(-1)).toMatchObject({
+    data: { samples: { smp1: { pub: `${CODICE}/smp1.wav` } }, clips: [{ pub: `${CODICE}/clip-c0.mp3` }, { pub: `${CODICE}/clip-c0.mp3` }] },
+  });
   await dialog.getByRole("button", { name: "Togli il link" }).click();
   await expect(dialog.getByRole("button", { name: "Crea il link" })).toBeVisible();
   expect(tolti.at(-1)).toContain(`${CODICE}/smp1.wav`);
   expect(err).toEqual([]);
 });
 
-test("il lettore del link scarica la copia pubblica del sample (l'originale è privato)", async ({ page }) => {
+test("il lettore del link scarica le copie pubbliche di sample e clip (gli originali sono privati)", async ({ page }) => {
   const err = errori(page);
   let pubblico = 0;
+  let clip = 0;
+  await page.route("**/storage/v1/object/public/samples-pubblici/codicediprova12345678/clip-c0.mp3", (r) => {
+    clip++;
+    // basta che si decodifichi: il lettore lo tratta come MP3 e toglie i primi campioni
+    return r.fulfill({ status: 200, contentType: "audio/wav", body: melodia([60], 0.5) });
+  });
   await page.route("**/storage/v1/object/sign/samples/**", (r) => r.fulfill({ status: 400, contentType: "application/json", body: '{"error":"not found"}' }));
   await page.route("**/storage/v1/object/public/samples-pubblici/codicediprova12345678/smp1.wav", (r) => {
     pubblico++;
@@ -55,6 +71,7 @@ test("il lettore del link scarica la copia pubblica del sample (l'originale è p
   });
   await apri(page, "ascolta-sample");
   await expect.poll(() => pubblico).toBe(1);
+  await expect.poll(() => clip).toBe(1);
   await page.getByRole("button", { name: "▶ Ascolta" }).click();
   await expect(page.getByRole("button", { name: "■ Stop" })).toBeVisible();
   await page.getByRole("button", { name: "■ Stop" }).click();

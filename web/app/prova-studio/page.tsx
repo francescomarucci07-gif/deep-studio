@@ -93,6 +93,24 @@ export default async function ProvaStudio({ searchParams }: { searchParams: Prom
     ...starter,
     samples: { smp1: { id: "s1", path: SMP, nome: "Vox chop", durata: 1.5, start: 0, end: 0, pitch: 0, ...(p === "ascolta-sample" ? { pub: "codicediprova12345678/smp1.wav" } : {}) } },
     patterns: { ...starter.patterns, A: { ...starter.patterns.A, smp: { smp1: hits(0, 8) } } },
+    // nel link e nel suo lettore anche una clip audio nella Song (la stessa registrazione due volte = una copia sola)
+    ...(p === "sample-link" || p === "ascolta-sample"
+      ? {
+          clips: [0, 2].map((bar, i) => ({
+            id: `c${i}`,
+            track: "aud1",
+            bar,
+            sample: "s9",
+            path: "00000000-0000-0000-0000-0000000000aa/99999999-9999-9999-9999-999999999999.mp3",
+            nome: "Strofa",
+            durata: 1,
+            start: 0,
+            end: 0,
+            gain: 1,
+            ...(p === "ascolta-sample" ? { pub: "codicediprova12345678/clip-c0.mp3" } : {}),
+          })),
+        }
+      : {}),
   });
   if (p === "ascolta-sample") return <Player codice="codicediprova12345678" title="Prova sample" project={conSample} updatedAt="2026-12-02T10:00:00Z" />;
   // il progetto di uno studente copiato da un esercizio: la consegna è dentro

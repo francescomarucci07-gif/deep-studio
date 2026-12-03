@@ -1408,7 +1408,8 @@ ol.ds-led-row {
 /* le clip audio sotto le battute: una riga per traccia usata; una clip lunga è una striscia continua sopra più battute
    (allunga il pezzo nello spazio tra una battuta e l'altra) con il nome sulla prima */
 .hw-clip {
-  height: 18px;
+  position: relative;
+  height: 24px;
   min-width: 0;
   padding: 0 4px;
   border: 0;
@@ -1440,6 +1441,17 @@ ol.ds-led-row {
   margin-right: 0;
   background: transparent;
   cursor: default;
+}
+.hw-clip-onda {
+  position: absolute;
+  inset: 2px 0;
+  width: 100%;
+  height: calc(100% - 4px);
+  pointer-events: none;
+}
+.hw-clip-nome {
+  position: relative;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
 }
 .hw-clip:focus-visible {
   outline: 2px solid var(--ds-text);

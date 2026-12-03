@@ -40,6 +40,18 @@ test("+ Audio nella Song: la clip suona, si sposta, ha il suo canale e il suo st
   const strisce = song.locator('.hw-clip[data-track="aud2"]');
   await expect(strisce).toHaveCount(2);
   await expect(strisce.first()).toHaveText("Strofa");
+  // la forma d'onda dentro le strisce: la prima battuta ha l'onda disegnata (pixel non vuoti)
+  await expect(strisce.locator("canvas.hw-clip-onda")).toHaveCount(2);
+  await expect
+    .poll(() =>
+      strisce.first().locator("canvas").evaluate((c: HTMLCanvasElement) => {
+        const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+        let n = 0;
+        for (let i = 3; i < d.length; i += 4) if (d[i]) n++;
+        return n;
+      }),
+    )
+    .toBeGreaterThan(50);
   await page.keyboard.press("Space"); // Play della canzone con la clip: nessun errore
   await page.waitForTimeout(800);
   await page.keyboard.press("Space");

@@ -5,12 +5,14 @@
 // volume, o la togli.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { AUDIO_TRACKS, barSeconds, clipEndBar, clipSeconds, type Clip } from "@/lib/daw/project";
+import { AUDIO_TRACKS, barSeconds, CLIP_MAX_SHIFT, clipEndBar, clipSeconds, type Clip, type ClipPatch } from "@/lib/daw/project";
 import { createClient } from "@/lib/supabase/client";
 import { FormaOnda } from "./FormaOnda";
 
 type Row = { id: string; nome: string; durata: number | string; path: string };
 const sec = (v: number) => `${v.toFixed(1).replace(".", ",")} s`;
+const ms = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(Math.round(v * 1000))} ms`;
+const nudge = (v: number, d: number) => Math.max(-CLIP_MAX_SHIFT, Math.min(CLIP_MAX_SHIFT, Math.round(v * 1000 + d) / 1000));
 
 export function ClipAudio({
   clip,
@@ -29,7 +31,7 @@ export function ClipAudio({
   songBars: number;
   at: number; // la battuta dove parte una clip nuova (il marker ▶)
   onAdd: (row: Row) => void;
-  onChange: (patch: Partial<Pick<Clip, "bar" | "track" | "start" | "end" | "gain">>) => void;
+  onChange: (patch: ClipPatch) => void;
   onRemove: () => void;
   onPreview: () => void;
   onStop: () => void;
@@ -164,6 +166,59 @@ export function ClipAudio({
               value={clip.gain}
               onChange={(e) => onChange({ gain: Number(e.target.value) })}
             />
+
+            <span className="ds-label" id="ds-clip-shift">
+              A tempo: sposta di {ms(clip.shift ?? 0)}
+            </span>
+            <div className="ds-smp-fit" role="group" aria-labelledby="ds-clip-shift">
+              {[-10, -1, 1, 10].map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  className="hw-btn hw-btn--small"
+                  aria-label={`${d > 0 ? "Più tardi" : "Prima"} di ${Math.abs(d)} ms`}
+                  onClick={() => onChange({ shift: nudge(clip.shift ?? 0, d) })}
+                >
+                  {d > 0 ? `+${d}` : `−${-d}`} ms
+                </button>
+              ))}
+              <button type="button" className="hw-btn hw-btn--small" disabled={!clip.shift} onClick={() => onChange({ shift: 0 })}>
+                0
+              </button>
+            </div>
+            <p className="ds-meta">
+              Se la voce arriva in ritardo rispetto al beat, spostala prima (−); se arriva in anticipo, più tardi (+). Ascolta in Song.
+            </p>
+
+            <div className="ds-clip-fades">
+              <label className="ds-label" htmlFor="ds-clip-fadein">
+                Fade in: {sec(clip.fadeIn ?? 0)}
+              </label>
+              <input
+                id="ds-clip-fadein"
+                type="range"
+                className="ds-smp-range"
+                min={0}
+                max={Math.min(4, clipSeconds(clip))}
+                step={0.05}
+                value={clip.fadeIn ?? 0}
+                onChange={(e) => onChange({ fadeIn: Number(e.target.value) })}
+              />
+              <label className="ds-label" htmlFor="ds-clip-fadeout">
+                Fade out: {sec(clip.fadeOut ?? 0)}
+              </label>
+              <input
+                id="ds-clip-fadeout"
+                type="range"
+                className="ds-smp-range"
+                min={0}
+                max={Math.min(4, clipSeconds(clip))}
+                step={0.05}
+                value={clip.fadeOut ?? 0}
+                onChange={(e) => onChange({ fadeOut: Number(e.target.value) })}
+              />
+            </div>
+
             <p className="ds-meta">
               Suona alla sua velocità (a {bpm} BPM una battuta dura {sec(barSeconds(bpm))}): registrala sopra il beat a questo tempo.
             </p>

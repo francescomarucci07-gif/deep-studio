@@ -1,6 +1,11 @@
 // Il formato del progetto: i progetti di prima si aprono uguali, e ogni campo strano torna a un valore sicuro.
 import { describe, expect, it } from "vitest";
 import {
+  CLIP_MAX_FADE,
+  CLIP_MAX_SHIFT,
+  clipEnvelope,
+  clipFades,
+  normClips,
   barOf,
   busTargets,
   isEmptyPattern,
@@ -343,5 +348,33 @@ describe("clip audio della Song", () => {
       expect(p.inserts[t]).toHaveLength(8);
     }
     expect(describeProject(normalize({ ...p, clips: [clip] }), "Prova", "A")).toContain('"Strofa" su aud1');
+  });
+});
+
+describe("clip: a tempo e dissolvenze", () => {
+  const base = { id: "c1", track: "aud1", bar: 0, sample: "s", path: "00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000002.mp3", nome: "Voce", durata: 4, start: 0, end: 0, gain: 1 } as const;
+  it("normClips tiene spostamento e fade nei limiti, e non salva gli zeri", () => {
+    const [c] = normClips([{ ...base, shift: 0.0123, fadeIn: 0.5, fadeOut: 99 }], 16)!;
+    expect(c.shift).toBe(0.012);
+    expect(c.fadeIn).toBe(0.5);
+    expect(c.fadeOut).toBe(CLIP_MAX_FADE);
+    const [d] = normClips([{ ...base, shift: -3, fadeIn: 0 }], 16)!;
+    expect(d.shift).toBe(-CLIP_MAX_SHIFT);
+    expect("fadeIn" in d).toBe(false);
+  });
+  it("lo spostamento allunga la clip nelle battute", () => {
+    // 120 BPM: una battuta = 2 s; 4 s = 2 battute, +0,5 s = 3
+    expect(clipEndBar({ ...base }, 120)).toBe(2);
+    expect(clipEndBar({ ...base, shift: 0.5 }, 120)).toBe(3);
+  });
+  it("l'inviluppo sale, resta e scende; i fade troppo lunghi si accorciano", () => {
+    const c = { ...base, gain: 0.8, fadeIn: 1, fadeOut: 2 };
+    expect(clipEnvelope(c, 0)).toBe(0);
+    expect(clipEnvelope(c, 0.5)).toBeCloseTo(0.4);
+    expect(clipEnvelope(c, 1.5)).toBeCloseTo(0.8);
+    expect(clipEnvelope(c, 3)).toBeCloseTo(0.4);
+    expect(clipEnvelope(c, 4)).toBe(0);
+    const { fi, fo } = clipFades({ ...base, fadeIn: 4, fadeOut: 4 });
+    expect(fi + fo).toBeCloseTo(4);
   });
 });

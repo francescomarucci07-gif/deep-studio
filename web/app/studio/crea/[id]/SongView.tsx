@@ -2,7 +2,7 @@
 
 // La pagina Song: la canzone battuta per battuta, il pennello dei pattern e il marker di partenza. Sotto ogni battuta le
 // clip audio che suonano lì (tracce Audio 1–4, ClipAudio.tsx).
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   AUDIO_TRACKS,
   MAX_CLIPS,
@@ -50,6 +50,36 @@ export function SongView({ studio }: { studio: Studio }) {
   const [clipOpen, setClipOpen] = useState<string | null>(null);
   const clips = project.clips ?? [];
   const open = clipOpen && clipOpen !== "new" ? clips.find((c) => c.id === clipOpen) : undefined;
+  // Trascinare una clip (come nella Playlist di FL): ricordo in quale battuta della clip l'hai presa e la sposto sotto il
+  // puntatore. Un clic senza movimento apre il pannello.
+  const drag = useRef<{ id: string; grab: number; bar: number; moved: boolean } | null>(null);
+  const dragged = useRef(false);
+  const songBars = project.song.length;
+  const clipDown = (e: React.PointerEvent, id: string, clipBar: number, b: number) => {
+    if (e.button !== 0) return;
+    dragged.current = false;
+    drag.current = { id, grab: b - clipBar, bar: clipBar, moved: false };
+    const move = (ev: PointerEvent) => {
+      const d = drag.current;
+      const cell = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>("[data-bar]");
+      if (!d || !cell) return;
+      const want = Math.max(0, Math.min(songBars - 1, Number(cell.dataset.bar) - d.grab));
+      if (want === d.bar) return;
+      d.bar = want;
+      d.moved = true;
+      setClip(d.id, { bar: want });
+    };
+    const up = () => {
+      dragged.current = !!drag.current?.moved;
+      drag.current = null;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  };
   // le righe delle tracce che hanno almeno una clip (le altre non occupano spazio)
   const tracks = AUDIO_TRACKS.filter((t) => clips.some((c) => c.track === t));
   return (
@@ -138,7 +168,7 @@ export function SongView({ studio }: { studio: Studio }) {
       </div>
       <div className="hw-song-bars">
         {project.song.map((s, b) => (
-          <div key={b} className="hw-bar-cell" data-start={b === effStart}>
+          <div key={b} className="hw-bar-cell" data-start={b === effStart} data-bar={b}>
             <button
               type="button"
               className="hw-bar-mark"
@@ -181,8 +211,12 @@ export function SongView({ studio }: { studio: Studio }) {
                   data-first={first}
                   data-last={last}
                   aria-label={`Clip audio ${c.nome}, Audio ${AUDIO_TRACKS.indexOf(t) + 1}, battuta ${b + 1}. Apri`}
-                  title={c.nome}
-                  onClick={() => setClipOpen(c.id)}
+                  title={`${c.nome} · trascina per spostarla, clic per aprirla`}
+                  onPointerDown={(e) => clipDown(e, c.id, c.bar, b)}
+                  onClick={() => {
+                    if (dragged.current) dragged.current = false;
+                    else setClipOpen(c.id);
+                  }}
                 >
                   <ClipOnda clip={c} bar={b} bpm={project.bpm} />
                   {first && <span className="hw-clip-nome">{c.nome}</span>}
@@ -225,7 +259,7 @@ export function SongView({ studio }: { studio: Studio }) {
         (fino a {MAX_SONG_BARS} battute), <strong>−4</strong> toglie le ultime quattro. In <strong>Song</strong> suona la
         canzone dal marker ▶; in <strong>Pattern</strong> solo il pattern che stai modificando, in loop.
         Con <strong>+ Audio</strong> metti una registrazione (una voce, un giro di chitarra) che parte dal marker ▶ e suona
-        tutta: la vedi sotto le battute, clic per spostarla, tagliarla o cambiarne il volume. Le clip suonano solo in Song.
+        tutta: la vedi sotto le battute; trascinala per spostarla, clic per tagliarla, metterla a tempo, sfumarla o cambiarne il volume. Le clip suonano solo in Song.
         Con <strong>● Registra audio</strong> canti o suoni sopra la canzone (in cuffia): allo Stop diventa una clip.
       </p>
     </section>

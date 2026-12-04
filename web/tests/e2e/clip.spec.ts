@@ -1,7 +1,7 @@
 // Le clip audio della Song: + Audio, scelgo una registrazione della libreria, compare la striscia sotto le battute, la
 // sposto e cambio traccia; la traccia ha il suo canale nel Mixer e il suo stem (libreria e spazio file finti).
 import { expect, test } from "@playwright/test";
-import { apri, errori, melodia, scarica, vista, wav } from "./aiuto";
+import { apri, attacco, errori, melodia, scarica, vista, wav } from "./aiuto";
 
 const PATH = "00000000-0000-0000-0000-0000000000aa/22222222-2222-2222-2222-222222222222.wav";
 
@@ -69,6 +69,40 @@ test("+ Audio nella Song: la clip suona, si sposta, ha il suo canale e il suo st
   const audio = Object.keys(trovati).find((n) => n.endsWith("Audio 2.wav"));
   expect(audio, Object.keys(trovati).join(", ")).toBeTruthy();
   expect(trovati[audio!]).toBeGreaterThan(0.05);
+
+  // A tempo: +100 ms sposta la clip di 4410 campioni nello stem
+  const stemAudio = async () => {
+    const z2 = (await scarica(page, "Stem")).dati;
+    for (let i = 0; z2.readUInt32LE(i) === 0x04034b50; ) {
+      const size = z2.readUInt32LE(i + 18);
+      const len = z2.readUInt16LE(i + 26);
+      if (z2.toString("utf8", i + 30, i + 30 + len).endsWith("Audio 2.wav")) return z2.subarray(i + 30 + len, i + 30 + len + size);
+      i += 30 + len + size;
+    }
+    throw new Error("niente stem Audio 2");
+  };
+  const prima = attacco(await stemAudio());
+  await strisce.first().click();
+  const pannello2 = page.getByRole("dialog", { name: "Clip audio · Strofa" });
+  for (let i = 0; i < 10; i++) await pannello2.getByRole("button", { name: "Più tardi di 10 ms" }).click();
+  await expect(pannello2).toContainText("sposta di +100 ms");
+  await page.keyboard.press("Escape");
+  const dopo = attacco(await stemAudio());
+  expect(Math.abs(dopo - prima - 4410), `da ${prima} a ${dopo}`).toBeLessThan(60);
+  await strisce.first().click();
+  await pannello2.getByLabel(/Fade in/).fill("0.5");
+  await expect(pannello2).toContainText("Fade in: 0,5 s");
+  await page.keyboard.press("Escape");
+
+  // trascino la clip dalla battuta 3 alla 5
+  const da = await strisce.first().boundingBox();
+  const a5 = await song.locator('[data-bar="4"]').boundingBox();
+  await page.mouse.move(da!.x + 5, da!.y + da!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a5!.x + 10, da!.y + da!.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect(strisce.first()).toHaveAttribute("aria-label", /battuta 5\./);
+  await expect(page.getByRole("dialog")).toHaveCount(0); // trascinare non apre il pannello
 
   await vista(page, "Mixer");
   await expect(page.locator(".hw-strip").filter({ hasText: "Audio 2" }).first()).toBeVisible();

@@ -38,6 +38,8 @@ import {
   AUDIO_TRACKS,
   isAudioTrack,
   clipEndBar,
+  clipEnvelope,
+  clipFades,
   clipSeconds,
   type AudioTrack,
   type Clip,
@@ -663,9 +665,10 @@ export class Graph {
     for (const c of p.clips) {
       if (bar < c.bar || bar >= clipEndBar(c, p.bpm)) continue;
       if (!(c.bar === bar && step === 0) && !fresh) continue;
-      const into = ((bar - c.bar) * STEPS + step) * stepDur; // quanto della clip è già passato
+      // quanto della clip è già passato (lo spostamento lo fa partire prima o dopo)
+      const into = ((bar - c.bar) * STEPS + step) * stepDur - (c.shift ?? 0);
       if (into >= clipSeconds(c)) continue;
-      this.clip(c, at, into);
+      this.clip(c, at + Math.max(0, -into), Math.max(0, into));
     }
   }
   clip(c: Clip, t: number, into = 0) {
@@ -678,11 +681,16 @@ export class Graph {
     const src = ctx.createBufferSource();
     src.buffer = buf;
     const g = ctx.createGain();
-    // 3 ms di dissolvenza in entrata e in uscita: un taglio a metà forma d'onda farebbe click
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(c.gain, t + 0.003);
-    g.gain.setValueAtTime(c.gain, t + Math.max(0.003, to - from - 0.003));
-    g.gain.linearRampToValueAtTime(0, t + (to - from));
+    // l'inviluppo: dissolvenza in entrata e in uscita (almeno 3 ms: un taglio a metà forma d'onda farebbe click),
+    // anche quando la canzone parte a metà clip
+    const len = to - c.start;
+    const p0 = from - c.start;
+    const { fi, fo } = clipFades({ ...c, end: to });
+    const when = (pos: number) => t + (pos - p0);
+    g.gain.setValueAtTime(clipEnvelope({ ...c, end: to }, p0), t);
+    if (p0 < fi) g.gain.linearRampToValueAtTime(c.gain, when(fi));
+    if (p0 < len - fo) g.gain.setValueAtTime(c.gain, when(len - fo));
+    g.gain.linearRampToValueAtTime(0, when(len));
     src.connect(g).connect(this.channels[c.track]);
     src.start(t, from);
     src.stop(t + (to - from) + 0.01);

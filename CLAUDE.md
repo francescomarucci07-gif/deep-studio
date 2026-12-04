@@ -277,8 +277,12 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   la canzone oltre la fine fino a 5 minuti). **Passo 3 fatto (3 dic)**: clip nei link di
   ascolto e negli esercizi (`shareSamples` copia anche le clip in `<codice>/clip-<id>.mp3`, una copia per registrazione, e
   scrive `clips[].pub`; `unshareSamples` elenca la cartella del link e la svuota tutta; il `Player` scarica anche le clip);
-  forma d'onda dentro le strisce della Song (`ClipOnda.tsx`: ogni casella disegna la sua battuta di registrazione). Forse
-  più avanti "Sposta ± ms" sulle clip, se all'orecchio la latenza non torna.
+  forma d'onda dentro le strisce della Song (`ClipOnda.tsx`: ogni casella disegna la sua battuta di registrazione). **Rifiniture (4 dic)**:
+  **A tempo** = `clip.shift` (±0,5 s, pulsanti ±1/±10 ms; + = parte dopo, − = salta i primi istanti; `clipsAt` lo toglie da
+  `into`, `clipEndBar` lo conta), **Fade in / Fade out** (`fadeIn`/`fadeOut` fino a 4 s nel pannello; `clipFades` li accorcia se
+  insieme superano la clip, `clipEnvelope` = il volume in un punto, usato da `Graph.clip` e dall'onda), zeri non salvati;
+  **trascinare** la striscia nella Song sposta la clip (`clipDown` in `SongView.tsx`: battuta sotto il puntatore con
+  `data-bar`; un clic senza movimento apre il pannello). Coach: "spostata di N ms", fade in `describe()`.
 - **Consumi del coach** (24 nov): pagina **/studio/consumi** (solo admin, link "Consumi" in Il tuo studio): costo, risposte,
   token per periodo (7/30/90 giorni), per persona (numero, niente email) e per giorno, stima al mese per persona e per 20
   amici. Legge la funzione `consumi_coach(giorni)` (migrazione 0010, security definer: solo totali, mai il testo; errore

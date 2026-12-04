@@ -1409,6 +1409,7 @@ ol.ds-led-row {
    (allunga il pezzo nello spazio tra una battuta e l'altra) con il nome sulla prima */
 .hw-clip {
   position: relative;
+  touch-action: pan-y; /* sul telefono il dito orizzontale sposta la clip, non la pagina */
   height: 24px;
   min-width: 0;
   padding: 0 4px;
@@ -1441,6 +1442,9 @@ ol.ds-led-row {
   margin-right: 0;
   background: transparent;
   cursor: default;
+}
+.hw-clip:not([data-empty="true"]) {
+  cursor: grab;
 }
 .hw-clip-onda {
   position: absolute;

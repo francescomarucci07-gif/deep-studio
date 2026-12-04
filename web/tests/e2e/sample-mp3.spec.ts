@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { apri, errori, scarica } from "./aiuto";
+import { apri, errori, scarica, attacco } from "./aiuto";
 
 const PATH = "00000000-0000-0000-0000-0000000000aa/11111111-1111-1111-1111-111111111111.mp3";
 
@@ -21,14 +21,6 @@ async function colpoMp3() {
   return Buffer.concat(parts.map((p) => Buffer.from(p)));
 }
 
-// il primo campione forte di un WAV 24 bit (in campioni dall'inizio)
-function attacco(b: Buffer) {
-  let i = 12;
-  while (b.toString("ascii", i, i + 4) !== "data") i += 8 + b.readUInt32LE(i + 4);
-  const ch = 2;
-  for (let k = i + 8, n = 0; k + 2 < b.length; k += 3 * ch, n++) if (Math.abs(b.readIntLE(k, 3)) > 0.05 * 0x7fffff) return n;
-  return -1;
-}
 
 test("sample MP3: l'attacco cade sul beat (silenzio nascosto tolto)", async ({ page }) => {
   const err = errori(page);

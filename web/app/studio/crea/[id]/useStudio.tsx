@@ -39,7 +39,7 @@ import {
   barSeconds,
   newClipId,
   type AudioTrack,
-  type Clip,
+  type ClipPatch,
   MIX_TARGETS,
   type MixTarget,
   type Out,
@@ -652,7 +652,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     void loadSample(s.path);
     return draft.id;
   };
-  const setClip = (id: string, patch: Partial<Pick<Clip, "bar" | "track" | "start" | "end" | "gain">>) =>
+  const setClip = (id: string, patch: ClipPatch) =>
     update((p) => {
       p.clips = p.clips?.map((c) => (c.id === id ? { ...c, ...patch } : c));
       const c = p.clips?.find((x) => x.id === id);

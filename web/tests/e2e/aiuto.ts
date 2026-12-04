@@ -117,3 +117,12 @@ export function melodia(midi: number[], noteSec = 0.5, rate = 22050) {
   return data;
 }
 
+
+// il primo campione forte di un WAV 24 bit (in campioni dall'inizio)
+export function attacco(b: Buffer) {
+  let i = 12;
+  while (b.toString("ascii", i, i + 4) !== "data") i += 8 + b.readUInt32LE(i + 4);
+  const ch = 2;
+  for (let k = i + 8, n = 0; k + 2 < b.length; k += 3 * ch, n++) if (Math.abs(b.readIntLE(k, 3)) > 0.05 * 0x7fffff) return n;
+  return -1;
+}

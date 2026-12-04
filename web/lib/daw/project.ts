@@ -37,11 +37,50 @@ export type AudioTrack = (typeof AUDIO_TRACKS)[number];
 export const isAudioTrack = (v: unknown): v is AudioTrack => AUDIO_TRACKS.includes(v as AudioTrack);
 export const MAX_CLIPS = 32;
 // start/end: il pezzo del file che suona, in secondi (end 0 = fino alla fine); gain: 0–1.5 (1 = com'è)
-export type Clip = { id: string; track: AudioTrack; bar: number; sample: string; path: string; nome: string; durata: number; start: number; end: number; gain: number; pub?: string };
+// shift: secondi, ±0,5 (+ = la clip parte dopo l'inizio della battuta, − = salta i primi istanti: per rimetterla a tempo)
+// fadeIn/fadeOut: secondi di dissolvenza all'inizio e alla fine del pezzo tagliato (mancano = 3 ms, contro i click)
+export type Clip = {
+  id: string;
+  track: AudioTrack;
+  bar: number;
+  sample: string;
+  path: string;
+  nome: string;
+  durata: number;
+  start: number;
+  end: number;
+  gain: number;
+  shift?: number;
+  fadeIn?: number;
+  fadeOut?: number;
+  pub?: string;
+};
+export type ClipPatch = Partial<Pick<Clip, "bar" | "track" | "start" | "end" | "gain" | "shift" | "fadeIn" | "fadeOut">>;
+export const CLIP_MAX_SHIFT = 0.5;
+export const CLIP_MAX_FADE = 8;
 export const clipSeconds = (c: Clip) => Math.max(0.01, (c.end > c.start ? c.end : c.durata) - c.start);
 export const barSeconds = (bpm: number) => (STEPS * 60) / bpm / 4;
-// la battuta dopo l'ultima in cui la clip suona ancora
-export const clipEndBar = (c: Clip, bpm: number) => c.bar + Math.max(1, Math.ceil(clipSeconds(c) / barSeconds(bpm) - 1e-6));
+// la battuta dopo l'ultima in cui la clip suona ancora (lo spostamento la allunga o la accorcia)
+export const clipEndBar = (c: Clip, bpm: number) =>
+  c.bar + Math.max(1, Math.ceil(Math.max(0.01, clipSeconds(c) + (c.shift ?? 0)) / barSeconds(bpm) - 1e-6));
+// le due dissolvenze, accorciate se insieme sono più lunghe della clip
+export function clipFades(c: Clip): { fi: number; fo: number } {
+  const len = clipSeconds(c);
+  let fi = Math.max(0.003, c.fadeIn ?? 0);
+  let fo = Math.max(0.003, c.fadeOut ?? 0);
+  if (fi + fo > len) {
+    const k = len / (fi + fo);
+    fi *= k;
+    fo *= k;
+  }
+  return { fi, fo };
+}
+// il volume della clip a "pos" secondi dal suo inizio (dissolvenze comprese)
+export function clipEnvelope(c: Clip, pos: number): number {
+  const { fi, fo } = clipFades(c);
+  const len = clipSeconds(c);
+  return c.gain * Math.max(0, Math.min(1, pos / fi, (len - pos) / fo));
+}
 // start/end: il taglio in secondi (end 0 = fino alla fine); pitch: semitoni, -12…12 (come un campionatore: cambia anche
 // la velocità)
 // fit: "adatta al tempo", quanti battiti deve durare il pezzo tagliato al BPM del progetto (0 = la sua durata naturale);
@@ -419,11 +458,16 @@ export function normClips(v: unknown, songBars: number): Clip[] | undefined {
       start,
       end: end > start ? end : 0,
       gain: Math.round(clamp(x.gain, 0, 1.5, 1) * 100) / 100,
+      ...optional("shift", Math.round(clamp(x.shift, -CLIP_MAX_SHIFT, CLIP_MAX_SHIFT, 0) * 1000) / 1000),
+      ...optional("fadeIn", Math.round(clamp(x.fadeIn, 0, CLIP_MAX_FADE, 0) * 100) / 100),
+      ...optional("fadeOut", Math.round(clamp(x.fadeOut, 0, CLIP_MAX_FADE, 0) * 100) / 100),
       ...(typeof x.pub === "string" && /^[A-Za-z0-9_-]{16,40}\/clip-[A-Za-z0-9_-]{1,24}\.(wav|mp3)$/.test(x.pub) ? { pub: x.pub } : {}),
     });
   }
   return out.length ? out : undefined;
 }
+// 0 = non si salva (il progetto resta piccolo e uguale a prima)
+const optional = <K extends string>(k: K, v: number) => (v ? ({ [k]: v } as Record<K, number>) : {});
 export const newClipId = () => Math.random().toString(36).slice(2, 10);
 
 export function normEsercizio(v: unknown): Esercizio | undefined {
@@ -893,7 +937,7 @@ export function describe(p: Project, title: string, editing: Slot) {
     ...(p.clips
       ? [
           `Clip audio nella Song (registrazioni del producer sulle tracce aud1–aud4, suonano alla loro velocità solo in Song; tu non le senti e non le puoi scrivere, puoi consigliare dove metterle, tagli, volume ed effetti del canale): ${p.clips
-            .map((c) => `"${c.nome}" su ${c.track}, battute ${c.bar + 1}–${clipEndBar(c, p.bpm)} (${clipSeconds(c).toFixed(1)} s${c.gain !== 1 ? `, volume clip ${Math.round(c.gain * 100)}%` : ""})`)
+            .map((c) => `"${c.nome}" su ${c.track}, battute ${c.bar + 1}–${clipEndBar(c, p.bpm)} (${clipSeconds(c).toFixed(1)} s${c.gain !== 1 ? `, volume clip ${Math.round(c.gain * 100)}%` : ""}${c.shift ? `, spostata di ${Math.round(c.shift * 1000)} ms` : ""}${c.fadeIn ? `, fade in ${c.fadeIn} s` : ""}${c.fadeOut ? `, fade out ${c.fadeOut} s` : ""})`)
             .join("; ")}.`,
         ]
       : []),

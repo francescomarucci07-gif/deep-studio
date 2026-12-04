@@ -103,6 +103,7 @@ import { useAscolto } from "./useAscolto";
 import { useExport } from "./useExport";
 import { useHistory } from "./useHistory";
 import { useMidi } from "./useMidi";
+import { CHANNEL_KEY, INPUT_KEY, openInput, type InputChannel } from "@/lib/daw/audio-input";
 
 export type StudioProps = {
   id: string;
@@ -687,15 +688,15 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     const bar = startRef.current;
     let stream: MediaStream;
     try {
-      // niente filtri del telefono: cambiano il suono e il tempo
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      // l'ingresso scelto nel pannello (scheda audio o microfono), senza i filtri delle videochiamate
+      stream = await openInput(stored(INPUT_KEY) || undefined);
     } catch {
       setAudioRec({ stato: "errore", bar, track, errore: "Non posso usare il microfono: controlla il permesso del browser." });
       return;
     }
     const e = engine();
     if (e.playing) stop();
-    const mic = await e.openMic(stream);
+    const mic = await e.openMic(stream, (stored(CHANNEL_KEY) as InputChannel | null) ?? "1");
     setSongMode(true);
     playbackRef.current = { ...playbackRef.current, song: true };
     // la canzone va avanti oltre la fine finché registri (al massimo 5 minuti)
@@ -747,6 +748,8 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     }
   };
   finishRef.current = finishAudioRec;
+  // il livello del microfono mentre registri (null = non sto registrando)
+  const micLevel = () => micRef.current?.mic.level() ?? null;
   // lo Stop (o la barra spaziatrice) mentre registri chiude la registrazione
   useEffect(() => {
     if (!playing && micRef.current && audioRec?.stato === "registro") void finishRef.current();
@@ -1442,6 +1445,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     closeAudioRec,
     startAudioRec,
     finishAudioRec,
+    micLevel,
     setClip,
     removeClip,
     previewClip,

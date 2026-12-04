@@ -29,12 +29,23 @@ test("● Registra audio: count-in, registro sopra la canzone, diventa una clip"
   await song.getByRole("button", { name: "● Registra audio" }).click();
   const pannello = page.getByRole("dialog", { name: "Registra nella Song" });
   await expect(pannello).toContainText("battuta 1");
+  // l'ingresso: l'elenco ha l'ingresso finto di Chromium, la barra si muove con il suo bip
+  const ingresso = pannello.getByLabel("Ingresso", { exact: true });
+  await expect.poll(() => ingresso.locator("option").count()).toBeGreaterThan(1);
+  const scelto = await ingresso.locator("option").nth(1).getAttribute("value");
+  await ingresso.selectOption(scelto!);
+  expect(await page.evaluate(() => localStorage.getItem("ds-rec-ingresso"))).toBe(scelto);
+  const barra = pannello.getByRole("meter", { name: "Livello dell'ingresso" });
+  await expect.poll(async () => Number(await barra.getAttribute("aria-valuenow")), { timeout: 5000 }).toBeGreaterThan(-50);
+  await expect(pannello.getByRole("button", { name: "Ingresso 1" })).toHaveAttribute("aria-pressed", "true");
   const registra = pannello.getByRole("button", { name: "● Registra" });
   await expect(registra).toBeDisabled(); // prima i diritti
   await pannello.getByLabel(/Suono o canto io/).check();
   await pannello.getByRole("button", { name: "Audio 3" }).click();
   await registra.click();
   await expect(pannello).toContainText(/Registro 0:0[1-9]/, { timeout: 8000 }); // dopo i 4 click
+  // mentre registro la barra legge la registrazione
+  await expect(pannello.getByRole("meter", { name: "Livello dell'ingresso" })).toBeVisible();
   await page.waitForTimeout(1500);
   await pannello.getByRole("button", { name: "■ Ferma e salva" }).click();
 

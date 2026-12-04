@@ -3,6 +3,8 @@
 // dell'AudioContext) del suo primo campione. Così so esattamente quale campione corrisponde all'inizio della battuta:
 // MediaRecorder non lo dice (parte "più o meno" quando lo chiami).
 
+import { peakDb, pickChannel, streamChannels, type InputChannel } from "./audio-input";
+
 const PROCESSOR = /* js */ `
 class DsMic extends AudioWorkletProcessor {
   constructor() {
@@ -44,26 +46,40 @@ function loadMic(ctx: AudioContext) {
 
 export class MicRecorder {
   private chunks: { t: number; data: Float32Array }[] = [];
+  private meterBuf = new Float32Array(2048);
   private constructor(
     private ctx: AudioContext,
     private stream: MediaStream,
     private src: MediaStreamAudioSourceNode,
+    private pick: AudioNode,
     private node: AudioWorkletNode,
     private mute: GainNode,
+    private meter: AnalyserNode,
   ) {
     node.port.onmessage = (e: MessageEvent<{ t: number; data: Float32Array }>) => this.chunks.push(e.data);
   }
 
-  static async open(ctx: AudioContext, stream: MediaStream) {
+  static async open(ctx: AudioContext, stream: MediaStream, channel: InputChannel = "1") {
     await loadMic(ctx);
     const src = ctx.createMediaStreamSource(stream);
+    // solo il canale scelto della scheda audio (o tutti e due mescolati)
+    const pick = pickChannel(ctx, src, channel, streamChannels(stream));
     const node = new AudioWorkletNode(ctx, "ds-mic", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: "explicit" });
     // il microfono NON va alle casse (in cuffia sentiresti l'eco, con le casse fischierebbe): esce a volume zero, ma
     // collegato, perché il browser fa lavorare solo i nodi che arrivano all'uscita
     const mute = ctx.createGain();
     mute.gain.value = 0;
-    src.connect(node).connect(mute).connect(ctx.destination);
-    return new MicRecorder(ctx, stream, src, node, mute);
+    pick.connect(node).connect(mute).connect(ctx.destination);
+    const meter = ctx.createAnalyser();
+    meter.fftSize = 2048;
+    pick.connect(meter);
+    return new MicRecorder(ctx, stream, src, pick, node, mute, meter);
+  }
+
+  // il picco di adesso in dB, per la barra del livello
+  level() {
+    this.meter.getFloatTimeDomainData(this.meterBuf);
+    return peakDb(this.meterBuf);
   }
 
   // il ritardo dell'ingresso (microfono → browser), se il browser lo dice
@@ -78,6 +94,7 @@ export class MicRecorder {
     this.node.port.postMessage("stop");
     await new Promise((ok) => setTimeout(ok, 120)); // l'ultimo pezzo arriva dal thread audio
     this.src.disconnect();
+    this.pick.disconnect();
     this.node.disconnect();
     this.mute.disconnect();
     this.stream.getTracks().forEach((t) => t.stop());
@@ -87,6 +104,7 @@ export class MicRecorder {
   cancel() {
     this.node.port.postMessage("stop");
     this.src.disconnect();
+    this.pick.disconnect();
     this.node.disconnect();
     this.mute.disconnect();
     this.stream.getTracks().forEach((t) => t.stop());

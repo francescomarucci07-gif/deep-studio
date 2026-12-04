@@ -5,6 +5,7 @@
 import { Graph } from "./graph";
 import { loadLimiter } from "./limiter";
 import { MicRecorder } from "./mic-recorder";
+import type { InputChannel } from "./audio-input";
 import { STEPS, barOf, patBars, songLength, type ChannelId, type Chord, type Clip, type Project, type Slot } from "./project";
 
 // quanto avanti programma l'orologio: più margine = regge meglio i momenti in cui il browser è occupato
@@ -64,9 +65,9 @@ export class Engine {
   extendTo = 0;
 
   // il microfono nello stesso orologio del sequencer (registrare nella Song, mic-recorder.ts)
-  async openMic(stream: MediaStream) {
+  async openMic(stream: MediaStream, channel: InputChannel = "1") {
     await this.ctx.resume();
-    return MicRecorder.open(this.ctx, stream);
+    return MicRecorder.open(this.ctx, stream, channel);
   }
   // il ritardo dell'uscita (browser → casse o cuffie)
   get outputDelay() {

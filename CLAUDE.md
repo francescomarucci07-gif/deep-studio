@@ -283,6 +283,12 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   insieme superano la clip, `clipEnvelope` = il volume in un punto, usato da `Graph.clip` e dall'onda), zeri non salvati;
   **trascinare** la striscia nella Song sposta la clip (`clipDown` in `SongView.tsx`: battuta sotto il puntatore con
   `data-bar`; un clic senza movimento apre il pannello). Coach: "spostata di N ms", fade in `describe()`.
+  **Scheda audio** (4 dic): nel pannello Registra il menu **Ingresso** (`lib/daw/audio-input.ts`: `listInputs`, i nomi arrivano
+  dopo il permesso; `openInput` senza filtri, se il dispositivo non c'è più torna al predefinito), **Canale** Ingresso 1 / 2 /
+  1 + 2 (`pickChannel`: splitter; prima i due canali si mescolavano, −6 dB con il microfono solo sull'1; con un ingresso mono
+  solo l'1) e la **barra del livello** (`peakDb`, `levelWord`: rossa sopra −1 dB; nel pannello un collegamento a parte,
+  `useInputMeter`, chiuso prima di registrare; durante la registrazione `MicRecorder.level()` / `micLevel`). Scelte in
+  `ds-rec-ingresso` e `ds-rec-canale`. In cuffia ci si sente con il direct monitoring della scheda (lo studio non rimanda la voce).
 - **Consumi del coach** (24 nov): pagina **/studio/consumi** (solo admin, link "Consumi" in Il tuo studio): costo, risposte,
   token per periodo (7/30/90 giorni), per persona (numero, niente email) e per giorno, stima al mese per persona e per 20
   amici. Legge la funzione `consumi_coach(giorni)` (migrazione 0010, security definer: solo totali, mai il testo; errore
@@ -302,7 +308,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   audio, sbloccato al primo tocco (`unlockVoice`: sul telefono prima l'audio veniva bloccato e partiva la voce del browser).
   La voce del browser solo se scelta o con ElevenLabs non configurato (503); se ElevenLabs non risponde: silenzio.
   `/api/voce` è fuori dal middleware (una risposta con il cookie di sessione non deve finire nella cache condivisa).
-- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples (anche MP3), stretch; `vitest.config.mts`; clip audio in project.test, mic-recorder);
+- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples (anche MP3), stretch, audio-input; `vitest.config.mts`; clip audio in project.test, mic-recorder);
   `e2e/` con Playwright (registra-song usa il microfono finto di Chromium; `playwright.config.ts`: fa la build con un Supabase finto e apre `/prova-studio`, una pagina
   che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|sample|sample-link|sample-mp3|ascolta-sample|esercizio|esercizio-loggato|esercizio-copiato|studente|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
   la rete verso database e coach è finta, aiuti in `aiuto.ts`). Le prove controllano risultati, non millisecondi.

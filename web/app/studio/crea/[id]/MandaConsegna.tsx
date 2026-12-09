@@ -8,8 +8,9 @@ import type { Project } from "@/lib/daw/project";
 import { shareSamples, unshareSamples } from "@/lib/daw/share-samples";
 import { createClient } from "@/lib/supabase/client";
 
-export type ConsegnaRow = { codice: string; nome: string; messaggio: string; updated_at: string };
-const COLS = "codice, nome, messaggio, updated_at";
+export type ConsegnaRow = { codice: string; nome: string; messaggio: string; updated_at: string; risposta?: string; risposta_at?: string | null };
+// la risposta dell'insegnante (migrazione 0017) si legge, non si scrive: la scrive solo consegna_rispondi
+const COLS = "codice, nome, messaggio, updated_at, risposta, risposta_at";
 const NOME_KEY = "ds-consegna-nome";
 export const CONSEGNA_NOME_MAX = 60;
 export const CONSEGNA_MSG_MAX = 500;

@@ -119,3 +119,47 @@ test("insegnante: la pagina delle consegne fa ascoltare quella scelta, con il me
   await expect(page.locator(".ds-listen-time")).not.toHaveText(/^0:00/, { timeout: 5000 });
   expect(err).toEqual([]);
 });
+
+test("studente: la risposta dell'insegnante compare nella scheda e il coach la riceve", async ({ page }) => {
+  const err = errori(page);
+  await apri(page, "studente", () => page.route("**/rest/v1/consegne*", (r) =>
+    r.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        codice: "consegnaluca1234567890",
+        nome: "Luca",
+        messaggio: "",
+        updated_at: "2026-12-09T10:00:00Z",
+        risposta: "Bel groove. La bassline copre il kick: spostala in levare.",
+        risposta_at: "2026-12-09T12:00:00Z",
+      }),
+    }),
+  ));
+  const card = page.getByRole("region", { name: "Esercizio: Bassline in levare" });
+  const risposta = card.getByRole("note", { name: "La risposta dell'insegnante" });
+  await expect(risposta).toContainText("spostala in levare");
+  await expect(risposta).not.toContainText("versione di prima");
+  await expect(card.getByRole("button", { name: "✓ Mandata" })).toBeVisible();
+  await card.getByRole("button", { name: "Chiedi al coach" }).click();
+  await expect(page.locator(".ds-chat-msg").filter({ hasText: "L'insegnante mi ha risposto" })).toBeVisible();
+  expect(err).toEqual([]);
+});
+
+test("insegnante: scrive la risposta alla consegna e la manda", async ({ page }) => {
+  const err = errori(page);
+  let chiamata: Record<string, unknown> | null = null;
+  await apri(page, "consegne");
+  await page.route("**/rest/v1/rpc/consegna_rispondi", (r) => {
+    chiamata = r.request().postDataJSON();
+    return r.fulfill({ status: 200, contentType: "application/json", body: "true" });
+  });
+  const manda = page.getByRole("button", { name: "Manda la risposta" });
+  await expect(manda).toBeDisabled(); // vuota
+  await page.getByRole("textbox", { name: "La tua risposta" }).fill("Bel groove, alza il basso.");
+  await manda.click();
+  await expect(page.getByText("Mandata: Luca la legge nel suo studio.")).toBeVisible();
+  expect(chiamata).toEqual({ p_codice: "consegnaluca1234567890", p_risposta: "Bel groove, alza il basso." });
+  await expect(page.locator(".ds-list li", { hasText: "Luca" })).toContainText("hai risposto");
+  expect(err).toEqual([]);
+});

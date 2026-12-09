@@ -15,7 +15,7 @@ export function Consegna({
   getProject,
 }: {
   esercizio: Esercizio;
-  onAsk: () => void;
+  onAsk: (text?: string) => void;
   projectId: string;
   esercizioId?: string | null;
   getProject: () => Project;
@@ -41,6 +41,16 @@ export function Consegna({
       {!small && (
         <>
           <p className="ds-tour-text ds-consegna-text">{esercizio.consegna || "L'insegnante non ha scritto una consegna: ascolta il progetto e chiedi al coach."}</p>
+          {row?.risposta && (
+            <div className="ds-consegna-risposta" role="note" aria-label="La risposta dell'insegnante">
+              <p className="ds-label">
+                L&apos;insegnante ha risposto
+                {row.risposta_at ? ` il ${new Date(row.risposta_at).toLocaleDateString("it-IT", { day: "numeric", month: "short" })}` : ""}
+                {row.risposta_at && row.risposta_at < row.updated_at ? " (alla versione di prima)" : ""}
+              </p>
+              <p className="ds-tour-text ds-consegna-text">{row.risposta}</p>
+            </div>
+          )}
           <div className="ds-tour-actions">
             {esercizioId && (
               <button type="button" className="hw-btn hw-btn--small" onClick={() => setManda(true)} title={row ? "Mandata: aggiorna o ritira" : undefined}>
@@ -48,7 +58,11 @@ export function Consegna({
               </button>
             )}
             <span className="ds-tour-grow" />
-            <button type="button" className="hw-btn hw-btn--small ds-tour-next" onClick={onAsk}>
+            <button
+              type="button"
+              className="hw-btn hw-btn--small ds-tour-next"
+              onClick={() => onAsk(row?.risposta ? `L'insegnante mi ha risposto: "${row.risposta}". Come lo sistemo?` : undefined)}
+            >
               Chiedi al coach
             </button>
           </div>

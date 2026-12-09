@@ -39,7 +39,10 @@ Opzione 2 (migrazione `0016_consegne.sql`):
 - Se l'insegnante cancella l'esercizio, le consegne spariscono (cascade) ma le copie dei file nella cartella della consegna
   restano finché nessuno le cancella: lo studente non le vede più. Da sistemare con una pulizia periodica (o un passo nel
   "Togli" dell'esercizio fatto lato server), insieme ai file dei link tolti.
-- Non ancora: una risposta dell'insegnante allo studente (commento o voto), aprire la consegna come progetto nello studio
-  dell'insegnante, notifiche.
+- **Risposta dell'insegnante** (migrazione `0017_consegne_risposta.sql`, stesso giorno): colonne `risposta` e `risposta_at`
+  nella riga della consegna; lo studente le legge ma non le può cambiare, l'insegnante le scrive con
+  `consegna_rispondi(codice, testo)`. Niente voto: un testo basta per ora.
+- Non ancora: aprire la consegna come progetto nello studio dell'insegnante, notifiche (oggi lo studente vede la risposta
+  quando riapre il progetto).
 - Studenti minori di 14 anni: in Italia il consenso per i servizi online lo danno i genitori. Prima di aprire la piattaforma
   alle scuole serve una decisione (vedi l'idea dei "gruppi" in CLAUDE.md).

@@ -2801,6 +2801,18 @@ ol.ds-led-row {
   max-height: 30vh;
   overflow-y: auto;
 }
+/* la risposta dell'insegnante: sotto la consegna, con la riga del colore d'accento */
+.ds-consegna-risposta {
+  margin-top: var(--ds-space-2);
+  padding-left: 10px;
+  border-left: 2px solid var(--ds-accent);
+}
+.ds-consegna-risposta .ds-label {
+  margin: 0 0 2px;
+}
+.ds-consegna-risposta .ds-consegna-text {
+  max-height: 20vh;
+}
 .ds-report .ds-label {
   display: block;
   margin: 10px 0 4px;

@@ -290,6 +290,10 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   solo l'1) e la **barra del livello** (`peakDb`, `levelWord`: rossa sopra −1 dB; nel pannello un collegamento a parte,
   `useInputMeter`, chiuso prima di registrare; durante la registrazione `MicRecorder.level()` / `micLevel`). Scelte in
   `ds-rec-ingresso` e `ds-rec-canale`. In cuffia ci si sente con il direct monitoring della scheda (lo studio non rimanda la voce).
+  **Scheda audio ovunque** (9 dic): i controlli stanno in `components/Ingresso.tsx` (`useIngresso`, `SceltaIngresso`, `Livello`,
+  `useInputMeter`) e servono anche a **I miei sample** e a **🎤 Audio** nel Roll: pulsante **🎚 Scheda audio** (la pagina non apre
+  il microfono da sola; già aperto se hai scelto un ingresso). Lì registra `recordInput` (`audio-input.ts`: ingresso →
+  `pickChannel` → `MediaStreamDestination` mono → `MediaRecorder`, `level()` per la barra mentre registri). Test `scheda-audio.spec.ts`.
 - **Consumi del coach** (24 nov): pagina **/studio/consumi** (solo admin, link "Consumi" in Il tuo studio): costo, risposte,
   token per periodo (7/30/90 giorni), per persona (numero, niente email) e per giorno, stima al mese per persona e per 20
   amici. Legge la funzione `consumi_coach(giorni)` (migrazione 0010, security definer: solo totali, mai il testo; errore

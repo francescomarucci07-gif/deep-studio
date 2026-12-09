@@ -6,6 +6,8 @@
 import { useEffect, useRef, useState } from "react";
 import { MAX_SECONDS, toRollNotes, transcribe, type AudioInst, type HeardNote } from "@/lib/daw/audio-midi";
 import { noteName } from "@/lib/daw/project";
+import { recordInput, type InputRecording } from "@/lib/daw/audio-input";
+import { Livello, SceltaIngresso, useIngresso } from "@/components/Ingresso";
 
 type Stato = { tipo: "pronto" } | { tipo: "registro"; da: number } | { tipo: "ascolto"; pct: number } | { tipo: "fatto" } | { tipo: "errore"; testo: string };
 
@@ -30,7 +32,10 @@ export function AudioMidi({
   const [heard, setHeard] = useState<HeardNote[]>([]);
   const [align, setAlign] = useState(true);
   const [tick, setTick] = useState(0);
-  const rec = useRef<MediaRecorder | null>(null);
+  const rec = useRef<InputRecording | null>(null);
+  const ingresso = useIngresso();
+  const [scheda, setScheda] = useState(false); // la scelta dell'ingresso apre il microfono: solo se la chiedi
+  const conScheda = scheda || ingresso.device !== "";
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seconds = Math.min(MAX_SECONDS, (steps / 4) * (60 / bpm) + 1); // la durata del pattern, più un secondo
   const notes = toRollNotes(heard, bpm, inst, steps, align);
@@ -45,10 +50,10 @@ export function AudioMidi({
     return () => {
       window.removeEventListener("keydown", key);
       if (stopTimer.current) clearTimeout(stopTimer.current);
-      if (rec.current?.state === "recording") {
-        rec.current.onstop = null; // finestra chiusa: niente trascrizione
-        rec.current.stop();
-        rec.current.stream.getTracks().forEach((t) => t.stop());
+      if (rec.current) {
+        rec.current.recorder.onstop = null; // finestra chiusa: niente trascrizione
+        if (rec.current.recorder.state === "recording") rec.current.recorder.stop();
+        rec.current.close();
       }
     };
   }, []);
@@ -72,17 +77,18 @@ export function AudioMidi({
 
   const registra = async () => {
     try {
-      // niente filtri del telefono: rovinano l'intonazione
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-      const r = new MediaRecorder(stream);
+      // niente filtri del telefono (rovinano l'intonazione): li toglie recordInput
+      const input = await recordInput(ingresso.device, ingresso.channel);
+      const r = input.recorder;
       const parts: Blob[] = [];
       r.ondataavailable = (e) => e.data.size && parts.push(e.data);
       r.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
+        input.close();
+        rec.current = null;
         if (stopTimer.current) clearTimeout(stopTimer.current);
         void ascolta(new Blob(parts, { type: r.mimeType }));
       };
-      rec.current = r;
+      rec.current = input;
       r.start();
       setTick(0);
       setStato({ tipo: "registro", da: Date.now() });
@@ -112,38 +118,49 @@ export function AudioMidi({
         </p>
 
         {stato.tipo === "registro" ? (
-          <div className="ds-tour-actions">
-            <span className="ds-audiomidi-rec" aria-live="polite">
-              ● Registro… {elapsed.toFixed(1)} / {Math.round(seconds)} s
-            </span>
-            <span className="ds-tour-grow" />
-            <button type="button" className="hw-btn hw-btn--small ds-tour-next" onClick={() => rec.current?.stop()}>
-              ■ Basta così
-            </button>
-          </div>
+          <>
+            <Livello read={() => rec.current?.level() ?? null} />
+            <div className="ds-tour-actions">
+              <span className="ds-audiomidi-rec" aria-live="polite">
+                ● Registro… {elapsed.toFixed(1)} / {Math.round(seconds)} s
+              </span>
+              <span className="ds-tour-grow" />
+              <button type="button" className="hw-btn hw-btn--small ds-tour-next" onClick={() => rec.current?.recorder.stop()}>
+                ■ Basta così
+              </button>
+            </div>
+          </>
         ) : stato.tipo === "ascolto" ? (
           <p className="ds-tour-text" aria-live="polite">
             Ascolto le note… {Math.round(stato.pct * 100)}%
           </p>
         ) : (
-          <div className="ds-tour-actions">
-            <button type="button" className="hw-btn hw-btn--small ds-tour-next" onClick={() => void registra()}>
-              ● Registra
-            </button>
-            <label className="hw-btn hw-btn--small ds-audiomidi-file">
-              Carica un file
-              <input
-                type="file"
-                accept="audio/*"
-                className="hw-visually-hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  e.target.value = "";
-                  if (f) void ascolta(f);
-                }}
-              />
-            </label>
-          </div>
+          <>
+            {conScheda && <SceltaIngresso ingresso={ingresso} on nota="Canta come farai davvero: la barra deve stare verde, mai rossa." />}
+            <div className="ds-tour-actions">
+              <button type="button" className="hw-btn hw-btn--small ds-tour-next" onClick={() => void registra()}>
+                ● Registra
+              </button>
+              {!conScheda && (
+                <button type="button" className="hw-btn hw-btn--small" onClick={() => setScheda(true)}>
+                  🎚 Scheda audio
+                </button>
+              )}
+              <label className="hw-btn hw-btn--small ds-audiomidi-file">
+                Carica un file
+                <input
+                  type="file"
+                  accept="audio/*"
+                  className="hw-visually-hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (f) void ascolta(f);
+                  }}
+                />
+              </label>
+            </div>
+          </>
         )}
 
         {stato.tipo === "fatto" && (

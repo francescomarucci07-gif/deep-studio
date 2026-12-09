@@ -80,3 +80,32 @@ export function levelWord(db: number): "basso" | "buono" | "forte" | "troppo" {
   if (db >= -30) return "buono";
   return "basso";
 }
+
+// Una registrazione dall'ingresso e dal canale scelti (I miei sample, Audio → MIDI): il canale passa da un piccolo
+// grafo audio e il MediaRecorder registra la sua uscita mono; level() dà il picco per la barra mentre registri.
+export async function recordInput(deviceId: string, channel: InputChannel) {
+  const stream = await openInput(deviceId || undefined);
+  const ctx = new AudioContext();
+  await ctx.resume(); // un AudioContext nato dopo un await può partire sospeso: registrerebbe silenzio
+  const pick = pickChannel(ctx, ctx.createMediaStreamSource(stream), channel, streamChannels(stream));
+  const an = ctx.createAnalyser();
+  an.fftSize = 2048;
+  const dest = ctx.createMediaStreamDestination();
+  dest.channelCount = 1;
+  pick.connect(an);
+  pick.connect(dest);
+  const buf = new Float32Array(an.fftSize);
+  const recorder = new MediaRecorder(dest.stream);
+  return {
+    recorder,
+    level: () => {
+      an.getFloatTimeDomainData(buf);
+      return peakDb(buf);
+    },
+    close: () => {
+      stream.getTracks().forEach((t) => t.stop());
+      void ctx.close();
+    },
+  };
+}
+export type InputRecording = Awaited<ReturnType<typeof recordInput>>;

@@ -5,6 +5,8 @@
 import { useEffect, useRef, useState } from "react";
 import { mb, prepareSample, SAMPLE_MAX_BYTES, SAMPLE_MAX_COUNT, SAMPLE_MAX_SECONDS, type PreparedSample } from "@/lib/daw/samples";
 import { createClient } from "@/lib/supabase/client";
+import { recordInput, type InputRecording } from "@/lib/daw/audio-input";
+import { Livello, SceltaIngresso, useIngresso } from "@/components/Ingresso";
 
 export type SampleRow = { id: string; nome: string; durata: number | string; bytes: number; path: string; created_at: string };
 type Nuovo = PreparedSample & { url: string; nome: string };
@@ -19,7 +21,10 @@ export function Libreria({ userId, initial }: { userId: string; initial: SampleR
   const [stato, setStato] = useState<Stato>("pronto");
   const [errore, setErrore] = useState("");
   const [rinomina, setRinomina] = useState<{ id: string; nome: string } | null>(null);
-  const rec = useRef<MediaRecorder | null>(null);
+  const rec = useRef<InputRecording | null>(null);
+  const ingresso = useIngresso();
+  const [scheda, setScheda] = useState(false); // la scelta dell'ingresso apre il microfono: solo se la chiedi
+  const conScheda = scheda || ingresso.device !== "";
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const player = useRef<HTMLAudioElement | null>(null);
   const usati = list.reduce((a, s) => a + s.bytes, 0);
@@ -29,6 +34,11 @@ export function Libreria({ userId, initial }: { userId: string; initial: SampleR
     () => () => {
       if (stopTimer.current) clearTimeout(stopTimer.current);
       player.current?.pause();
+      if (rec.current) {
+        rec.current.recorder.onstop = null; // pagina chiusa: niente da preparare
+        if (rec.current.recorder.state === "recording") rec.current.recorder.stop();
+        rec.current.close();
+      }
     },
     [],
   );
@@ -48,17 +58,18 @@ export function Libreria({ userId, initial }: { userId: string; initial: SampleR
   const registra = async () => {
     setErrore("");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-      const r = new MediaRecorder(stream);
+      const input = await recordInput(ingresso.device, ingresso.channel);
+      const r = input.recorder;
       const parts: Blob[] = [];
       r.ondataavailable = (e) => e.data.size && parts.push(e.data);
       r.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
+        input.close();
+        rec.current = null;
         if (stopTimer.current) clearTimeout(stopTimer.current);
         const quando = new Date().toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
         void prepara(new Blob(parts, { type: r.mimeType }), `Registrazione ${quando}`);
       };
-      rec.current = r;
+      rec.current = input;
       r.start();
       setStato("registro");
       stopTimer.current = setTimeout(() => r.state === "recording" && r.stop(), (SAMPLE_MAX_SECONDS + 1) * 1000);
@@ -170,14 +181,17 @@ export function Libreria({ userId, initial }: { userId: string; initial: SampleR
             </div>
           </div>
         ) : stato === "registro" ? (
-          <div className="ds-row">
-            <span className="ds-audiomidi-rec" aria-live="polite">
-              ● Registro… (al massimo {SAMPLE_MAX_SECONDS / 60} minuti)
-            </span>
-            <button type="button" className="ds-pad ds-pad--primary" onClick={() => rec.current?.stop()}>
-              ■ Basta così
-            </button>
-          </div>
+          <>
+            <Livello read={() => rec.current?.level() ?? null} />
+            <div className="ds-row">
+              <span className="ds-audiomidi-rec" aria-live="polite">
+                ● Registro… (al massimo {SAMPLE_MAX_SECONDS / 60} minuti)
+              </span>
+              <button type="button" className="ds-pad ds-pad--primary" onClick={() => rec.current?.recorder.stop()}>
+                ■ Basta così
+              </button>
+            </div>
+          </>
         ) : stato === "preparo" ? (
           <p className="ds-lead" aria-live="polite">
             Preparo il sample…
@@ -187,10 +201,16 @@ export function Libreria({ userId, initial }: { userId: string; initial: SampleR
             <p className="ds-lead">
               Registra con il microfono o carica un file audio (WAV, MP3…). Lo converto in MP3 mono (128 kbps), al massimo {SAMPLE_MAX_SECONDS / 60} minuti: pesa circa 1 MB al minuto. Il salvataggio in WAV sarà del piano Pro.
             </p>
+            {conScheda && <SceltaIngresso ingresso={ingresso} on={!nuovo} />}
             <div className="ds-row">
               <button type="button" className="ds-pad ds-pad--primary" onClick={() => void registra()}>
                 ● Registra
               </button>
+              {!conScheda && (
+                <button type="button" className="ds-pad" onClick={() => setScheda(true)}>
+                  🎚 Scheda audio
+                </button>
+              )}
               <label className="ds-pad ds-audiomidi-file">
                 Carica un file
                 <input

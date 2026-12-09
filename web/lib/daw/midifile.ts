@@ -98,14 +98,15 @@ export function projectToMidi(p: Project, bars: (Slot | null)[]): Uint8Array<Arr
   const us = Math.round(60_000_000 / p.bpm);
   const conductor = [0, 0xff, 0x51, 3, (us >> 16) & 0xff, (us >> 8) & 0xff, us & 0xff, 0, 0xff, 0x58, 4, 4, 2, 24, 8];
   const program = (ch: number, n: number) => [0, 0xc0 | ch, n]; // il suono General MIDI di partenza
-  const tracks = [
-    track("Deep Studio", [], conductor),
-    track("Bass", ev.bass, program(0, 38)), // Synth Bass 1
-    track("Lead", ev.lead, program(1, 81)), // Lead 2 (sawtooth)
-    track("Chords", ev.chords, program(2, 89)), // Pad 2 (warm)
-    track("Lead 2", ev.lead2, program(3, 84)), // Lead 5 (charang): un timbro diverso dal primo lead
-    track("Drums", ev.drums),
+  // solo gli strumenti che suonano: una traccia vuota in FL Studio è solo ingombro (prova dell'amico, 6 dic)
+  const parts: [string, Ev[], number[]][] = [
+    ["Bass", ev.bass, program(0, 38)], // Synth Bass 1
+    ["Lead", ev.lead, program(1, 81)], // Lead 2 (sawtooth)
+    ["Chords", ev.chords, program(2, 89)], // Pad 2 (warm)
+    ["Lead 2", ev.lead2, program(3, 84)], // Lead 5 (charang): un timbro diverso dal primo lead
+    ["Drums", ev.drums, []],
   ];
+  const tracks = [track("Deep Studio", [], conductor), ...parts.filter(([, e]) => e.length).map(([n, e, x]) => track(n, e, x))];
   const head = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, tracks.length, (PPQ >> 8) & 0xff, PPQ & 0xff];
   return new Uint8Array([...head, ...tracks.flat()]);
 }

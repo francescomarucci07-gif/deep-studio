@@ -125,8 +125,9 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   più `ds-tour-visto` nel browser), pulsante Tutorial per rivederlo; voce del coach se accesa. Su telefono salta
   le tappe `wide`. Il pulsante si chiama **Impara** (ex Tutorial): apre il tour e le lezioni.
 - **Lezioni guidate** (`lib/daw/lessons.ts` = testi e controlli, `Lezioni.tsx` = menu Impara e scheda in basso):
-  8 lezioni (Il primo groove, La bassline, Accordi e melodia, Costruisci la canzone, Build drop e mix, Il mixer e i bus,
-  Il low end: kick e basso, Il tuo primo sample;
+  9 lezioni (Il primo groove, La bassline, Accordi e melodia, Costruisci la canzone, Build drop e mix, Il mixer e i bus,
+  Il low end: kick e basso, Il tuo primo sample, Registra la tua voce (9 dic: ● Registra audio, Filter HP, EQ, Compressore,
+  Delay o Riverbero sulla traccia Audio con la clip, poi Parere in Song);
   la sesta del 23 nov, dopo la segnalazione "non trovo il bus": mute e fader del bus Drums, + Nuovo bus, Chords e Lead dentro,
   un plugin sul bus, il Send del clap; la settima dell'1 dic: Sub, Filter passa-alto su Chords e Lead, Compressore sul Bass, kick
   sopra il basso, sidechain con il Play; coach `crea-v33`); ogni passo ha
@@ -295,6 +296,12 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   se non sei admin). Non conta ElevenLabs né i costi fissi.
 - **Parere del coach**: `web/lib/daw/measure.ts` misura il render nel browser (stesse misure dell'analisi
   Python); `Daw.tsx` le manda a `/api/coach/crea` nel campo `misure` (solo per Claude, non salvate).
+  **Voce** (9 dic): in Song, se ci sono clip audio, `listen()` in `useStudio.tsx` fa due render in più (`renderAudio` accetta un
+  gruppo di canali: le tracce Audio, poi tutto il resto) e `measureVoice` misura il tratto delle clip: `voce_vs_beat_db`
+  (LUFS della voce − LUFS del beat), `voce_low_db` (energia sotto 150 Hz), `voce_sibilanti_db` (5–10 kHz). Arriva in
+  `misure.voce`; il server la manda a Claude come blocco a sé `[Misure della voce]`; riga Voce nel riquadro delle misure.
+  Il prompt (`crea-v35`) ha la sezione "Voce e tracce audio" (catena voce sui canali Audio con i plugin dello studio, livelli,
+  consigli di registrazione) e dice cosa lo studio non ha ancora (autotune, de-esser: in FL Pitcher/Newtone).
 - **Cronologia**: `project_versions` (ultime 60 per progetto, trigger di pulizia); il browser salva una versione
   alla prima modifica, prima di ogni modifica del coach, ogni 10 minuti e a mano (`lib/daw/versions.ts`).
 - **Voce**: `/api/voce` → ElevenLabs (variabili `ELEVENLABS_API_KEY`, opzionali `ELEVENLABS_VOICE_ID`,
@@ -308,7 +315,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   audio, sbloccato al primo tocco (`unlockVoice`: sul telefono prima l'audio veniva bloccato e partiva la voce del browser).
   La voce del browser solo se scelta o con ElevenLabs non configurato (503); se ElevenLabs non risponde: silenzio.
   `/api/voce` è fuori dal middleware (una risposta con il cookie di sessione non deve finire nella cache condivisa).
-- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples (anche MP3), stretch, audio-input; `vitest.config.mts`; clip audio in project.test, mic-recorder);
+- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples (anche MP3), stretch, audio-input, measure-voice; `vitest.config.mts`; clip audio in project.test, mic-recorder);
   `e2e/` con Playwright (registra-song usa il microfono finto di Chromium; `playwright.config.ts`: fa la build con un Supabase finto e apre `/prova-studio`, una pagina
   che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|sample|sample-link|sample-mp3|ascolta-sample|esercizio|esercizio-loggato|esercizio-copiato|studente|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
   la rete verso database e coach è finta, aiuti in `aiuto.ts`). Le prove controllano risultati, non millisecondi.

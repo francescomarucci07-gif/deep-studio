@@ -45,6 +45,7 @@ test("lezione 1: parte da un pattern vuoto e va avanti da sola a ogni passo", as
     "6. Il mixer e i bus",
     "7. Il low end: kick e basso",
     "8. Il tuo primo sample",
+    "9. Registra la tua voce",
   ]);
   await page.locator(".ds-learn-list button", { hasText: "Il primo groove" }).click();
   const card = page.locator(".ds-lesson");

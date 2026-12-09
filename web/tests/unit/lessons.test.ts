@@ -117,3 +117,29 @@ describe("lezione 8, il tuo primo sample", () => {
     expect(steps[5].done(c({ playing: true }))).toBe(true);
   });
 });
+
+describe("lezione 9: registra la tua voce", () => {
+  it("clip, filtro, EQ, compressore, delay sulla traccia Audio, poi il parere in Song", () => {
+    const steps = LESSONS[8].steps;
+    const p = starterProject();
+    const c = (extra: Partial<LessonCtx> = {}): LessonCtx => ({ project: p, editing: "A", playing: false, songMode: true, exported: false, ...extra });
+    expect(steps.some((s) => s.done(c()))).toBe(false);
+    p.clips = [{ id: "c1", track: "aud2", bar: 4, sample: "s", path: "u/s.mp3", nome: "Rec", durata: 3, start: 0, end: 0, gain: 1 }];
+    expect(steps[0].done(c())).toBe(true);
+    p.fx.aud1.filter = 0.4; // la traccia sbagliata: lì non c'è la voce
+    expect(steps[1].done(c())).toBe(false);
+    p.fx.aud2.filter = 0.35;
+    expect(steps[1].done(c())).toBe(true);
+    p.inserts.aud2[0] = { type: "eq", on: true, params: {} };
+    expect(steps[2].done(c())).toBe(true);
+    expect(steps[3].done(c())).toBe(false);
+    p.inserts.aud2[1] = { type: "compressor", on: false, params: {} }; // spento non vale
+    expect(steps[3].done(c())).toBe(false);
+    p.inserts.aud2[1].on = true;
+    expect(steps[3].done(c())).toBe(true);
+    p.inserts.aud2[2] = { type: "delay", on: true, params: {} };
+    expect(steps[4].done(c())).toBe(true);
+    expect(steps[5].done(c({ exported: true, songMode: false }))).toBe(false); // il parere sul pattern non sente la voce
+    expect(steps[5].done(c({ exported: true }))).toBe(true);
+  });
+});

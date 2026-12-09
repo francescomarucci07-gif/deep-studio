@@ -19,10 +19,12 @@ export function renderPlan(p: Project, what: RenderWhat): (Slot | null)[] {
 
 // stem: suona solo quel canale (gli altri muti), senza la catena del master e senza abbassare il volume a fine
 // render: gli stem sommati in FL danno il mix prima del master
-export async function renderAudio(p0: Project, what: RenderWhat, stem?: ChannelId): Promise<AudioBuffer> {
+// stem: un canale (lo stem di quello strumento) o un gruppo di canali (per esempio la voce = le tracce Audio, per il parere)
+export async function renderAudio(p0: Project, what: RenderWhat, stem?: ChannelId | readonly ChannelId[]): Promise<AudioBuffer> {
   await loadProjectSamples(p0); // i sample propri devono essere scaricati prima di suonare
-  const p: Project = stem
-    ? { ...p0, mixer: Object.fromEntries(CHANNEL_IDS.map((id) => [id, { ...p0.mixer[id], muted: id !== stem || p0.mixer[id].muted }])) as Project["mixer"] }
+  const keep = stem === undefined ? null : new Set<ChannelId>(typeof stem === "string" ? [stem] : stem);
+  const p: Project = keep
+    ? { ...p0, mixer: Object.fromEntries(CHANNEL_IDS.map((id) => [id, { ...p0.mixer[id], muted: !keep.has(id) || p0.mixer[id].muted }])) as Project["mixer"] }
     : p0;
   const bars = renderPlan(p, what);
   const stepDur = 60 / p.bpm / 4;

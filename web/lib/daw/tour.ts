@@ -14,7 +14,7 @@ export type TourStep = {
 export const TOUR: TourStep[] = [
   {
     title: "Benvenuto in Deep Studio",
-    text: "Ciao! Sono il tuo coach. In un paio di minuti ti faccio vedere dove stanno le cose e come si costruisce una traccia house, un pezzo alla volta. Puoi saltare quando vuoi e rivedere il tour dal pulsante Impara, dove trovi anche 8 lezioni guidate. Per un progetto nuovo, nella pagina Il tuo studio scegli un modello: Deep house, Tech house, Progressive, Afro house o vuoto.",
+    text: "Ciao! Sono il tuo coach. In un paio di minuti ti faccio vedere dove stanno le cose e come si costruisce una traccia house, un pezzo alla volta. Puoi saltare quando vuoi e rivedere il tour dal pulsante Impara, dove trovi anche 9 lezioni guidate. Per un progetto nuovo, nella pagina Il tuo studio scegli un modello: Deep house, Tech house, Progressive, Afro house o vuoto.",
   },
   {
     title: "Play, Stop, Rec e Pat/Song",

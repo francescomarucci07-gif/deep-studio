@@ -1,7 +1,7 @@
 // Le lezioni guidate: piccole "missioni" del coach, divise in passi. Ogni passo ha un'istruzione, un suggerimento e
 // un controllo che guarda il progetto mentre lavori: quando il passo è fatto, la lezione va avanti da sola, come un
 // insegnante che ti guarda le mani. I testi sono scritti qui (uguali per tutti, si controllano, non costano token).
-import { BUS_IDS, BUS_UNITY, DRUMS, isBus, MIX_TARGETS, SAMPLE_CHANNELS, songLength, type BusId, type Pattern, type Project, type Slot } from "./project";
+import { AUDIO_TRACKS, BUS_IDS, BUS_UNITY, DRUMS, isBus, MIX_TARGETS, SAMPLE_CHANNELS, songLength, type BusId, type Pattern, type Project, type Slot } from "./project";
 
 // quello che la lezione può vedere: il progetto e qualche cosa dello studio
 export type LessonCtx = {
@@ -33,6 +33,9 @@ const drumBus = (c: LessonCtx): BusId | null => {
   const o = c.project.mixer.kick.out;
   return isBus(o) ? o : null;
 };
+// le tracce Audio che hanno almeno una clip (la voce registrata)
+const voiceTracks = (c: LessonCtx) => AUDIO_TRACKS.filter((t) => (c.project.clips ?? []).some((x) => x.track === t));
+const voiceHas = (c: LessonCtx, types: string[]) => voiceTracks(c).some((t) => c.project.inserts[t].some((x) => !!x?.on && types.includes(x.type)));
 const synthBus = (c: LessonCtx): BusId | null => {
   const o = c.project.mixer.chords.out;
   return isBus(o) && o !== drumBus(c) ? o : null;
@@ -358,6 +361,51 @@ export const LESSONS: Lesson[] = [
         text: "Premi Play e ascolta il tuo sample nel groove.",
         hint: "Barra spaziatrice o il pulsante Play in alto.",
         done: (c) => c.playing,
+      },
+    ],
+  },
+  {
+    id: "voce",
+    title: "Registra la tua voce",
+    intro:
+      "Nella vocal house la voce è la protagonista: una frase, un \"oh\", un ritornello. Registriamo la tua sopra il beat e le facciamo la catena che usano i produttori: pulizia, EQ, compressore e un po' di spazio. Servono le cuffie, così il microfono non riprende il beat.",
+    outro:
+      "Hai una voce tua sopra il beat, con la sua catena: HPF, EQ, compressore e un delay. È la stessa che faresti in FL Studio con Parametric EQ 2, Fruity Compressor e Fruity Delay 3. Prova a cantare un'altra battuta su Audio 2 e a doppiarla.",
+    steps: [
+      {
+        text: "Vai nella Song, metti il marker ▶ dove vuoi entrare e premi ● Registra audio: scegli l'ingresso, controlla che la barra del livello non diventi rossa, poi Registra e canta. Stop quando hai finito.",
+        hint: "Dopo il count-in la canzone parte dal marker e tu canti sopra. Se non hai una frase, basta un \"hey\" o un \"oh\" ogni battuta. La registrazione finisce in I miei sample e diventa una clip sulla traccia Audio.",
+        view: "song",
+        done: (c) => (c.project.clips?.length ?? 0) > 0,
+      },
+      {
+        text: "Pulisci il basso della voce: nel Mixer gira la manopola Filter della traccia Audio verso destra, fin verso 80 Hz (HP).",
+        hint: "Sotto gli 80-100 Hz una voce ha solo rimbombo, colpi al microfono e rumore della stanza: là sotto ci sono già kick e basso.",
+        view: "mixer",
+        done: (c) => voiceTracks(c).some((t) => c.project.fx[t].filter >= 0.3),
+      },
+      {
+        text: "Metti un EQ sulla traccia Audio (FX sulla sua striscia): un po' meno Mid (il \"cartone\" tra 300 e 500 Hz) e un po' più High, per l'aria.",
+        hint: "Tocca poco: 2 o 3 dB bastano. Se le \"s\" pungono, invece di alzare High abbassalo un poco.",
+        view: "mixer",
+        done: (c) => voiceHas(c, ["eq"]),
+      },
+      {
+        text: "Dopo l'EQ, nello slot sotto, metti un Compressore: tiene la voce sempre alla stessa distanza, senza parole che spariscono.",
+        hint: "Ratio 3-4, attack 5-15 ms, release 80-150 ms: deve abbassare 3-6 dB quando canti forte, non di più.",
+        view: "mixer",
+        done: (c) => voiceHas(c, ["compressor"]),
+      },
+      {
+        text: "Dai spazio alla voce: aggiungi un Delay (oppure un Riverbero) sulla traccia Audio, con il Mix basso.",
+        hint: "Un delay di 3/16 con poco feedback è un classico della house: fa eco a tempo senza allontanare la voce.",
+        view: "mixer",
+        done: (c) => voiceHas(c, ["delay", "reverb"]),
+      },
+      {
+        text: "In modalità Song premi ◉ Parere: il coach misura la voce da sola contro il beat e ti dice se sta troppo sopra, troppo sotto, se rimbomba o se le \"s\" pungono.",
+        hint: "In una vocal house la voce sta da 0 a 3 dB sopra il beat; un vocal chop un po' sotto. Nel riquadro delle misure trovi la riga Voce.",
+        done: (c) => c.exported && c.songMode && (c.project.clips?.length ?? 0) > 0,
       },
     ],
   },

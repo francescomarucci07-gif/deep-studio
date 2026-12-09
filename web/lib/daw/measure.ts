@@ -26,6 +26,7 @@ export type Measures = {
   stereo: { correlation_above_120hz: number; side_ratio_low: number; mono_loss_above_120hz_db: number };
   bars: { bar: number; slot: string; rms_db: number; above_6k_db: number }[];
   checks: { check: string; detail: string }[];
+  voce?: VoiceMeasures | null; // solo se ci sono clip audio (measureVoice)
 };
 
 type Biquad = { b: [number, number, number]; a: [number, number, number] };
@@ -291,4 +292,41 @@ export function measure(
   if (m.stereo.mono_loss_above_120hz_db > T.monoLossMax) m.checks.push({ check: "perdita_in_mono", detail: `${m.stereo.mono_loss_above_120hz_db} dB persi in mono sopra 120 Hz` });
   if (m.crest_factor_db < T.crestMin) m.checks.push({ check: "sovracompressione", detail: `crest factor ${m.crest_factor_db} dB` });
   return m;
+}
+
+// La voce rispetto al beat (le tracce Audio contro tutto il resto), solo nel tratto in cui ci sono clip: quanto sta sopra o
+// sotto in loudness, quanto rimbomba sotto 150 Hz e quanto pungono le "s" tra 5 e 10 kHz (rispetto al suo totale).
+export type VoiceMeasures = {
+  voce_vs_beat_db: number | null;
+  voce_lufs: number | null;
+  beat_lufs: number | null;
+  voce_low_db: number;
+  voce_sibilanti_db: number;
+};
+export function measureVoice(voice: Float32Array[], beat: Float32Array[], sr: number, from = 0, to = Infinity): VoiceMeasures | null {
+  const a = Math.max(0, Math.floor(from));
+  const b = Math.min(voice[0].length, beat[0].length, Math.ceil(to));
+  if (b - a < sr * 0.5) return null;
+  const cut = (ch: Float32Array[]) => ch.map((c) => c.subarray(a, b));
+  const v = loudness(cut(voice), sr).integrated;
+  if (v === null) return null; // la voce è muta
+  const k = loudness(cut(beat), sr).integrated;
+  const n = 8192;
+  const p = powerSpectrum(voice, a, b, n);
+  const hz = (i: number) => (i * sr) / n;
+  let total = 1e-20, low = 0, sib = 0;
+  for (let i = 0; i < p.length; i++) {
+    const f = hz(i);
+    if (f < 20 || f > 20000) continue;
+    total += p[i];
+    if (f < 150) low += p[i];
+    if (f >= 5000 && f < 10000) sib += p[i];
+  }
+  return {
+    voce_vs_beat_db: k === null ? null : round(v - k),
+    voce_lufs: round(v),
+    beat_lufs: k === null ? null : round(k),
+    voce_low_db: round(db(low / total + 1e-20)),
+    voce_sibilanti_db: round(db(sib / total + 1e-20)),
+  };
 }

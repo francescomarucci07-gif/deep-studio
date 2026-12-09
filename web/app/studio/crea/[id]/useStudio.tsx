@@ -6,7 +6,7 @@ import type { Msg } from "@/components/CoachChat";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Engine } from "@/lib/daw/engine";
 import { KEY_NOTES, OCTAVES, fold, keyNote, keyRoot } from "@/lib/daw/keyboard";
-import { type Measures, measure } from "@/lib/daw/measure";
+import { type Measures, measure, measureVoice } from "@/lib/daw/measure";
 import { INSERT_SLOTS, type PluginSlot } from "@/lib/daw/plugins";
 import {
   AUTO_TARGETS,
@@ -33,6 +33,8 @@ import {
   isSampleCh,
   isAudioTrack,
   clipEndBar,
+  clipSeconds,
+  type Clip,
   AUDIO_TRACKS,
   MAX_CLIPS,
   MAX_SONG_BARS,
@@ -1354,6 +1356,17 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
       await new Promise((r) => setTimeout(r, 30));
       const chans = Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c));
       const m = measure(chans, buf.sampleRate, plan);
+      // la voce (le tracce Audio) contro il resto, nel tratto delle clip: due render in più, solo se ci sono clip in Song
+      if (what.song && p.clips?.length) {
+        const start = Math.round(0.05 * SAMPLE_RATE);
+        const at = (c: Clip) => start + c.bar * barLen + Math.round(Math.max(0, c.shift ?? 0) * SAMPLE_RATE);
+        const from = Math.min(...p.clips.map(at));
+        const to = Math.max(...p.clips.map((c) => at(c) + Math.round(clipSeconds(c) * SAMPLE_RATE)));
+        const others = CHANNEL_IDS.filter((c) => !isAudioTrack(c));
+        const [voice, beat] = [await renderAudio(p, what, AUDIO_TRACKS), await renderAudio(p, what, others)];
+        const ch = (b: AudioBuffer) => Array.from({ length: b.numberOfChannels }, (_, c) => b.getChannelData(c));
+        m.voce = measureVoice(ch(voice), ch(beat), SAMPLE_RATE, from, to);
+      }
       setMeasures(m);
       const what_ = songMode ? `sulla canzone (${plan.length} battute)` : `sul pattern ${editing} (4 giri)`;
       setAsk({ id: Date.now(), text: `Fammi un parere ${what_}: come suona?`, extra: { misure: m } });

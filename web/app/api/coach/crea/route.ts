@@ -58,11 +58,15 @@ export async function POST(request: NextRequest) {
   const past = trimHistory(((history ?? []) as Turn[]).reverse());
 
   // le misure vanno solo a Claude, non nella storia salvata: sono tante e cambiano a ogni export
-  const misure = body.misure && typeof body.misure === "object" ? JSON.stringify(body.misure) : "";
+  // la voce (measureVoice) arriva dentro le misure ma va al coach in un blocco a sé, come dice il prompt
+  const { voce: voceRaw, ...resto } = body.misure && typeof body.misure === "object" ? (body.misure as Record<string, unknown>) : {};
+  const misure = Object.keys(resto).length ? JSON.stringify(resto) : "";
+  const voce = voceRaw && typeof voceRaw === "object" ? JSON.stringify(voceRaw) : "";
   // con 256 battute le misure per battuta sono ~15.000 caratteri: il tetto è più alto, ma resta un tetto
   const live = body.ascolto && typeof body.ascolto === "object" ? JSON.stringify(body.ascolto) : "";
   const listening =
     (misure.length > 0 && misure.length < 24000 ? `\n\n[Misure dell'export]\n${misure}` : "") +
+    (voce.length > 0 && voce.length < 1000 ? `\n\n[Misure della voce]\n${voce}` : "") +
     (live.length > 0 && live.length < 2000 ? `\n\n[Misure dal vivo, media degli ultimi 4 secondi: dB per banda; kickLow e bassLow = energia sotto 150 Hz all'uscita dei due canali; limiterDb = riduzione del limiter]\n${live}` : "");
 
   const { error: insertError } = await supabase

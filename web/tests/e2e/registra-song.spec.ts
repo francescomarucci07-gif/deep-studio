@@ -61,5 +61,10 @@ test("● Registra audio: count-in, registro sopra la canzone, diventa una clip"
   await expect(song.locator('.hw-clip[data-track="aud3"]').first()).toBeVisible();
   // la canzone è tornata ferma
   await expect(page.getByRole("button", { name: /Play/ }).first()).toBeVisible();
+  // il parere sulla canzone misura anche la voce contro il beat
+  await page.getByRole("button", { name: "Parere" }).click();
+  const misure = page.getByRole("region", { name: "Misure dell'ultimo ascolto" });
+  await expect(misure).toBeVisible({ timeout: 30000 });
+  await expect(misure.locator(".hw-meas", { hasText: "Voce" })).toContainText(/dB sul beat/);
   expect(err).toEqual([]);
 });

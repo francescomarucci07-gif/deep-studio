@@ -208,6 +208,9 @@ export function Daw(props: StudioProps) {
                   ["Dinamica", String(measures.crest_factor_db), "dB crest"],
                   ["Variazione", measures.lra_lu === null ? "—" : String(measures.lra_lu), "LU"],
                   ["Low end mono", measures.stereo.side_ratio_low <= 0.1 ? "sì" : "no", `side ${measures.stereo.side_ratio_low}`],
+                  ...(measures.voce?.voce_vs_beat_db != null
+                    ? [["Voce", `${measures.voce.voce_vs_beat_db > 0 ? "+" : ""}${measures.voce.voce_vs_beat_db}`, "dB sul beat"]]
+                    : []),
                 ].map(([label, value, unit]) => (
                   <div key={label} className="hw-meas">
                     <span className="hw-label">{label}</span>

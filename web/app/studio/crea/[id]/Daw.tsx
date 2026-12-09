@@ -83,6 +83,9 @@ export function Daw(props: StudioProps) {
       {project.esercizio && (
         <Consegna
           esercizio={project.esercizio}
+          projectId={id}
+          esercizioId={props.esercizioId}
+          getProject={() => projectRef.current}
           onAsk={() => {
             setCoachOpen(true);
             setAsk({ id: Date.now(), text: `Aiutami con l'esercizio "${project.esercizio!.titolo}": da dove comincio?` });

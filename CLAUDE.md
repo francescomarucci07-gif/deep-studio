@@ -54,7 +54,8 @@ db/         migrations/ 0001 init (tabelle, RLS, bucket, realtime), 0002 advisor
             0008 admins + segnalazioni lette e segnate risolte dagli admin, 0009 link di ascolto (ascolti),
             0010 consumi del coach per gli admin (funzione consumi_coach: solo totali), 0011 esercizi (modalità lezione),
             0012 una copia per studente (projects.esercizio_id, esercizio_mia_copia), 0013 sample propri (bucket samples),
-            0014 sample nei link (bucket samples-pubblici), 0015 sample in MP3 (5 min, 60 MB, WAV solo per il Pro)
+            0014 sample nei link (bucket samples-pubblici), 0015 sample in MP3 (5 min, 60 MB, WAV solo per il Pro),
+            0016 consegne (lo studente manda la sua copia di un esercizio all'insegnante)
 web/        app Next.js 15 (login, studio, nuova analisi, stato job, privacy); design/tokens.css =
             unica fonte di colori e stili (palette "Neon morbido"; font Geist, Chakra Petch, Geist Mono
             caricati in app/layout.tsx con next/font). Collegamento a Supabase e Vercel: docs/DEPLOY.md
@@ -210,10 +211,19 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   `esercizio(codice)`; "Copia nel mio studio" = POST a `/esercizio/<codice>/copia` → `esercizio_copia(codice)` (solo con login,
   crea "Esercizio · titolo" tra i progetti dello studente); senza login passa da `/accedi?next=…` (LoginForm porta `next` nel
   link magico). Nello studio dello studente la scheda `Consegna.tsx` in basso a sinistra, e il coach la legge in `describe()`
-  (dà indizi, non la soluzione: `crea-v32`). L'insegnante non vede ancora le copie degli studenti (serve il loro consenso).
+  (dà indizi, non la soluzione: `crea-v32`).
   **Rifiniture** (1 dic): una copia per studente (migrazione 0012: `projects.esercizio_id`; `esercizio_copia` riapre la copia che
   c'è già e non la riconta; la pagina chiede `esercizio_mia_copia` e mostra "Apri la tua copia"); sezione **I miei esercizi** in
   Il tuo studio (`app/studio/page.tsx`, `CopiaLink.tsx`: link, copie, Apri il progetto); il tour nomina Esercizio nella tappa Export.
+  **Consegne** (9 dic, `docs/ADR-0004-consegne.md`, migrazione 0016): nella scheda Consegna dello studente **Manda all'insegnante**
+  (`MandaConsegna.tsx`, solo se la copia ha `projects.esercizio_id`: la pagina lo passa a `Daw` come `esercizioId`): nome (in
+  `ds-consegna-nome`), messaggio, fotografia del progetto in `consegne` (RLS: solo le proprie, solo un proprio progetto copiato da
+  quell'esercizio); sample e registrazioni copiati in `samples-pubblici/<codice della consegna>/` (`shareSamples(..., { keep: true })`:
+  i sample dell'insegnante tengono la copia dell'esercizio); Aggiorna, **Ritira** (= togliere il consenso: copie e riga). L'insegnante:
+  "N consegne" e pulsante **Consegne** in I miei esercizi (`consegne_conteggio()`), pagina **/studio/esercizi/<codice>**
+  (`ConsegneView.tsx`: il `Player` dei link per la consegna scelta, `?c=<codice>`, messaggio ed elenco) letta con
+  `consegne_esercizio(id)` (security definer, solo i propri esercizi, niente id dello studente). Prova `?p=consegne`.
+  Non ancora: risposta dell'insegnante, file rimasti se l'insegnante cancella l'esercizio.
 - **Audio → MIDI** (1 dic): pulsante **🎤 Audio** nel Roll (Bass, Lead, Lead 2; `AudioMidi.tsx`): registri con il microfono
   (fino alla durata del pattern + 1 s, senza i filtri del telefono) o carichi un file; `lib/daw/audio-midi.ts`: `transcribe`
   (decodifica, mono 22,05 kHz, max 20 s, poi Basic Pitch di Spotify, `@spotify/basic-pitch` 1.0.1, Apache-2.0, con
@@ -321,7 +331,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   `/api/voce` è fuori dal middleware (una risposta con il cookie di sessione non deve finire nella cache condivisa).
 - **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples (anche MP3), stretch, audio-input, measure-voice; `vitest.config.mts`; clip audio in project.test, mic-recorder);
   `e2e/` con Playwright (registra-song usa il microfono finto di Chromium; `playwright.config.ts`: fa la build con un Supabase finto e apre `/prova-studio`, una pagina
-  che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|sample|sample-link|sample-mp3|ascolta-sample|esercizio|esercizio-loggato|esercizio-copiato|studente|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
+  che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|sample|sample-link|sample-mp3|ascolta-sample|esercizio|esercizio-loggato|esercizio-copiato|studente|consegne|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
   la rete verso database e coach è finta, aiuti in `aiuto.ts`). Le prove controllano risultati, non millisecondi.
 - **Stati del job** (enum `job_status`): `in_coda → in_analisi → separazione_stem → coach → pronta`,
   più `errore`. L'utente crea solo job `in_coda` e può rimettere in coda un job in errore con
@@ -409,8 +419,8 @@ ripristini sono sempre un passo a sé. Non si salva tra una visita e l'altra. ~~
   `docs/EMAIL-ACCESSO.md`; le prime email finiscono nello spam: "Non è spam"; più avanti dominio nostro + Resend); controllo generale dello studio (dal 14 nov).
 - **Area beat, lezioni e canto** (richiesta del 26 nov): piano in `docs/PIANO-BEAT-CANTO.md` (fase 1 modalità lezione,
   forma d'onda, audio → MIDI; fase 2 canto con ElevenLabs Music solo dopo il loro sì scritto; fase 3 cambio voce dopo le
-  prove). ~~Modalità lezione~~ **fatta il 26 nov** (vedi "Cose da sapere"; prossimo: l'insegnante vede le copie degli
-  studenti, con il loro consenso). Da fare: leggere i termini di ElevenLabs (la rete della sessione non li apriva).
+  prove). ~~Modalità lezione~~ **fatta il 26 nov** (vedi "Cose da sapere"; ~~l'insegnante vede le copie degli
+  studenti, con il loro consenso~~ **fatto il 9 dic**: consegne, ADR-0004). Da fare: leggere i termini di ElevenLabs (la rete della sessione non li apriva).
   Idea per più avanti (26 nov, solo teoria, in secondo piano): se la piattaforma diventa pubblica, **gruppi** creati da
   insegnanti/capigruppo che seguono i loro studenti nell'app (vedere i lavori, consegne, consenso; minori di 14 anni = genitori).
 - Codice: ~~dividere `Daw.tsx`~~ **fatto il 18 nov** (vedi "Studio nel browser"); ~~test nel repo~~ **fatti il 18 nov** (vedi "Cose da sapere"); M2 worker su Modal (serve Spencer).

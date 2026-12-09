@@ -67,3 +67,55 @@ test("studente: la consegna sta nello studio, si riduce e chiede al coach", asyn
   await expect(page.locator(".ds-chat-msg").filter({ hasText: "Aiutami con l'esercizio" })).toBeVisible();
   expect(err).toEqual([]);
 });
+
+test("studente: manda la sua copia all'insegnante con nome e messaggio, poi la aggiorna e la ritira", async ({ page }) => {
+  const err = errori(page);
+  const chiamate: { method: string; body: Record<string, unknown> | null }[] = [];
+  await apri(page, "studente");
+  await page.route("**/rest/v1/consegne*", (r) => {
+    const req = r.request();
+    chiamate.push({ method: req.method(), body: req.postDataJSON() });
+    if (req.method() === "GET") return r.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    if (req.method() === "DELETE") return r.fulfill({ status: 204, body: "" });
+    const row = { codice: "consegnaluca1234567890", nome: "Luca", messaggio: "Fatto!", updated_at: "2026-12-09T10:00:00Z" };
+    return r.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify(row) });
+  });
+  const card = page.getByRole("region", { name: "Esercizio: Bassline in levare" });
+  await card.getByRole("button", { name: "Manda all'insegnante" }).click();
+  const dialog = page.getByRole("dialog", { name: "Manda all'insegnante" });
+  await expect(dialog).toContainText("Non vede la tua email");
+  const manda = dialog.getByRole("button", { name: "Manda", exact: true });
+  await expect(manda).toBeDisabled(); // prima il nome
+  await dialog.getByLabel("Il tuo nome").fill("Luca");
+  await dialog.getByLabel(/Messaggio/).fill("Fatto!");
+  await manda.click();
+  await expect(dialog).toContainText("Mandata!");
+  const insert = chiamate.find((c) => c.method === "POST")!.body!;
+  expect(insert).toMatchObject({ esercizio_id: "00000000-0000-0000-0000-0000000000e1", project_id: "prova", nome: "Luca", messaggio: "Fatto!" });
+  expect((insert.data as { esercizio?: { titolo: string } }).esercizio?.titolo).toBe("Bassline in levare"); // la fotografia del progetto
+  await expect(card.getByRole("button", { name: "✓ Mandata" })).toBeVisible();
+  // aggiorna: una PATCH sulla stessa consegna
+  await dialog.getByRole("button", { name: "Aggiorna" }).click();
+  await expect(dialog).toContainText("Aggiornata.");
+  expect(chiamate.some((c) => c.method === "PATCH" && c.body?.nome === "Luca")).toBe(true);
+  // ritira: la consegna se ne va e il pulsante torna com'era
+  await dialog.getByRole("button", { name: "Ritira" }).click();
+  await expect(dialog).toContainText("Ritirata");
+  expect(chiamate.some((c) => c.method === "DELETE")).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(card.getByRole("button", { name: "Manda all'insegnante" })).toBeVisible();
+  expect(err).toEqual([]);
+});
+
+test("insegnante: la pagina delle consegne fa ascoltare quella scelta, con il messaggio e l'elenco", async ({ page }) => {
+  const err = errori(page);
+  await apri(page, "consegne");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Luca");
+  await expect(page.getByText("Consegna · Bassline in levare")).toBeVisible();
+  await expect(page.getByText("La bassline è nel pattern A.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "2 consegne" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ascolta" })).toHaveAttribute("href", "/studio/esercizi/codicediprova12345678?c=consegnasara1234567890");
+  await page.locator(".ds-listen-play").click();
+  await expect(page.locator(".ds-listen-time")).not.toHaveText(/^0:00/, { timeout: 5000 });
+  expect(err).toEqual([]);
+});

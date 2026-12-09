@@ -13,7 +13,7 @@ export default async function Crea({ params }: { params: Promise<{ id: string }>
   if (!hasSupabase()) return <SupabaseMissing />;
   const { id } = await params;
   const supabase = await createClient();
-  const { data: project } = await supabase.from("projects").select("id, title, data").eq("id", id).maybeSingle();
+  const { data: project } = await supabase.from("projects").select("id, title, data, esercizio_id").eq("id", id).maybeSingle();
   if (!project) notFound(); // non esiste, oppure è di un altro utente (RLS)
 
   const {
@@ -33,6 +33,7 @@ export default async function Crea({ params }: { params: Promise<{ id: string }>
       coachMessages={(msgs ?? []) as Msg[]}
       tourDone={user?.user_metadata?.tour_done === true}
       userId={user?.id}
+      esercizioId={project.esercizio_id}
     />
   );
 }

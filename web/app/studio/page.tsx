@@ -17,7 +17,7 @@ type Job = { id: string; status: string; created_at: string };
 type Version = { id: string; version_no: number; stage: string; jobs: Job[] };
 type Track = { id: string; title: string; subgenre: string; track_versions: Version[] };
 type Project = { id: string; title: string; bpm: number; updated_at: string };
-type Esercizio = { codice: string; title: string; copie: number; project_id: string; updated_at: string };
+type Esercizio = { id: string; codice: string; title: string; copie: number; project_id: string; updated_at: string };
 
 function statusLabel(status: string) {
   if (status === "errore") return "Errore";
@@ -32,20 +32,23 @@ export default async function Studio() {
   } = await supabase.auth.getUser();
 
   // La RLS restituisce solo le righe dell'utente loggato: nessun filtro owner_id qui.
-  const [{ data, error }, { data: projectRows }, { data: esercizioRows }] = await Promise.all([
+  const [{ data, error }, { data: projectRows }, { data: esercizioRows }, { data: consegneRows }] = await Promise.all([
     supabase
       .from("tracks")
       .select("id, title, subgenre, track_versions(id, version_no, stage, jobs(id, status, created_at))")
       .order("created_at", { ascending: false }),
     supabase.from("projects").select("id, title, bpm, updated_at").order("updated_at", { ascending: false }),
     // gli esercizi che ho creato (RLS: solo i miei), per ritrovarli senza aprire ogni progetto
-    supabase.from("esercizi").select("codice, title, copie, project_id, updated_at").order("updated_at", { ascending: false }),
+    supabase.from("esercizi").select("id, codice, title, copie, project_id, updated_at").order("updated_at", { ascending: false }),
+    // quante consegne hanno i miei esercizi (migrazione 0016: solo il numero, le fotografie si leggono nella pagina)
+    supabase.rpc("consegne_conteggio"),
   ]);
   // la tabella admins risponde solo per sé stessi (RLS): c'è una riga = sei admin, vedi il link alle segnalazioni
   const { data: admin } = user ? await supabase.from("admins").select("user_id").eq("user_id", user.id).maybeSingle() : { data: null };
   const tracks = (data ?? []) as Track[];
   const projects = (projectRows ?? []) as Project[];
   const esercizi = (esercizioRows ?? []) as Esercizio[];
+  const consegne = new Map(((consegneRows ?? []) as { esercizio_id: string; consegne: number }[]).map((r) => [r.esercizio_id, r.consegne]));
 
   return (
     <div className="ds-stack">
@@ -131,12 +134,16 @@ export default async function Studio() {
                 <div>
                   <strong>{e.title}</strong>
                   <div className="ds-meta">
-                    {e.copie === 1 ? "1 copia" : `${e.copie} copie`} · aggiornato il{" "}
+                    {e.copie === 1 ? "1 copia" : `${e.copie} copie`} ·{" "}
+                    {(consegne.get(e.id) ?? 0) === 1 ? "1 consegna" : `${consegne.get(e.id) ?? 0} consegne`} · aggiornato il{" "}
                     {new Date(e.updated_at).toLocaleDateString("it-IT", { day: "numeric", month: "short" })}
                   </div>
                 </div>
                 <div className="ds-row">
                   <CopiaLink path={`/esercizio/${e.codice}`} />
+                  <Link href={`/studio/esercizi/${e.codice}`} className="ds-pad">
+                    Consegne
+                  </Link>
                   <Link href={`/studio/crea/${e.project_id}`} className="ds-pad">
                     Apri il progetto
                   </Link>

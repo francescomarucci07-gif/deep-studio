@@ -114,6 +114,7 @@ export type StudioProps = {
   coachMessages: Msg[];
   tourDone?: boolean; // l'account ha già visto il tour guidato
   userId?: string; // la cartella delle registrazioni (I miei sample)
+  esercizioId?: string | null; // la copia di un esercizio: lo studente può mandarla all'insegnante (Consegna)
 };
 
 export function useStudio({ id, initialTitle, initialProject, coachMessages, tourDone = true, userId }: StudioProps) {

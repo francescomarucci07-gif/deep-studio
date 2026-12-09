@@ -16,7 +16,8 @@ const noPub = <T extends { pub?: string }>(x: T): T => {
 const ext = (path: string) => (path.endsWith(".mp3") ? "mp3" : "wav");
 
 // copia sample e clip del progetto nella cartella del link; restituisce la fotografia con i percorsi pubblici
-export async function shareSamples(db: SupabaseClient, codice: string, p: Project): Promise<Project> {
+// keep: se un sample non è mio (nella copia di un esercizio sono dell'insegnante) tengo la sua copia pubblica, se c'è
+export async function shareSamples(db: SupabaseClient, codice: string, p: Project, opts: { keep?: boolean } = {}): Promise<Project> {
   if (!p.samples && !p.clips?.length) return p;
   // via le copie di prima (un sample o una clip tolti dal progetto non devono restare nel link)
   await unshareSamples(db, codice);
@@ -30,7 +31,7 @@ export async function shareSamples(db: SupabaseClient, codice: string, p: Projec
       const s = samples[c];
       if (!s) continue;
       const to = `${codice}/${c}.${ext(s.path)}`;
-      samples[c] = (await copy(s.path, to)) ? { ...s, pub: to } : noPub(s);
+      samples[c] = (await copy(s.path, to)) ? { ...s, pub: to } : opts.keep && s.pub ? s : noPub(s);
     }
     out.samples = samples;
   }
@@ -44,7 +45,7 @@ export async function shareSamples(db: SupabaseClient, codice: string, p: Projec
         done.set(c.path, (await copy(c.path, to)) ? to : null);
       }
       const to = done.get(c.path);
-      clips.push(to ? { ...c, pub: to } : noPub(c));
+      clips.push(to ? { ...c, pub: to } : opts.keep && c.pub ? c : noPub(c));
     }
     out.clips = clips;
   }

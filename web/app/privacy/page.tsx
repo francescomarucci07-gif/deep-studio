@@ -32,6 +32,13 @@ export default function Privacy() {
           il link, e quando togli il link la copia viene cancellata. I sample nuovi si salvano in MP3 (circa 1 MB al
           minuto), fino a 5 minuti l’uno e 60 MB in tutto.
         </p>
+        <p>
+          Se fai un <strong>esercizio</strong> e lo mandi all’insegnante (“Manda all’insegnante”), l’insegnante riceve una
+          fotografia del progetto com’era in quel momento, con il nome e il messaggio che scrivi, e una copia dei sample e
+          delle registrazioni che usi lì. Non vede la tua email, gli altri tuoi progetti né quello che cambi dopo. Puoi
+          ritirarla quando vuoi: la fotografia e le copie vengono cancellate. Se l’insegnante toglie l’esercizio, le
+          consegne spariscono.
+        </p>
 
         <h2>Cosa non facciamo</h2>
         <p>

@@ -6,6 +6,7 @@ import { Player } from "../ascolta/[codice]/Player";
 import { EsercizioView } from "../esercizio/[codice]/EsercizioView";
 import { Libreria } from "../studio/sample/Libreria";
 import { ProjectActions } from "../studio/ProjectActions";
+import { ConsegneView } from "../studio/esercizi/[codice]/ConsegneView";
 import { Daw } from "../studio/crea/[id]/Daw";
 
 // La pagina dei test nel browser (Playwright, tests/e2e): lo studio senza login né database, con un progetto scelto
@@ -86,6 +87,18 @@ export default async function ProvaStudio({ searchParams }: { searchParams: Prom
         errore={false}
       />
     );
+  // la pagina delle consegne di un esercizio (/studio/esercizi/<codice>), dalla parte dell'insegnante
+  if (p === "consegne")
+    return (
+      <ConsegneView
+        esercizio="Bassline in levare"
+        esercizioCodice="codicediprova12345678"
+        consegne={[
+          { id: "c1", codice: "consegnaluca1234567890", nome: "Luca", messaggio: "La bassline è nel pattern A.", data: starter, created_at: "2026-12-09T10:00:00Z", updated_at: "2026-12-09T10:00:00Z" },
+          { id: "c2", codice: "consegnasara1234567890", nome: "Sara", messaggio: "", data: starter, created_at: "2026-12-08T10:00:00Z", updated_at: "2026-12-08T10:00:00Z" },
+        ]}
+      />
+    );
   // un progetto con un canale Sample (smp1 sugli step 1 e 9); "ascolta-sample" = il lettore del suo link, con la copia pubblica
   // sample-mp3: lo stesso progetto con il sample salvato in MP3 (ADR-0003)
   const SMP = `00000000-0000-0000-0000-0000000000aa/11111111-1111-1111-1111-111111111111.${p === "sample-mp3" ? "mp3" : "wav"}`;
@@ -123,6 +136,7 @@ export default async function ProvaStudio({ searchParams }: { searchParams: Prom
       coachMessages={[]}
       tourDone={p !== "tour"}
       userId="00000000-0000-0000-0000-0000000000aa"
+      esercizioId={studente ? "00000000-0000-0000-0000-0000000000e1" : null}
     />
   );
 }

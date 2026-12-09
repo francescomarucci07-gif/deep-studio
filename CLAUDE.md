@@ -55,7 +55,8 @@ db/         migrations/ 0001 init (tabelle, RLS, bucket, realtime), 0002 advisor
             0010 consumi del coach per gli admin (funzione consumi_coach: solo totali), 0011 esercizi (modalità lezione),
             0012 una copia per studente (projects.esercizio_id, esercizio_mia_copia), 0013 sample propri (bucket samples),
             0014 sample nei link (bucket samples-pubblici), 0015 sample in MP3 (5 min, 60 MB, WAV solo per il Pro),
-            0016 consegne (lo studente manda la sua copia di un esercizio all'insegnante), 0017 risposta dell'insegnante
+            0016 consegne (lo studente manda la sua copia di un esercizio all'insegnante), 0017 risposta dell'insegnante,
+            0018 pulizia dei file delle consegne (l'insegnante cancella le cartelle delle consegne dei suoi esercizi)
 web/        app Next.js 15 (login, studio, nuova analisi, stato job, privacy); design/tokens.css =
             unica fonte di colori e stili (palette "Neon morbido"; font Geist, Chakra Petch, Geist Mono
             caricati in app/layout.tsx con next/font). Collegamento a Supabase e Vercel: docs/DEPLOY.md
@@ -227,7 +228,9 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   `ConsegneView.tsx`) salva con `consegna_rispondi(codice, testo)` (security definer, solo i propri esercizi; vuoto = la toglie)
   in `consegne.risposta` / `risposta_at`: lo studente la legge (non la scrive) nella scheda Consegna, con "(alla versione di prima)"
   se ha aggiornato dopo, e "Chiedi al coach" manda la risposta nella chat. Nei test `apri(page, p, prima)` registra rotte che
-  vincono su quelle finte di base. Non ancora: file rimasti se l'insegnante cancella l'esercizio.
+  vincono su quelle finte di base. **Pulizia dei file** (9 dic, migrazione 0018): Togli dell'esercizio (con conferma) toglie
+  prima le copie delle consegne (`unshareConsegne`) e del link; Elimina del progetto chiama `cleanProjectFiles`
+  (`share-samples.ts`: link di ascolto, esercizio e consegne ricevute, consegne mandate) e poi cancella la riga.
 - **Audio → MIDI** (1 dic): pulsante **🎤 Audio** nel Roll (Bass, Lead, Lead 2; `AudioMidi.tsx`): registri con il microfono
   (fino alla durata del pattern + 1 s, senza i filtri del telefono) o carichi un file; `lib/daw/audio-midi.ts`: `transcribe`
   (decodifica, mono 22,05 kHz, max 20 s, poi Basic Pitch di Spotify, `@spotify/basic-pitch` 1.0.1, Apache-2.0, con

@@ -6,6 +6,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { cleanProjectFiles } from "@/lib/daw/share-samples";
 
 export function ProjectActions({ id, title }: { id: string; title: string }) {
   const router = useRouter();
@@ -39,7 +40,11 @@ export function ProjectActions({ id, title }: { id: string; title: string }) {
     });
   const remove = () => {
     if (!window.confirm(`Eliminare "${title}"? Se ne vanno anche la cronologia, la chat con il coach e il link di ascolto. Non si può annullare.`)) return;
-    void run(() => db().delete().eq("id", id));
+    void run(async () => {
+      // prima le copie pubbliche dei file (link, esercizio, consegne): le righe spariscono da sole, i file no
+      await cleanProjectFiles(createClient(), id);
+      return db().delete().eq("id", id);
+    });
   };
 
   if (renaming)

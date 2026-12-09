@@ -5,12 +5,12 @@
 // fotografia del progetto com'è adesso, con la consegna dentro; "Aggiorna" la rifà, "Togli" spegne il link.
 import { useEffect, useState } from "react";
 import { ESERCIZIO_CONSEGNA_MAX, ESERCIZIO_TITOLO_MAX, type Project } from "@/lib/daw/project";
-import { shareSamples, unshareSamples } from "@/lib/daw/share-samples";
+import { shareSamples, unshareConsegne, unshareSamples } from "@/lib/daw/share-samples";
 import { createClient } from "@/lib/supabase/client";
 
-type Row = { codice: string; title: string; consegna: string; copie: number; updated_at: string };
+type Row = { id: string; codice: string; title: string; consegna: string; copie: number; updated_at: string };
 type Stato = "carico" | "pronto" | "lavoro" | "errore";
-const COLS = "codice, title, consegna, copie, updated_at";
+const COLS = "id, codice, title, consegna, copie, updated_at";
 
 export function Esercizio({
   projectId,
@@ -57,6 +57,11 @@ export function Esercizio({
   }, [projectId, onClose]);
 
   const fai = async (azione: "crea" | "aggiorna" | "togli") => {
+    if (
+      azione === "togli" &&
+      !window.confirm("Togliere l'esercizio? Il link smette di funzionare e le consegne che hai ricevuto (con le tue risposte) spariscono. Le copie degli studenti restano nei loro studi.")
+    )
+      return;
     setStato("lavoro");
     setCopiato(false);
     const client = createClient();
@@ -66,7 +71,10 @@ export function Esercizio({
     // la fotografia porta con sé la consegna: lo studente la ritrova nel suo progetto (e la legge il coach)
     const data = { ...getProject(), esercizio: { titolo: t, consegna: c } };
     // i sample propri: una copia per l'esercizio (share-samples.ts), così gli studenti li sentono anche nella loro copia
-    if (azione === "togli" && row) await unshareSamples(client, row.codice);
+    if (azione === "togli" && row) {
+      await unshareConsegne(client, row.id); // le copie dei file degli studenti (le consegne se ne vanno con l'esercizio)
+      await unshareSamples(client, row.codice);
+    }
     let res =
       azione === "crea"
         ? await db.insert({ project_id: projectId, title: t, consegna: c, data }).select(COLS).single()
@@ -165,7 +173,7 @@ export function Esercizio({
                     Aggiorna
                   </button>
                   <span className="ds-tour-grow" />
-                  <button type="button" className="hw-btn hw-btn--small" disabled={stato === "lavoro"} onClick={() => void fai("togli")} title="Il link smette di funzionare; le copie degli studenti restano">
+                  <button type="button" className="hw-btn hw-btn--small" disabled={stato === "lavoro"} onClick={() => void fai("togli")} title="Il link smette di funzionare e le consegne ricevute spariscono; le copie degli studenti restano">
                     Togli il link
                   </button>
                 </>

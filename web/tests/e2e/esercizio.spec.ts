@@ -31,6 +31,10 @@ test("insegnante: crea l'esercizio con titolo e consegna, il link e il contatore
     consegna: "Scrivi il basso",
     data: { version: 2, esercizio: { titolo: "Bassline", consegna: "Scrivi il basso" } },
   });
+  page.once("dialog", (d) => {
+    expect(d.message()).toContain("le consegne che hai ricevuto");
+    void d.accept();
+  });
   await dialog.getByRole("button", { name: "Togli il link" }).click();
   await expect(dialog.getByRole("button", { name: "Crea l'esercizio" })).toBeVisible();
   expect(err).toEqual([]);

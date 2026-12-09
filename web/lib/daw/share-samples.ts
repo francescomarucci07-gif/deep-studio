@@ -59,3 +59,27 @@ export async function unshareSamples(db: SupabaseClient, codice: string) {
   const names = new Set([...SAMPLE_CHANNELS.flatMap((c) => [`${c}.wav`, `${c}.mp3`]), ...(data ?? []).map((f) => f.name)]);
   await pub.remove([...names].map((n) => `${codice}/${n}`));
 }
+
+// Le cartelle pubbliche che resterebbero senza padrone: quelle delle consegne di un esercizio (le può cancellare
+// l'insegnante, migrazione 0018). Da chiamare prima di togliere l'esercizio.
+export async function unshareConsegne(db: SupabaseClient, esercizioId: string) {
+  const { data } = await db.rpc("consegne_esercizio", { p_esercizio: esercizioId }).select("codice");
+  for (const c of (data ?? []) as { codice: string }[]) await unshareSamples(db, c.codice);
+}
+
+// Prima di cancellare un progetto: le copie dei file del suo link di ascolto, del suo esercizio (con le consegne degli
+// studenti) e della sua consegna, se è la copia di un esercizio. Le righe se ne vanno da sole (cascade); i file no.
+export async function cleanProjectFiles(db: SupabaseClient, projectId: string) {
+  const [ascolti, esercizi, consegne] = await Promise.all([
+    db.from("ascolti").select("codice").eq("project_id", projectId),
+    db.from("esercizi").select("id, codice").eq("project_id", projectId),
+    db.from("consegne").select("codice").eq("project_id", projectId),
+  ]);
+  for (const e of (esercizi.data ?? []) as { id: string; codice: string }[]) {
+    await unshareConsegne(db, e.id);
+    await unshareSamples(db, e.codice);
+  }
+  for (const r of [...((ascolti.data ?? []) as { codice: string }[]), ...((consegne.data ?? []) as { codice: string }[])]) {
+    await unshareSamples(db, r.codice);
+  }
+}

@@ -36,9 +36,12 @@ Opzione 2 (migrazione `0016_consegne.sql`):
 ## Conseguenze
 
 - L'insegnante ascolta in **/studio/esercizi/<codice>** (link "Consegne" in I miei esercizi), con il lettore dei link.
-- Se l'insegnante cancella l'esercizio, le consegne spariscono (cascade) ma le copie dei file nella cartella della consegna
-  restano finché nessuno le cancella: lo studente non le vede più. Da sistemare con una pulizia periodica (o un passo nel
-  "Togli" dell'esercizio fatto lato server), insieme ai file dei link tolti.
+- Se l'insegnante cancella l'esercizio, le consegne spariscono (cascade). Le copie dei file nella cartella della consegna
+  le toglie il browser dell'insegnante prima (9 dic, migrazione 0018): l'insegnante può elencare e cancellare (non scrivere)
+  le cartelle delle consegne dei suoi esercizi (`cartella_consegna_mia`, security definer, risponde solo sì o no).
+  "Togli" dell'esercizio chiede conferma e fa `unshareConsegne` + `unshareSamples`; "Elimina" del progetto fa
+  `cleanProjectFiles` (link di ascolto, esercizio con le sue consegne, consegne mandate da quel progetto), poi cancella.
+  Se il browser si chiude a metà possono restare file: per allora una pulizia lato server.
 - **Risposta dell'insegnante** (migrazione `0017_consegne_risposta.sql`, stesso giorno): colonne `risposta` e `risposta_at`
   nella riga della consegna; lo studente le legge ma non le può cambiare, l'insegnante le scrive con
   `consegna_rispondi(codice, testo)`. Niente voto: un testo basta per ora.

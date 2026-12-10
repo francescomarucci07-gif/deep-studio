@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Engine } from "@/lib/daw/engine";
 import { KEY_NOTES, OCTAVES, fold, keyNote, keyRoot } from "@/lib/daw/keyboard";
 import { type Measures, measure, measureVoice } from "@/lib/daw/measure";
-import { INSERT_SLOTS, type PluginSlot } from "@/lib/daw/plugins";
+import { INSERT_SLOTS, PLUGINS, pluginParams, type PluginSlot } from "@/lib/daw/plugins";
 import {
   AUTO_TARGETS,
   type AutoTarget,
@@ -30,6 +30,13 @@ import {
   sendKey,
   sendValue,
   type SendKind,
+  plugKey,
+  parsePlugKey,
+  toUnit,
+  fromUnit,
+  dropStalePlugAuto,
+  swapPlugAuto,
+  type PlugKey,
   LEADS,
   NOTE_PREFIX,
   isLeadInst,
@@ -287,7 +294,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
   useEffect(() => () => engineRef.current?.close(), []);
   useEffect(() => {
     engineRef.current?.applyMixer();
-  }, [project.mixer, project.bpm, project.fx, project.masterFilter, project.automation, project.volAuto, project.sendAuto, project.inserts, project.buses]);
+  }, [project.mixer, project.bpm, project.fx, project.masterFilter, project.automation, project.volAuto, project.sendAuto, project.plugAuto, project.inserts, project.buses]);
 
   // Annulla / Ripeti (useHistory.ts)
   const { lastEdit, hist, remember, undoEdit, redoEdit } = useHistory(projectRef, setProject);
@@ -1189,16 +1196,37 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
   // automazione: un punto per battuta (null = nessun punto). Una corsia senza punti sparisce.
   // Cosa si automatizza: il filtro (master e canali) o il volume (master, canali e bus)
   // o un send (riverbero, delay, send ai bus) di un canale
-  const [autoParam, setAutoParam] = useState<"filter" | "volume" | "send">("filter");
+  const [autoParam, setAutoParam] = useState<"filter" | "volume" | "send" | "plugin">("filter");
   const [volTarget, setVolTarget] = useState<MixTarget>("master");
   const [sendCh, setSendCh] = useState<ChannelId>("clap");
   const [sendKind, setSendKind] = useState<SendKind>("rev");
   const isVol = autoParam === "volume";
   const isSend = autoParam === "send";
   const sendLaneKey = sendKey(sendCh, sendKind);
-  const lane = isSend ? project.sendAuto?.[sendLaneKey] : isVol ? project.volAuto?.[volTarget] : project.automation[autoTarget];
+  // plugin: il bersaglio (canale, bus o master con almeno un plugin) e la manopola ("Slot N · plugin · manopola")
+  const [plugTargetPick, setPlugTarget] = useState<MixTarget>("lead");
+  const [plugPick, setPlugPick] = useState("");
+  const isPlug = autoParam === "plugin";
+  const plugOptions = (t: MixTarget) =>
+    project.inserts[t].flatMap((slot, i) =>
+      slot
+        ? pluginParams(slot.type)
+            .filter((q) => q.auto !== false)
+            .map((q) => ({ key: plugKey(t, i, slot.type, q.id), label: `Slot ${i + 1} · ${PLUGINS[slot.type].label} · ${q.label}` }))
+        : [],
+    );
+  const plugTargets = MIX_TARGETS.filter((t) => plugOptions(t).length);
+  const plugTarget = plugTargets.includes(plugTargetPick) ? plugTargetPick : plugTargets[0];
+  const plugOpts = plugTarget ? plugOptions(plugTarget) : [];
+  const plugLaneKey: PlugKey | undefined = (plugOpts.find((o) => o.key === plugPick) ?? plugOpts[0])?.key;
+  const plugInfo = plugLaneKey ? parsePlugKey(plugLaneKey) : null;
+  const lane = isPlug ? (plugLaneKey ? project.plugAuto?.[plugLaneKey] : undefined) : isSend ? project.sendAuto?.[sendLaneKey] : isVol ? project.volAuto?.[volTarget] : project.automation[autoTarget];
   // prima del primo punto vale la manopola o il fader
-  const autoBase = isSend
+  const autoBase = isPlug
+    ? plugInfo
+      ? toUnit(plugInfo.param, project.inserts[plugInfo.target][plugInfo.slot]?.params[plugInfo.param.id] ?? plugInfo.param.default)
+      : 0
+    : isSend
     ? sendValue(project, sendCh, sendKind)
     : isVol
     ? volTarget === "master"
@@ -1209,18 +1237,24 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     : autoTarget === "master"
       ? project.masterFilter
       : project.fx[autoTarget].filter;
-  const autoMin = isVol || isSend ? 0 : -1;
-  const autoLabel = (v: number) => (isVol || isSend ? pct(v) : filterLabel(v));
-  const setPoint = (b: number, v: number | null) =>
+  const autoMin = isVol || isSend || isPlug ? 0 : -1;
+  const autoLabel = (v: number) =>
+    isPlug && plugInfo ? plugInfo.param.format(fromUnit(plugInfo.param, v)) : isVol || isSend ? pct(v) : filterLabel(v);
+  const setPoint = (b: number, v: number | null) => {
+    if (isPlug && !plugLaneKey) return;
     update((p) => {
-      const lanes = (isSend ? (p.sendAuto ??= {}) : isVol ? (p.volAuto ??= {}) : p.automation) as Partial<Record<string, (number | null)[]>>;
-      const key = isSend ? sendLaneKey : isVol ? volTarget : autoTarget;
+      const lanes = (isPlug ? (p.plugAuto ??= {}) : isSend ? (p.sendAuto ??= {}) : isVol ? (p.volAuto ??= {}) : p.automation) as Partial<
+        Record<string, (number | null)[]>
+      >;
+      const key = isPlug ? plugLaneKey! : isSend ? sendLaneKey : isVol ? volTarget : autoTarget;
       const l = lanes[key] ?? Array(p.song.length).fill(null);
       l[b] = v;
       if (l.some((x) => x !== null)) lanes[key] = l;
       else delete lanes[key];
       if (p.sendAuto && !Object.keys(p.sendAuto).length) delete p.sendAuto;
+      if (p.plugAuto && !Object.keys(p.plugAuto).length) delete p.plugAuto;
     });
+  };
   // durante il play la striscia dell'automazione segue la battuta che suona (solo in orizzontale)
   const autoScroll = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -1240,13 +1274,16 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
       project.song.slice(from).some(Boolean) ||
       AUTO_TARGETS.some((t) => project.automation[t]?.slice(from).some((v) => v !== null)) ||
       MIX_TARGETS.some((t) => project.volAuto?.[t]?.slice(from).some((v) => v !== null)) ||
-      Object.values(project.sendAuto ?? {}).some((l) => l?.slice(from).some((v) => v !== null));
+      [project.sendAuto, project.plugAuto].some((g) => Object.values(g ?? {}).some((l) => l?.slice(from).some((v) => v !== null)));
     if (full && !window.confirm(`Le battute ${from + 1}–${project.song.length} non sono vuote: le tolgo?`)) return;
     update((p) => resizeSong(p, p.song.length - 4));
   };
   const clearLane = () =>
     update((p) => {
-      if (isSend) {
+      if (isPlug) {
+        if (plugLaneKey) delete p.plugAuto?.[plugLaneKey];
+        if (p.plugAuto && !Object.keys(p.plugAuto).length) delete p.plugAuto;
+      } else if (isSend) {
         delete p.sendAuto?.[sendLaneKey];
         if (p.sendAuto && !Object.keys(p.sendAuto).length) delete p.sendAuto;
       } else if (isVol) delete p.volAuto?.[volTarget];
@@ -1318,6 +1355,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
   const setSlot = (t: MixTarget, i: number, slot: PluginSlot | null) =>
     update((p) => {
       p.inserts[t][i] = slot;
+      dropStalePlugAuto(p); // plugin tolto o cambiato: le sue automazioni se ne vanno
     });
   const setSlotParam = (t: MixTarget, i: number, id: string, v: number) =>
     update((p) => {
@@ -1333,6 +1371,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     update((p) => {
       const row = p.inserts[t];
       [row[i], row[i + d]] = [row[i + d], row[i]];
+      swapPlugAuto(p, t, i, i + d); // le automazioni seguono il plugin
     });
 
   const setChannel = (c: ChannelId, patch: Partial<Project["mixer"][ChannelId]>) =>
@@ -1585,6 +1624,13 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     id,
     isVol,
     isSend,
+    isPlug,
+    plugTarget,
+    plugTargets,
+    setPlugTarget,
+    plugOpts,
+    plugLaneKey,
+    setPlugPick,
     sendCh,
     setSendCh,
     sendKind,

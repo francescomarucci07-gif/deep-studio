@@ -75,6 +75,23 @@ describe("scrivi_effetti", () => {
     expect(p.sendAuto?.["lead.dly"]?.slice(6, 9)).toEqual([0, 0.8, 0]);
     expect(describeProject(p, "t", "A")).toContain("lead.dly: 7=0.00 8=0.80 9=0.00");
   });
+
+  it("automazioni dei plugin: il plugin messo nella stessa chiamata; manopole fisse e slot vuoti non passano", () => {
+    const w = createStudioWriter(starterProject(), "A");
+    w.run("scrivi_effetti", {
+      plugin: [{ bersaglio: "chords", slot: 2, tipo: "reverb", manopole: { mix: 0.2 } }],
+      automazioni: [
+        { parametro: "plugin", bersaglio: "chords", slot: 2, manopola: "mix", punti: [{ battuta: 1, valore: 0 }, { battuta: 4, valore: 1 }] },
+        { parametro: "plugin", bersaglio: "chords", slot: 2, manopola: "size", punti: [{ battuta: 1, valore: 1 }] },
+        { parametro: "plugin", bersaglio: "chords", slot: 5, manopola: "mix", punti: [{ battuta: 1, valore: 1 }] },
+        { parametro: "plugin", bersaglio: "chords", slot: 2, manopola: "nessuna", punti: [{ battuta: 1, valore: 1 }] },
+      ],
+    });
+    const p = w.result().project;
+    expect(Object.keys(p.plugAuto ?? {})).toEqual(["chords:1:reverb:mix"]);
+    expect(p.plugAuto?.["chords:1:reverb:mix"]?.slice(0, 4)).toEqual([0, null, null, 1]);
+    expect(describeProject(p, "t", "A")).toContain("chords:1:reverb:mix: 1=0% 4=100%");
+  });
 });
 
 describe("tom, shaker, Lead 2 e send", () => {

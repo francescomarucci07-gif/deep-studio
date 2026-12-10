@@ -12,16 +12,20 @@ export type PluginParam = {
   max: number;
   default: number;
   format: (v: number) => string;
+  auto?: false; // false = non si automatizza (ricalcola una curva o una stanza: a metà battuta farebbe click)
 };
 
 // quello che il plugin sa del progetto: il tempo, per gli effetti a tempo (delay, tremolo…)
 export type PluginEnv = { bpm: number };
 
-// un plugin acceso: un ingresso, un'uscita e un modo per cambiare le manopole
+// un istante dell'automazione: le manopole arrivano lì in linea retta dal punto prima (jump = ci saltano, a inizio battuta)
+export type PluginAt = { t: number; jump: boolean };
+
+// un plugin acceso: un ingresso, un'uscita e un modo per cambiare le manopole (subito, o a un istante dell'automazione)
 export type PluginInstance = {
   input: AudioNode;
   output: AudioNode;
-  set: (params: Record<string, number>, immediate: boolean, env: PluginEnv) => void;
+  set: (params: Record<string, number>, immediate: boolean, env: PluginEnv, at?: PluginAt) => void;
   dispose: () => void;
 };
 
@@ -44,9 +48,21 @@ const ms = (v: number) => `${Math.round(v)} ms`;
 
 // ---------- pezzi comuni ----------
 type Setter = (param: AudioParam, v: number) => void;
-const setter = (ctx: BaseAudioContext, immediate: boolean): Setter => {
+const setter = (ctx: BaseAudioContext, immediate: boolean, at?: PluginAt): Setter => {
   const now = ctx.currentTime;
-  return (param, v) => (immediate ? param.setValueAtTime(v, now) : param.setTargetAtTime(v, now, 0.02));
+  if (at)
+    return (param, v) => {
+      param.cancelScheduledValues(at.t);
+      if (at.jump) param.setValueAtTime(v, at.t);
+      else param.linearRampToValueAtTime(v, at.t);
+    };
+  // subito: via anche i punti dell'automazione già programmati (fuori dalla Song le manopole tornano quelle del plugin)
+  return (param, v) => {
+    if (immediate) {
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(v, now);
+    } else param.setTargetAtTime(v, now, 0.02);
+  };
 };
 
 // un effetto con il Mix: il suono pulito (dry) più quello trattato (wet).
@@ -166,8 +182,8 @@ export const PLUGINS = {
       return {
         input: low,
         output: high,
-        set(p, immediate) {
-          const to = setter(ctx, immediate);
+        set(p, immediate, _env, at) {
+          const to = setter(ctx, immediate, at);
           to(low.gain, p.low);
           to(mid.frequency, p.midFreq);
           to(mid.gain, p.mid);
@@ -199,8 +215,8 @@ export const PLUGINS = {
       return {
         input: comp,
         output: out,
-        set(p, immediate) {
-          const to = setter(ctx, immediate);
+        set(p, immediate, _env, at) {
+          const to = setter(ctx, immediate, at);
           to(comp.threshold, p.threshold);
           to(comp.ratio, p.ratio);
           to(comp.attack, p.attack / 1000);
@@ -225,8 +241,8 @@ export const PLUGINS = {
     hint: "abbassa solo le \"s\" e le \"z\" che pungono nella voce (va anche sugli hi-hat troppo aspri)",
     params: [
       { id: "freq", label: "Freq", min: 3000, max: 10000, default: 5500, format: hz },
-      { id: "threshold", label: "Soglia", min: -50, max: 0, default: -30, format: db },
-      { id: "range", label: "Max", min: 0, max: 18, default: 8, format: (v: number) => `-${v.toFixed(1)} dB` },
+      { id: "threshold", label: "Soglia", min: -50, max: 0, default: -30, format: db, auto: false },
+      { id: "range", label: "Max", min: 0, max: 18, default: 8, format: (v: number) => `-${v.toFixed(1)} dB`, auto: false },
     ],
     build(ctx: BaseAudioContext): PluginInstance {
       // Divido il suono in due bande con un crossover Linkwitz-Riley (due filtri uguali in fila per banda): rimesse
@@ -262,8 +278,8 @@ export const PLUGINS = {
       return {
         input,
         output,
-        set(p, immediate) {
-          const to = setter(ctx, immediate);
+        set(p, immediate, _env, at) {
+          const to = setter(ctx, immediate, at);
           for (const f of [lo1, lo2, hi1, hi2]) to(f.frequency, p.freq);
           const key = `${Math.round(p.threshold * 2)}:${Math.round(p.range * 2)}`;
           if (key !== last) {
@@ -286,7 +302,7 @@ export const PLUGINS = {
     group: "Colore",
     hint: "calore o sporco: basso e lead escono di più nel mix",
     params: [
-      { id: "drive", label: "Drive", min: 0, max: 1, default: 0.35, format: pct },
+      { id: "drive", label: "Drive", min: 0, max: 1, default: 0.35, format: pct, auto: false },
       { id: "tone", label: "Tono", min: 500, max: 16000, default: 9000, format: hz },
       { id: "mix", label: "Mix", min: 0, max: 1, default: 1, format: pct },
     ],
@@ -302,8 +318,8 @@ export const PLUGINS = {
       return {
         input: w.input,
         output: w.output,
-        set(p, immediate) {
-          const to = setter(ctx, immediate);
+        set(p, immediate, _env, at) {
+          const to = setter(ctx, immediate, at);
           const d = Math.round(p.drive * 50) / 50; // ricalcolo la curva solo quando cambia davvero
           if (d !== lastDrive) {
             const k = 1 + d * 24;
@@ -327,7 +343,7 @@ export const PLUGINS = {
     group: "Colore",
     hint: "pochi bit e niente acuti: suono vintage, da campionatore anni '90",
     params: [
-      { id: "bits", label: "Bit", min: 2, max: 12, default: 6, format: (v: number) => `${Math.round(v)} bit` },
+      { id: "bits", label: "Bit", min: 2, max: 12, default: 6, format: (v: number) => `${Math.round(v)} bit`, auto: false },
       { id: "tone", label: "Tono", min: 800, max: 16000, default: 5000, format: hz },
       { id: "mix", label: "Mix", min: 0, max: 1, default: 0.7, format: pct },
     ],
@@ -341,8 +357,8 @@ export const PLUGINS = {
       return {
         input: w.input,
         output: w.output,
-        set(p, immediate) {
-          const to = setter(ctx, immediate);
+        set(p, immediate, _env, at) {
+          const to = setter(ctx, immediate, at);
           const b = Math.round(p.bits);
           if (b !== lastBits) {
             crush.curve = stepCurve(b);
@@ -392,8 +408,8 @@ export const PLUGINS = {
       return {
         input,
         output,
-        set(p, immediate) {
-          const to = setter(ctx, immediate);
+        set(p, immediate, _env, at) {
+          const to = setter(ctx, immediate, at);
           to(osc.frequency, p.rate);
           // fino a ±4 ms di oscillazione; il lato destro in controfase (segno opposto)
           for (const s of sides) to(s.depth.gain, s.side * p.depth * 0.004);
@@ -444,8 +460,8 @@ export const PLUGINS = {
       return {
         input: w.input,
         output: w.output,
-        set(p, immediate) {
-          const to = setter(ctx, immediate);
+        set(p, immediate, _env, at) {
+          const to = setter(ctx, immediate, at);
           to(osc.frequency, p.rate);
           to(sweep.gain, p.depth * 2400);
           to(fb.gain, p.feedback);
@@ -479,8 +495,8 @@ export const PLUGINS = {
       return {
         input: f,
         output: f,
-        set(p, immediate) {
-          const to = setter(ctx, immediate);
+        set(p, immediate, _env, at) {
+          const to = setter(ctx, immediate, at);
           to(f.frequency, p.cutoff);
           to(f.Q, p.resonance);
           to(osc.frequency, p.rate);
@@ -509,8 +525,8 @@ export const PLUGINS = {
       return {
         input: g,
         output: g,
-        set(p, immediate) {
-          const to = setter(ctx, immediate);
+        set(p, immediate, _env, at) {
+          const to = setter(ctx, immediate, at);
           to(osc.frequency, p.rate);
           // il volume oscilla tra 1 - depth e 1
           to(g.gain, 1 - p.depth / 2);
@@ -539,8 +555,8 @@ export const PLUGINS = {
       return {
         input: pan,
         output: pan,
-        set(p, immediate) {
-          const to = setter(ctx, immediate);
+        set(p, immediate, _env, at) {
+          const to = setter(ctx, immediate, at);
           to(osc.frequency, p.rate);
           to(amount.gain, p.depth);
         },
@@ -558,7 +574,7 @@ export const PLUGINS = {
     group: "Spazio",
     hint: "eco a tempo che rimbalza tra sinistra e destra",
     params: [
-      { id: "time", label: "Tempo", min: 1, max: 8, default: 3, format: (v: number) => `${Math.round(v)}/16` },
+      { id: "time", label: "Tempo", min: 1, max: 8, default: 3, format: (v: number) => `${Math.round(v)}/16`, auto: false },
       { id: "feedback", label: "Feedback", min: 0, max: 0.85, default: 0.35, format: pct },
       { id: "mix", label: "Mix", min: 0, max: 1, default: 0.3, format: pct },
     ],
@@ -584,8 +600,8 @@ export const PLUGINS = {
       return {
         input: w.input,
         output: w.output,
-        set(p, immediate, env) {
-          const to = setter(ctx, immediate);
+        set(p, immediate, env, at) {
+          const to = setter(ctx, immediate, at);
           const t = Math.min(2, (Math.round(p.time) * 60) / env.bpm / 4);
           to(left.delayTime, t);
           to(right.delayTime, t);
@@ -607,7 +623,7 @@ export const PLUGINS = {
     group: "Spazio",
     hint: "una stanza solo per questo canale (oltre al send di riverbero comune)",
     params: [
-      { id: "size", label: "Durata", min: 0.3, max: 6, default: 2, format: (v: number) => `${v.toFixed(1)} s` },
+      { id: "size", label: "Durata", min: 0.3, max: 6, default: 2, format: (v: number) => `${v.toFixed(1)} s`, auto: false },
       { id: "mix", label: "Mix", min: 0, max: 1, default: 0.25, format: pct },
     ],
     build(ctx: BaseAudioContext): PluginInstance {
@@ -621,8 +637,8 @@ export const PLUGINS = {
       return {
         input: w.input,
         output: w.output,
-        set(p, immediate) {
-          const to = setter(ctx, immediate);
+        set(p, immediate, _env, at) {
+          const to = setter(ctx, immediate, at);
           const size = Math.round(p.size * 5) / 5; // rigenero la stanza solo a passi di 0,2 s
           if (size !== lastSize) {
             conv.buffer = roomImpulse(ctx, size);
@@ -661,8 +677,8 @@ export const PLUGINS = {
       return {
         input,
         output: merge,
-        set(p, immediate) {
-          const to = setter(ctx, immediate);
+        set(p, immediate, _env, at) {
+          const to = setter(ctx, immediate, at);
           const a = (1 + p.width) / 2;
           const b = (1 - p.width) / 2;
           to(ll.gain, a);

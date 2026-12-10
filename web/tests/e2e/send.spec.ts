@@ -87,3 +87,30 @@ test("automazione del send: a 0 in Song il lead sparisce dall'export, in Pattern
   expect(pat.peak, "in Pattern l'automazione non vale").toBeGreaterThan(0.01);
   expect(err).toEqual([]);
 });
+
+test("automazione di un plugin: il Guadagno del compressore sul bus Rev scende in Song, in Pattern no", async ({ page }) => {
+  const err = errori(page);
+  await apri(page, "send");
+  await vista(page, "Mixer");
+  await page.getByRole("button", { name: "Plugin del bus Rev" }).click();
+  await page.locator("#slot-0").selectOption("compressor");
+  await vista(page, "Auto");
+  const pannello = page.locator('[data-panel="auto"]');
+  await pannello.locator(".hw-btn", { hasText: "Plugin" }).click();
+  await expect(pannello.locator(".hw-title")).toHaveText(/plugin/i);
+  await expect(page.locator("#auto-target option:checked")).toHaveText("Bus Rev");
+  await page.locator("#auto-plug").selectOption({ label: "Slot 1 · Compressore · Guadagno" });
+  const f = (b: number) => page.locator(".hw-auto-fader").nth(b);
+  await expect(f(0)).toHaveValue("0.63"); // prima del primo punto vale la manopola: +3 dB tra -12 e +12 (il cursore va a centesimi)
+  await f(0).fill("0");
+  await expect(page.locator(".hw-auto-bar").first().locator(".hw-value")).toHaveText("-12.0 dB");
+  await expect(page.locator("#auto-plug option:checked")).toHaveText("● Slot 1 · Compressore · Guadagno");
+
+  await page.getByRole("button", { name: "Modalità Pattern: passa a Song" }).click();
+  const song = wav((await scarica(page, "Mix WAV")).dati);
+  await page.getByRole("button", { name: "Modalità Song: passa a Pattern" }).click();
+  const pat = wav((await scarica(page, "Mix WAV")).dati);
+  expect(pat.peak).toBeGreaterThan(0.01);
+  expect(song.peak / pat.peak, "15 dB in meno solo in Song").toBeLessThan(0.4);
+  expect(err).toEqual([]);
+});

@@ -3,7 +3,7 @@
 // È anche il JSON salvato in projects.data, quindi ogni campo ha un default (vedi normalize).
 import { isKit, KITS, type KitId } from "./kits";
 import { keyName, normKey, type Key } from "./scale";
-import { INSERT_SLOTS, normalizeSlot, pluginParams, PLUGINS, type PluginSlot } from "./plugins";
+import { INSERT_SLOTS, isPluginType, normalizeSlot, pluginParams, PLUGINS, type PluginParam, type PluginSlot, type PluginType } from "./plugins";
 
 export const STEPS = 16;
 // La canzone parte da 16 battute e cresce quanto serve. Il tetto (256 battute: a 124 BPM più di 8 minuti)
@@ -257,6 +257,55 @@ export function parseSendKey(key: string): { ch: ChannelId; kind: SendKind } | n
   const [ch, kind] = key.split(".");
   return CHANNEL_IDS.includes(ch as ChannelId) && SEND_KINDS.includes(kind as SendKind) ? { ch: ch as ChannelId, kind: kind as SendKind } : null;
 }
+// Automazioni delle manopole dei plugin (10 dic): chiave "bersaglio:slot:plugin:manopola" (slot da 0), per esempio
+// "lead:1:delay:mix". La corsia va da 0 a 1 = dal minimo al massimo della manopola. Se nello slot c'è un altro plugin,
+// la corsia sparisce (normalize). Solo le manopole che si possono programmare nel tempo (auto !== false).
+export type PlugKey = `${MixTarget}:${number}:${PluginType}:${string}`;
+export const plugKey = (target: MixTarget, slot: number, type: PluginType, param: string) => `${target}:${slot}:${type}:${param}` as PlugKey;
+export function parsePlugKey(key: string): { target: MixTarget; slot: number; type: PluginType; param: PluginParam } | null {
+  const [target, slot, type, param] = key.split(":");
+  const i = Number(slot);
+  if (!MIX_TARGETS.includes(target as MixTarget) || !Number.isInteger(i) || i < 0 || i >= INSERT_SLOTS || !isPluginType(type)) return null;
+  const def = pluginParams(type).find((q) => q.id === param && q.auto !== false);
+  return def ? { target: target as MixTarget, slot: i, type, param: def } : null;
+}
+// valore della manopola ↔ posizione 0–1 nella corsia
+export const toUnit = (q: PluginParam, v: number) => (v - q.min) / (q.max - q.min);
+export const fromUnit = (q: PluginParam, u: number) => q.min + Math.max(0, Math.min(1, u)) * (q.max - q.min);
+// c'è almeno una corsia sulle manopole di quello slot?
+export function plugAutomated(p: Project, target: MixTarget, slot: number): boolean {
+  const pre = `${target}:${slot}:`;
+  return Object.keys(p.plugAuto ?? {}).some((k) => k.startsWith(pre));
+}
+// dopo una modifica agli insert: via le corsie degli slot che non hanno più quel plugin
+export function dropStalePlugAuto(p: Project) {
+  for (const k of Object.keys(p.plugAuto ?? {}) as PlugKey[]) {
+    const x = parsePlugKey(k);
+    if (!x || p.inserts[x.target][x.slot]?.type !== x.type) delete p.plugAuto![k];
+  }
+  if (p.plugAuto && !Object.keys(p.plugAuto).length) delete p.plugAuto;
+}
+// due slot si scambiano di posto: le corsie vanno con il loro plugin
+export function swapPlugAuto(p: Project, target: MixTarget, a: number, b: number) {
+  if (!p.plugAuto) return;
+  const next: Partial<Record<PlugKey, Lane>> = {};
+  for (const [k, lane] of Object.entries(p.plugAuto) as [PlugKey, Lane][]) {
+    const x = parsePlugKey(k);
+    const slot = x && x.target === target && (x.slot === a || x.slot === b) ? (x.slot === a ? b : a) : x?.slot;
+    next[x && slot !== undefined ? plugKey(x.target, slot, x.type, x.param.id) : k] = lane;
+  }
+  p.plugAuto = next;
+}
+function cleanPlugAuto(raw: unknown, inserts: Project["inserts"], bars: number) {
+  if (!raw || typeof raw !== "object") return {};
+  const valid = Object.keys(raw).filter((k) => {
+    const x = parsePlugKey(k);
+    return x && inserts[x.target][x.slot]?.type === x.type;
+  });
+  const lanes = cleanLanes(raw, valid, bars, 0);
+  return Object.keys(lanes).length ? { plugAuto: lanes as Partial<Record<PlugKey, Lane>> } : {};
+}
+
 // il valore del send fuori dall'automazione (la manopola)
 export function sendValue(p: Project, ch: ChannelId, kind: SendKind) {
   return kind === "rev" ? p.fx[ch].reverb : kind === "dly" ? p.fx[ch].delay : (p.mixer[ch].sends?.[kind] ?? 0);
@@ -413,6 +462,7 @@ export type Project = {
   // automazioni del volume (fader 0–1 per battuta; per i bus BUS_UNITY = volume invariato, per il master 1 = normale)
   volAuto?: Partial<Record<MixTarget, Lane>>;
   sendAuto?: Partial<Record<SendKey, Lane>>; // automazioni dei send (vedi SEND_KINDS)
+  plugAuto?: Partial<Record<PlugKey, Lane>>; // automazioni delle manopole dei plugin (vedi PlugKey)
   inserts: Record<MixTarget, (PluginSlot | null)[]>; // i plugin di master, canali e bus, INSERT_SLOTS slot
   buses: Record<BusId, Bus>;
   sidechain: boolean; // il kick abbassa il basso
@@ -603,10 +653,12 @@ export function resizeSong(p: Project, bars: number) {
     if (l.some((v) => v !== null)) p.volAuto[t] = l;
     else delete p.volAuto[t];
   }
-  for (const k of Object.keys(p.sendAuto ?? {}) as SendKey[]) {
-    const l = fit(p.sendAuto![k]!) as Lane;
-    if (l.some((v) => v !== null)) p.sendAuto![k] = l;
-    else delete p.sendAuto![k];
+  for (const lanes of [p.sendAuto, p.plugAuto] as (Record<string, Lane | undefined> | undefined)[]) {
+    for (const k of Object.keys(lanes ?? {})) {
+      const l = fit(lanes![k]!) as Lane;
+      if (l.some((v) => v !== null)) lanes![k] = l;
+      else delete lanes![k];
+    }
   }
 }
 
@@ -847,6 +899,9 @@ export function normalize(raw: unknown): Project {
     : Array.from({ length: songSize(Array.isArray(r.song) ? r.song.length : 0) }, (_, i) =>
         Array.isArray(r.song) && isSlot(r.song[i]) ? r.song[i] : null,
       );
+  const inserts = Object.fromEntries(
+    MIX_TARGETS.map((t) => [t, Array.from({ length: INSERT_SLOTS }, (_, i) => normalizeSlot(r.inserts?.[t]?.[i]))]),
+  ) as Project["inserts"];
   return fixBusRouting({
     version: 2,
     bpm: clamp(r.bpm, 60, 200, d.bpm),
@@ -878,9 +933,8 @@ export function normalize(raw: unknown): Project {
     automation: cleanLanes(r.automation, AUTO_TARGETS, song.length, -1),
     volAuto: cleanLanes(r.volAuto, MIX_TARGETS, song.length, 0),
     ...(Object.keys(cleanLanes(r.sendAuto, SEND_KEYS, song.length, 0)).length ? { sendAuto: cleanLanes(r.sendAuto, SEND_KEYS, song.length, 0) } : {}),
-    inserts: Object.fromEntries(
-      MIX_TARGETS.map((t) => [t, Array.from({ length: INSERT_SLOTS }, (_, i) => normalizeSlot(r.inserts?.[t]?.[i]))]),
-    ) as Project["inserts"],
+    inserts,
+    ...cleanPlugAuto(r.plugAuto, inserts, song.length),
     sidechain: typeof r.sidechain === "boolean" ? r.sidechain : d.sidechain,
     ...(normKey(r.key) ? { key: normKey(r.key) } : {}),
     ...(normEsercizio(r.esercizio) ? { esercizio: normEsercizio(r.esercizio) } : {}),
@@ -1078,6 +1132,16 @@ export function describe(p: Project, title: string, editing: Slot) {
     lines.push(
       `Automazioni dei send (0–1 come la manopola; canale.rev = send di riverbero, canale.dly = delay, canale.busN = send al bus): ${sends
         .map((k) => `${k}: ${(p.sendAuto?.[k] as Lane).flatMap((v, b) => (v === null ? [] : [`${b + 1}=${v.toFixed(2)}`])).join(" ")}`)
+        .join("; ")}`,
+    );
+  const plugs = (Object.keys(p.plugAuto ?? {}) as PlugKey[]).filter((k) => p.plugAuto?.[k] && parsePlugKey(k));
+  if (plugs.length)
+    lines.push(
+      `Automazioni dei plugin (bersaglio:slot da 0:plugin:manopola; valori nell'unità della manopola): ${plugs
+        .map((k) => {
+          const q = parsePlugKey(k)!.param;
+          return `${k}: ${(p.plugAuto?.[k] as Lane).flatMap((v, b) => (v === null ? [] : [`${b + 1}=${q.format(fromUnit(q, v))}`])).join(" ")}`;
+        })
         .join("; ")}`,
     );
   // i plugin negli slot (solo quelli pieni)

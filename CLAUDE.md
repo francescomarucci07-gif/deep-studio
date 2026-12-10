@@ -336,6 +336,17 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   gain abbassato da un rilevatore fatto a mano (valore assoluto → lowpass 60 Hz → `deessCurve`, ratio 4:1, al massimo `range` dB),
   non dal compressore del browser, che ha un lookahead suo e sfaserebbe le bande. Coach `crea-v36` (catena voce: dopo il
   compressore; primo plugin se `voce_sibilanti_db` > -14), consiglio nella lezione 9. Test `plugins.test.ts` e in `mixer.spec.ts`.
+- **Automazioni** (pagina Auto: Filtro, Volume, Send, Plugin; un punto per battuta, `Lane`, `laneValue`; suonano solo in Song e
+  nell'export, `Graph.automateBar`). **Send** (10 dic): `project.sendAuto` con chiavi `canale.rev|dly|busN` (`SEND_KEYS`,
+  `sendValue` = la manopola prima del primo punto); in `graph.ts` rampe dritte, il send verso un bus si crea anche a 0 se ha una
+  corsia; togliendo il bus spariscono le sue corsie. **Plugin** (10 dic): `project.plugAuto` con chiavi
+  `bersaglio:slot:plugin:manopola` (slot da 0, `plugKey`/`parsePlugKey`; la corsia 0–1 = dal minimo al massimo, `toUnit`/`fromUnit`);
+  `automateBar` programma 8 punti per battuta con rampe dritte (`PluginInstance.set(..., at)`, `PluginAt`); mentre automatizza,
+  `applyInserts` non tocca gli slot con corsie e uscendo dalla Song le manopole tornano subito al loro valore. Non si automatizzano
+  le manopole con `auto: false` (Bit, Drive, Durata del riverbero, Tempo del delay, Soglia e Max del De-esser: ricalcolano curve).
+  Cambiare o togliere il plugin toglie le sue corsie (`dropStalePlugAuto`; `normalize` con `cleanPlugAuto`), spostarlo le porta con
+  sé (`swapPlugAuto`). Coach: `parametro` send (campo `send`) e plugin (campi `slot`, `manopola`, valori 0–1) in `scrivi_effetti`
+  (`crea-v39`); `describe()` le elenca. Test in project, coach-tool e `send.spec.ts`.
 - **Cronologia**: `project_versions` (ultime 60 per progetto, trigger di pulizia); il browser salva una versione
   alla prima modifica, prima di ogni modifica del coach, ogni 10 minuti e a mano (`lib/daw/versions.ts`).
 - **Voce**: `/api/voce` → ElevenLabs (variabili `ELEVENLABS_API_KEY`, opzionali `ELEVENLABS_VOICE_ID`,
@@ -427,7 +438,7 @@ ripristini sono sempre un passo a sé. Non si salva tra una visita e l'altra. ~~
   degli stem~~ **fatto il 18 nov**; ~~più strumenti~~ **fatti il 19 nov** (tom, shaker, Lead 2; il pad c'era già negli accordi); sample propri (**decisi l'1 dic**, passo 1 fatto: vedi "Sample propri" in "Cose da sapere"); ~~Roll più
   comodo~~ **fatto il 18 nov** (Ctrl/Shift + trascina seleziona; frecce sposta, Shift = ottava o battito; Ctrl+C/X/V/D/A,
   Canc; `rollKey` e `placeNotes` in `Daw.tsx`; ogni comando è un passo di Annulla; restano quantize e velocity per nota); ~~automazioni del volume~~ **fatte il 18 nov** (`volAuto`: master,
-  canali e bus, 0–1 come il fader; pagina Auto con Filtro/Volume; mute e solo vincono; restano send e plugin); ~~send verso i bus~~ **fatto il 19 nov**; ~~bus dentro bus~~ **fatto il 20 nov**; ~~metronomo~~ **fatto il 18 nov** (pulsante Metro accanto a 1234; `engine.metronome`, click su ogni battito con
+  canali e bus, 0–1 come il fader; pagina Auto con Filtro/Volume; mute e solo vincono; ~~send e plugin~~ **fatti il 10 dic**, vedi "Automazioni" in "Cose da sapere"); ~~send verso i bus~~ **fatto il 19 nov**; ~~bus dentro bus~~ **fatto il 20 nov**; ~~metronomo~~ **fatto il 18 nov** (pulsante Metro accanto a 1234; `engine.metronome`, click su ogni battito con
   `graph.click`, non entra nell'export).
 - Coach: ~~lezioni guidate~~ **fatte il 18 nov**; ~~parere in tempo reale~~ **fatto il 19 nov** (vedi "Cose da sapere").
 - Controllo generale (23–24 nov): fatti i punti 1–6, 8 e il link di ascolto del 7; ~~il resto del 7 (Mix WAV, Stem e MIDI in

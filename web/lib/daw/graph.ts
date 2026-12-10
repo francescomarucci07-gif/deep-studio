@@ -14,6 +14,10 @@ import {
   chordNotes,
   filterFreqs,
   laneValue,
+  parsePlugKey,
+  plugAutomated,
+  toUnit,
+  fromUnit,
   parseSendKey,
   sendKey,
   sendValue,
@@ -65,6 +69,7 @@ const mtof = (m: number) => 440 * 2 ** ((m - 69) / 12);
 // Posizione nello stereo di ogni canale
 const PAN: Record<ChannelId, number> = { kick: 0, clap: 0, hat: 0.18, openhat: -0.15, perc: -0.28, tom: 0.22, shaker: 0.3, bass: 0, chords: 0, lead: 0.05, lead2: -0.12, smp1: 0, smp2: 0, smp3: 0, smp4: 0, aud1: 0, aud2: 0, aud3: 0, aud4: 0 };
 const DELAY_MAX = 0.6; // send del delay al massimo della manopola: oltre, l'eco copre il canale
+const PLUG_POINTS = 8; // punti per battuta nelle automazioni delle manopole dei plugin
 
 // Il filtro DJ: un passa-basso e un passa-alto in fila, mossi insieme da un solo valore -1…1
 type DjFilter = { lp: BiquadFilterNode; hp: BiquadFilterNode };
@@ -377,7 +382,9 @@ export class Graph {
           types[i] = type;
           this.insertWiring[t] = undefined; // la fila va ricollegata
         }
-        if (slot && live[i]) live[i].set(slot.params, immediate, { bpm: p.bpm });
+        // in Song le manopole automatizzate le programma automateBar: qui non le tocco (le altre si aggiornano alla battuta dopo)
+        const auto = this.automating && plugAutomated(p, t, i);
+        if (slot && live[i] && !auto) live[i].set(slot.params, immediate, { bpm: p.bpm });
       });
       const wiring = slots.map((s) => (s ? `${s.type}${s.on ? 1 : 0}` : "-")).join(",");
       if (this.insertWiring[t] === wiring) continue;
@@ -412,7 +419,7 @@ export class Graph {
   setAutomating(on: boolean) {
     if (this.automating === on) return;
     this.automating = on;
-    this.applyMixer();
+    this.applyMixer(!on); // uscendo dalla Song: via subito i valori già programmati delle automazioni
   }
 
   // Inizio della battuta "bar": ogni filtro automatizzato scorre dal suo valore a quello della battuta dopo
@@ -444,6 +451,20 @@ export class Graph {
       param.cancelScheduledValues(t);
       param.setValueAtTime(v0 * scale, t);
       param.linearRampToValueAtTime(v1 * scale, t + barDur - 0.001); // 1 ms prima: vedi il filtro qui sotto
+    }
+    // manopole dei plugin: 8 punti per battuta, uniti da rampe dritte (il plugin non sa fare curve programmate)
+    for (const [key, lane] of Object.entries(p.plugAuto ?? {})) {
+      const k = parsePlugKey(key);
+      const slot = k && p.inserts[k.target][k.slot];
+      const inst = k && this.inserts[k.target]?.[k.slot];
+      if (!k || !lane || !slot || slot.type !== k.type || !inst) continue;
+      const base = toUnit(k.param, slot.params[k.param.id]);
+      for (let j = 0; j <= PLUG_POINTS; j++) {
+        const pos = j === PLUG_POINTS ? (bar + 1 <= lastBar ? bar + 0.999 : bar) : bar + j / PLUG_POINTS;
+        const v = fromUnit(k.param, laneValue(lane, pos, base));
+        const at = { t: t + (j * barDur) / PLUG_POINTS - (j === PLUG_POINTS ? 0.001 : 0), jump: j === 0 };
+        inst.set({ ...slot.params, [k.param.id]: v }, false, { bpm: p.bpm }, at);
+      }
     }
     // send: in linea retta come il volume (dopo il fader: mute e solo li fanno già tacere)
     for (const [key, lane] of Object.entries(p.sendAuto ?? {})) {

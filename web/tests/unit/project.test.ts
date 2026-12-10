@@ -1,6 +1,13 @@
 // Il formato del progetto: i progetti di prima si aprono uguali, e ogni campo strano torna a un valore sicuro.
 import { describe, expect, it } from "vitest";
+import { defaultSlot } from "@/lib/daw/plugins";
 import {
+  dropStalePlugAuto,
+  fromUnit,
+  parsePlugKey,
+  plugAutomated,
+  swapPlugAuto,
+  toUnit,
   CLIP_MAX_FADE,
   CLIP_MAX_SHIFT,
   clipEnvelope,
@@ -370,6 +377,40 @@ describe("automazioni dei send", () => {
     expect(sendValue(p, "clap", "bus1")).toBe(0.4);
     expect(parseSendKey("clap.bus1")).toEqual({ ch: "clap", kind: "bus1" });
     expect(parseSendKey("master.rev")).toBeNull();
+  });
+});
+
+describe("automazioni dei plugin", () => {
+  const withPlugins = () => {
+    const p = normalize(starterProject());
+    p.inserts.lead[0] = defaultSlot("delay");
+    p.inserts.lead[1] = defaultSlot("chorus");
+    return p;
+  };
+  it("normalize tiene solo le manopole che si automatizzano e solo se nello slot c'è quel plugin", () => {
+    const p = normalize({
+      ...withPlugins(),
+      plugAuto: { "lead:0:delay:mix": [0, 2], "lead:0:delay:time": [1], "lead:1:delay:mix": [1], "lead:9:delay:mix": [1], "xx:0:delay:mix": [1] },
+    });
+    expect(Object.keys(p.plugAuto ?? {})).toEqual(["lead:0:delay:mix"]);
+    expect(p.plugAuto?.["lead:0:delay:mix"]?.slice(0, 2)).toEqual([0, 1]);
+    expect(parsePlugKey("lead:0:delay:time")).toBeNull();
+    const q = parsePlugKey("lead:1:chorus:depth")!;
+    expect(fromUnit(q.param, toUnit(q.param, 0.3))).toBeCloseTo(0.3);
+  });
+  it("spostare uno slot porta con sé le corsie, cambiare plugin le toglie", () => {
+    const p = withPlugins();
+    p.plugAuto = { "lead:0:delay:mix": [1], "lead:1:chorus:depth": [0] };
+    [p.inserts.lead[0], p.inserts.lead[1]] = [p.inserts.lead[1], p.inserts.lead[0]];
+    swapPlugAuto(p, "lead", 0, 1);
+    expect(Object.keys(p.plugAuto).sort()).toEqual(["lead:0:chorus:depth", "lead:1:delay:mix"]);
+    expect(plugAutomated(p, "lead", 1)).toBe(true);
+    p.inserts.lead[1] = defaultSlot("reverb");
+    dropStalePlugAuto(p);
+    expect(Object.keys(p.plugAuto ?? {})).toEqual(["lead:0:chorus:depth"]);
+    p.inserts.lead[0] = null;
+    dropStalePlugAuto(p);
+    expect("plugAuto" in p).toBe(false);
   });
 });
 

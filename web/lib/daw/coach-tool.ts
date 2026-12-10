@@ -10,6 +10,8 @@ import {
   type SendKind,
   type ChannelId,
   sendKey,
+  plugKey,
+  type PlugKey,
   AUTO_TARGETS,
   BUS_IDS,
   BUS_UNITY,
@@ -227,7 +229,7 @@ const SONG_TOOL: Anthropic.Beta.BetaTool = {
 const FX_TOOL: Anthropic.Beta.BetaTool = {
   name: "scrivi_effetti",
   description:
-    "Imposta volume ed effetti dei canali (volume del fader, filtro DJ, riverbero, delay a 3/16), il routing nei bus (gruppi del mixer, come in FL), i plugin negli insert (per esempio un chorus sul lead) e scrive le automazioni del filtro e del volume nella canzone (per esempio il build: il filtro del master che si apre nelle battute prima del drop). Gli effetti valgono per tutta la traccia; le automazioni suonano in modalità Song e nell'export. Prima di chiamarlo spiega cosa fai e perché.",
+    "Imposta volume ed effetti dei canali (volume del fader, filtro DJ, riverbero, delay a 3/16), il routing nei bus (gruppi del mixer, come in FL), i plugin negli insert (per esempio un chorus sul lead) e scrive le automazioni (filtro, volume, send, manopole dei plugin) nella canzone (per esempio il build: il filtro del master che si apre nelle battute prima del drop). Gli effetti valgono per tutta la traccia; le automazioni suonano in modalità Song e nell'export. Prima di chiamarlo spiega cosa fai e perché.",
   input_schema: {
     type: "object",
     properties: {
@@ -261,10 +263,12 @@ const FX_TOOL: Anthropic.Beta.BetaTool = {
           properties: {
             parametro: {
               type: "string",
-              enum: ["filtro", "volume", "send"],
+              enum: ["filtro", "volume", "send", "plugin"],
               description:
-                "filtro (default; valori -1…1, bersagli master e canali) o volume (valori 0–1 come il fader; bersagli master, canali e bus bus1…bus4; per il master 1 = normale, per un bus 0.8 = invariato) o send (valori 0–1 come la manopola, bersaglio un canale, campo send: quale). Il volume serve per fade-in, fade-out e per far entrare uno strumento piano piano. Il send per far crescere un riverbero o un'eco in un punto: per esempio il delay del lead che sale nell'ultima battuta del build e torna a 0 sul drop.",
+                "filtro (default; valori -1…1, bersagli master e canali) o volume (valori 0–1 come il fader; bersagli master, canali e bus bus1…bus4; per il master 1 = normale, per un bus 0.8 = invariato) o send (valori 0–1 come la manopola, bersaglio un canale, campo send: quale). Il volume serve per fade-in, fade-out e per far entrare uno strumento piano piano. Il send per far crescere un riverbero o un'eco in un punto: per esempio il delay del lead che sale nell'ultima battuta del build e torna a 0 sul drop. plugin: una manopola di un plugin negli insert (campi slot e manopola; bersaglio canale, bus o master; valori 0–1 = dal minimo al massimo della manopola), per esempio il mix di un Riverbero che cresce nel break o il cutoff di un Auto filter che si apre nel build. Non si automatizzano: bits del Lo-fi, drive della Saturazione, size del Riverbero, time del Delay, threshold e range del De-esser.",
             },
+            slot: { type: "integer", minimum: 1, maximum: INSERT_SLOTS, description: "Solo con parametro plugin: lo slot dell'insert (1–8) dove c'è il plugin." },
+            manopola: { type: "string", description: "Solo con parametro plugin: l'id della manopola (per esempio mix, cutoff, depth, freq, gain)." },
             send: {
               type: "string",
               enum: ["riverbero", "delay", ...BUS_IDS],
@@ -524,6 +528,8 @@ export function createStudioWriter(current: Project, editing: Slot) {
         }
       }
       let lanes = 0;
+      // le corsie dei plugin le chiudo dopo i plugin: la chiave porta il tipo di plugin nello slot
+      const plugLanes: { target: MixTarget; slot: number; param: string; lane: (number | null)[] }[] = [];
       // un punto oltre la fine della canzone la allunga (fino al massimo), invece di andare perso
       let size = project.song.length;
       if (Array.isArray(raw.automazioni)) {
@@ -533,11 +539,14 @@ export function createStudioWriter(current: Project, editing: Slot) {
             if (Number.isInteger(pt?.battuta)) size = Math.max(size, songSize(pt.battuta as number));
           }
         }
-        for (const a of raw.automazioni as { bersaglio?: unknown; punti?: unknown; parametro?: unknown; send?: unknown }[]) {
+        for (const a of raw.automazioni as { bersaglio?: unknown; punti?: unknown; parametro?: unknown; send?: unknown; slot?: unknown; manopola?: unknown }[]) {
+          const plug = a?.parametro === "plugin";
           const vol = a?.parametro === "volume";
           const snd = a?.parametro === "send";
           const kind: SendKind | null = a?.send === "riverbero" ? "rev" : a?.send === "delay" ? "dly" : isBus(a?.send) ? a.send : null;
-          if (snd) {
+          if (plug) {
+            if (!MIX_TARGETS.includes(a?.bersaglio as MixTarget) || !Number.isInteger(a?.slot) || typeof a?.manopola !== "string") continue;
+          } else if (snd) {
             if (!kind || !CHANNEL_IDS.includes(a?.bersaglio as ChannelId)) continue;
           } else if (vol ? !MIX_TARGETS.includes(a?.bersaglio as MixTarget) : !AUTO_TARGETS.includes(a?.bersaglio as (typeof AUTO_TARGETS)[number])) continue;
           const lane: (number | null)[] = Array(size).fill(null);
@@ -549,7 +558,8 @@ export function createStudioWriter(current: Project, editing: Slot) {
               }
             }
           }
-          if (snd) sendAuto[sendKey(a.bersaglio as ChannelId, kind!)] = lane;
+          if (plug) plugLanes.push({ target: a.bersaglio as MixTarget, slot: (a.slot as number) - 1, param: a.manopola as string, lane });
+          else if (snd) sendAuto[sendKey(a.bersaglio as ChannelId, kind!)] = lane;
           else if (vol) volAuto[a.bersaglio as MixTarget] = lane;
           else automation[a.bersaglio as (typeof AUTO_TARGETS)[number]] = lane; // normalize toglie le corsie vuote
           lanes++;
@@ -569,6 +579,15 @@ export function createStudioWriter(current: Project, editing: Slot) {
             : null;
           plugins++;
         }
+      }
+      const plugAuto: Partial<Record<PlugKey, (number | null)[]>> = { ...project.plugAuto };
+      for (const x of plugLanes) {
+        const slot = inserts[x.target][x.slot];
+        if (!slot) {
+          lanes--;
+          continue;
+        }
+        plugAuto[plugKey(x.target, x.slot, slot.type, x.param)] = x.lane; // normalize scarta le manopole che non esistono
       }
       // bus: nome, volume e canali che ci entrano (un bus che riceve canali si vede nel mixer)
       const buses = structuredClone(project.buses);
@@ -603,7 +622,7 @@ export function createStudioWriter(current: Project, editing: Slot) {
           }
         }
       }
-      project = normalize({ ...project, song, fx, mixer, masterFilter, automation, volAuto, sendAuto, inserts, buses });
+      project = normalize({ ...project, song, fx, mixer, masterFilter, automation, volAuto, sendAuto, plugAuto, inserts, buses });
       names.push(label(raw.nome, "effetti"));
       return `Effetti scritti${lanes ? ` (${lanes} automazion${lanes === 1 ? "e" : "i"})` : ""}${plugins ? ` (${plugins} plugin)` : ""}${routed ? ` (${routed} canali instradati)` : ""}: ${label(raw.nome, "effetti")}`;
     }

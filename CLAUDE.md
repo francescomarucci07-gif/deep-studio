@@ -322,7 +322,15 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   (LUFS della voce − LUFS del beat), `voce_low_db` (energia sotto 150 Hz), `voce_sibilanti_db` (5–10 kHz). Arriva in
   `misure.voce`; il server la manda a Claude come blocco a sé `[Misure della voce]`; riga Voce nel riquadro delle misure.
   Il prompt (`crea-v35`) ha la sezione "Voce e tracce audio" (catena voce sui canali Audio con i plugin dello studio, livelli,
-  consigli di registrazione) e dice cosa lo studio non ha ancora (autotune: in FL Pitcher/Newtone).
+  consigli di registrazione).
+  **Intonazione delle clip** (10 dic, un autotune semplice, non in tempo reale): sezione Intonazione nel pannello della clip
+  (`ClipAudio.tsx`: Forza 0–100%, Velocità Naturale 80 ms / Media 25 / Robot 0, 🎯 Intona, ↩ Originale). `lib/daw/pitch.ts`:
+  `detectPitch` (YIN su una copia a 11 kHz, una misura ogni ~6 ms, 70–1000 Hz), `tuneRatios` (verso `nearestNote` nella
+  `project.key`, senza Scala il semitono; isteresi contro lo sfarfallio, la Velocità è un filtro), `psola` (periodi tagliati sui
+  picchi e rimessi più vicini o lontani: stessa durata), `intonation` (cent medi dalla nota). `tuneClip` in `useStudio.tsx` parte
+  sempre dall'originale, salva una copia MP3 "… · intonata" in I miei sample (`saveSample`, lo stesso salvataggio delle
+  registrazioni) e la clip passa a quella con `clip.orig` (la registrazione di prima) e `clip.tune` (la forza); `untuneClip` torna
+  all'originale. 60 s di voce ≈ 1 s di calcolo. Coach `crea-v37`; test `pitch.test.ts`, `registra-song.spec.ts`.
   **De-esser** (10 dic, 13° plugin, `deesser` in `plugins.ts`, gruppo EQ e dinamica): crossover Linkwitz-Riley (due biquad per
   banda; nel Web Audio il Q di lowpass/highpass è in dB: Butterworth = -3,01) a `freq` 3–10 kHz; solo la banda alta passa da un
   gain abbassato da un rilevatore fatto a mano (valore assoluto → lowpass 60 Hz → `deessCurve`, ratio 4:1, al massimo `range` dB),
@@ -341,7 +349,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   audio, sbloccato al primo tocco (`unlockVoice`: sul telefono prima l'audio veniva bloccato e partiva la voce del browser).
   La voce del browser solo se scelta o con ElevenLabs non configurato (503); se ElevenLabs non risponde: silenzio.
   `/api/voce` è fuori dal middleware (una risposta con il cookie di sessione non deve finire nella cache condivisa).
-- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples (anche MP3), stretch, audio-input, measure-voice, plugins (de-esser); `vitest.config.mts`; clip audio in project.test, mic-recorder);
+- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples (anche MP3), stretch, audio-input, measure-voice, plugins (de-esser), pitch (intonazione); `vitest.config.mts`; clip audio in project.test, mic-recorder);
   `e2e/` con Playwright (registra-song usa il microfono finto di Chromium; `playwright.config.ts`: fa la build con un Supabase finto e apre `/prova-studio`, una pagina
   che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|sample|sample-link|sample-mp3|ascolta-sample|esercizio|esercizio-loggato|esercizio-copiato|studente|consegne|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
   la rete verso database e coach è finta, aiuti in `aiuto.ts`). Le prove controllano risultati, non millisecondi.

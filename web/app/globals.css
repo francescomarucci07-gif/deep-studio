@@ -3383,3 +3383,10 @@ body:has(.ds-glow) {
   cursor: ew-resize;
   touch-action: none; /* sul telefono il dito trascina il bordo, non la pagina */
 }
+
+/* Intonazione nel pannello della clip audio: una sezione a sé, sotto i fade */
+.ds-clip-tune {
+  margin-top: var(--ds-space-2);
+  padding-left: 10px;
+  border-left: 2px solid var(--ds-accent);
+}

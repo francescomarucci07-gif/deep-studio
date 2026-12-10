@@ -16,6 +16,7 @@ import {
   songLength,
   songSeconds,
 } from "@/lib/daw/project";
+import { keyName } from "@/lib/daw/scale";
 import { ClipAudio } from "./ClipAudio";
 import { ClipOnda } from "./ClipOnda";
 import { RegistraAudio } from "./RegistraAudio";
@@ -41,6 +42,8 @@ export function SongView({ studio }: { studio: Studio }) {
     setClip,
     removeClip,
     previewClip,
+    tuneClip,
+    untuneClip,
     engine,
     audioRec,
     openAudioRec,
@@ -241,6 +244,9 @@ export function SongView({ studio }: { studio: Studio }) {
           onPreview={() => open && previewClip(open.id)}
           onStop={() => engine().stopPreview()}
           onClose={() => setClipOpen(null)}
+          scala={project.key ? keyName(project.key) : null}
+          onTune={(forza, ms) => (open ? tuneClip(open.id, forza, ms) : Promise.resolve({ errore: "La clip non c'è più." }))}
+          onUntune={() => open && untuneClip(open.id)}
         />
       )}
       {audioRec && (

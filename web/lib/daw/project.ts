@@ -54,8 +54,12 @@ export type Clip = {
   fadeIn?: number;
   fadeOut?: number;
   pub?: string;
+  // intonata: orig = la registrazione di prima (resta in I miei sample, si torna lì con un clic), tune = la forza usata (%)
+  orig?: ClipSource;
+  tune?: number;
 };
-export type ClipPatch = Partial<Pick<Clip, "bar" | "track" | "start" | "end" | "gain" | "shift" | "fadeIn" | "fadeOut">>;
+export type ClipSource = { sample: string; path: string; nome: string };
+export type ClipPatch = Partial<Pick<Clip, "bar" | "track" | "start" | "end" | "gain" | "shift" | "fadeIn" | "fadeOut" | "sample" | "path" | "nome" | "orig" | "tune">>;
 export const CLIP_MAX_SHIFT = 0.5;
 export const CLIP_MAX_FADE = 8;
 export const clipSeconds = (c: Clip) => Math.max(0.01, (c.end > c.start ? c.end : c.durata) - c.start);
@@ -461,6 +465,12 @@ export function normClips(v: unknown, songBars: number): Clip[] | undefined {
       ...optional("shift", Math.round(clamp(x.shift, -CLIP_MAX_SHIFT, CLIP_MAX_SHIFT, 0) * 1000) / 1000),
       ...optional("fadeIn", Math.round(clamp(x.fadeIn, 0, CLIP_MAX_FADE, 0) * 100) / 100),
       ...optional("fadeOut", Math.round(clamp(x.fadeOut, 0, CLIP_MAX_FADE, 0) * 100) / 100),
+      ...(x.orig && typeof x.orig === "object" && typeof x.orig.path === "string" && SAMPLE_PATH.test(x.orig.path) && typeof x.orig.sample === "string"
+        ? {
+            orig: { sample: x.orig.sample.slice(0, 40), path: x.orig.path, nome: typeof x.orig.nome === "string" ? x.orig.nome.slice(0, 60) : "Audio" },
+            ...optional("tune", Math.round(clamp(x.tune, 0, 100, 0))),
+          }
+        : {}),
       ...(typeof x.pub === "string" && /^[A-Za-z0-9_-]{16,40}\/clip-[A-Za-z0-9_-]{1,24}\.(wav|mp3)$/.test(x.pub) ? { pub: x.pub } : {}),
     });
   }
@@ -937,7 +947,7 @@ export function describe(p: Project, title: string, editing: Slot) {
     ...(p.clips
       ? [
           `Clip audio nella Song (registrazioni del producer sulle tracce aud1–aud4, suonano alla loro velocità solo in Song; tu non le senti e non le puoi scrivere, puoi consigliare dove metterle, tagli, volume ed effetti del canale): ${p.clips
-            .map((c) => `"${c.nome}" su ${c.track}, battute ${c.bar + 1}–${clipEndBar(c, p.bpm)} (${clipSeconds(c).toFixed(1)} s${c.gain !== 1 ? `, volume clip ${Math.round(c.gain * 100)}%` : ""}${c.shift ? `, spostata di ${Math.round(c.shift * 1000)} ms` : ""}${c.fadeIn ? `, fade in ${c.fadeIn} s` : ""}${c.fadeOut ? `, fade out ${c.fadeOut} s` : ""})`)
+            .map((c) => `"${c.nome}" su ${c.track}, battute ${c.bar + 1}–${clipEndBar(c, p.bpm)} (${clipSeconds(c).toFixed(1)} s${c.gain !== 1 ? `, volume clip ${Math.round(c.gain * 100)}%` : ""}${c.shift ? `, spostata di ${Math.round(c.shift * 1000)} ms` : ""}${c.fadeIn ? `, fade in ${c.fadeIn} s` : ""}${c.fadeOut ? `, fade out ${c.fadeOut} s` : ""}${c.orig ? `, intonata (forza ${c.tune ?? 0}%)` : ""})`)
             .join("; ")}.`,
         ]
       : []),

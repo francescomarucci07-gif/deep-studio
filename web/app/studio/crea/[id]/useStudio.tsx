@@ -86,6 +86,17 @@ import { setSampleBuffer } from "@/lib/daw/sample-buffers";
 import { MicRecorder } from "@/lib/daw/mic-recorder";
 import { encodeMp3, MP3_KBPS } from "@/lib/daw/mp3";
 import { SAMPLE_MAX_SECONDS, toSampleRate, trimEnd } from "@/lib/daw/samples";
+import { tuneVoice } from "@/lib/daw/pitch";
+
+// i canali di un buffer in uno solo (le registrazioni dello studio sono già mono)
+function mixDown(b: AudioBuffer) {
+  const out = new Float32Array(b.length);
+  for (let c = 0; c < b.numberOfChannels; c++) {
+    const d = b.getChannelData(c);
+    for (let i = 0; i < out.length; i++) out[i] += d[i] / b.numberOfChannels;
+  }
+  return out;
+}
 import {
   CHANNELS,
   PADS,
@@ -725,32 +736,66 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
       const pcm = await toSampleRate(trimEnd(data, sampleRate), sampleRate, SAMPLE_RATE);
       if (pcm.length < SAMPLE_RATE * 0.2) return fail("Non ho sentito niente: prova più vicino al microfono.");
       const clip = pcm.slice(0, SAMPLE_MAX_SECONDS * SAMPLE_RATE);
-      const db = createClient();
-      if (!userId) return fail("Serve il login per salvare la registrazione.");
-      const id = crypto.randomUUID();
-      const path = `${userId}/${id}.mp3`;
-      // la metto subito tra i suoni pronti: si sente senza riscaricarla (ed è già senza il ritardo dell'MP3)
-      const buf = new AudioBuffer({ length: clip.length, numberOfChannels: 1, sampleRate: SAMPLE_RATE });
-      buf.copyToChannel(clip, 0);
-      setSampleBuffer(path, buf);
-      const file = await encodeMp3([clip], SAMPLE_RATE, MP3_KBPS);
-      const up = await db.storage.from("samples").upload(path, file, { contentType: "audio/mpeg" });
-      if (up.error) return fail(`Non sono riuscito a salvarla: ${up.error.message}`);
       const quando = new Date().toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-      const nome = `Rec battuta ${cur.bar + 1} · ${quando}`;
-      const durata = Math.round((clip.length / SAMPLE_RATE) * 1000) / 1000;
-      const ins = await db.from("samples").insert({ id, nome, durata, bytes: file.size, path });
-      if (ins.error) {
-        await db.storage.from("samples").remove([path]);
-        return fail(ins.error.message);
-      }
-      const clipId = addClip({ id, path, nome, durata }, cur.bar, cur.track);
+      const saved = await saveSample(clip, `Rec battuta ${cur.bar + 1} · ${quando}`);
+      if ("errore" in saved) return fail(saved.errore);
+      const clipId = addClip(saved, cur.bar, cur.track);
       setAudioRec({ stato: "pronto", bar: cur.bar, track: cur.track, clip: clipId ?? undefined });
     } catch (err) {
       fail(`Qualcosa non ha funzionato: ${err instanceof Error ? err.message : "errore"}`);
     }
   };
   finishRef.current = finishAudioRec;
+
+  // salva un audio mono a 44,1 kHz in I miei sample (MP3, come le registrazioni) e lo mette subito tra i suoni pronti
+  type Saved = { id: string; path: string; nome: string; durata: number };
+  const saveSample = async (data: Float32Array<ArrayBuffer>, nome: string): Promise<Saved | { errore: string }> => {
+    if (!userId) return { errore: "Serve il login per salvare la registrazione." };
+    const db = createClient();
+    const id = crypto.randomUUID();
+    const path = `${userId}/${id}.mp3`;
+    // si sente senza riscaricarla (ed è già senza il ritardo dell'MP3)
+    const buf = new AudioBuffer({ length: data.length, numberOfChannels: 1, sampleRate: SAMPLE_RATE });
+    buf.copyToChannel(data, 0);
+    setSampleBuffer(path, buf);
+    const file = await encodeMp3([data], SAMPLE_RATE, MP3_KBPS);
+    const up = await db.storage.from("samples").upload(path, file, { contentType: "audio/mpeg" });
+    if (up.error) return { errore: `Non sono riuscito a salvarla: ${up.error.message}` };
+    const durata = Math.round((data.length / SAMPLE_RATE) * 1000) / 1000;
+    const ins = await db.from("samples").insert({ id, nome, durata, bytes: file.size, path });
+    if (ins.error) {
+      await db.storage.from("samples").remove([path]);
+      return { errore: ins.error.message };
+    }
+    return { id, path, nome, durata };
+  };
+
+  // Intona una clip: parte sempre dalla registrazione originale, la corregge verso la scala del progetto e la salva come
+  // sample nuovo ("… · intonata"). La clip passa al sample nuovo e ricorda l'originale per tornarci.
+  const tuneClip = async (id: string, strength: number, speedMs: number) => {
+    const c = projectRef.current.clips?.find((x) => x.id === id);
+    if (!c) return { errore: "La clip non c'è più." };
+    const src = c.orig ?? { sample: c.sample, path: c.path, nome: c.nome };
+    const buf = await loadSample(src.path);
+    if (!buf) return { errore: "Non riesco a leggere la registrazione." };
+    await new Promise((r) => setTimeout(r, 30)); // lascio disegnare "Intono…" prima del calcolo
+    const mono = buf.numberOfChannels === 1 ? buf.getChannelData(0) : mixDown(buf);
+    const pcm = buf.sampleRate === SAMPLE_RATE ? mono : await toSampleRate(mono, buf.sampleRate, SAMPLE_RATE);
+    const { data, prima } = tuneVoice(pcm, SAMPLE_RATE, { key: projectRef.current.key, strength, speedMs });
+    const saved = await saveSample(data, `${src.nome.slice(0, 48)} · intonata`);
+    if ("errore" in saved) return saved;
+    lastEdit.current = 0;
+    setClip(id, { sample: saved.id, path: saved.path, nome: saved.nome, orig: src, tune: Math.round(strength * 100) });
+    return { prima };
+  };
+  // torna alla registrazione di prima (quella intonata resta in I miei sample)
+  const untuneClip = (id: string) => {
+    const c = projectRef.current.clips?.find((x) => x.id === id);
+    if (!c?.orig) return;
+    lastEdit.current = 0;
+    void loadSample(c.orig.path);
+    setClip(id, { ...c.orig, orig: undefined, tune: undefined });
+  };
   // il livello del microfono mentre registri (null = non sto registrando)
   const micLevel = () => micRef.current?.mic.level() ?? null;
   // lo Stop (o la barra spaziatrice) mentre registri chiude la registrazione
@@ -1463,6 +1508,8 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     setClip,
     removeClip,
     previewClip,
+    tuneClip,
+    untuneClip,
     setSampleSlot,
     removeSample,
     missingSamples,

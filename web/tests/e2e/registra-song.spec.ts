@@ -15,12 +15,14 @@ test("● Registra audio: count-in, registro sopra la canzone, diventa una clip"
   await apri(page);
   const caricati: string[] = [];
   let riga: Record<string, unknown> | null = null;
+  const righe: Record<string, unknown>[] = [];
   await page.route("**/storage/v1/object/samples/**", (r) => {
     caricati.push(new URL(r.request().url()).pathname);
     return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ Key: "samples/x" }) });
   });
   await page.route("**/rest/v1/samples*", (r) => {
     riga = r.request().postDataJSON();
+    righe.push(riga!);
     return r.fulfill({ status: 201, contentType: "application/json", body: "" });
   });
 
@@ -57,6 +59,19 @@ test("● Registra audio: count-in, registro sopra la canzone, diventa una clip"
   const durata = Number((riga as unknown as { durata: number }).durata);
   expect(durata).toBeGreaterThan(1);
   expect(durata).toBeLessThan(6);
+  // l'intonazione: una copia intonata diventa un sample nuovo, la clip passa a quella e ricorda l'originale
+  await expect(clip.getByRole("group", { name: /Intonazione/ })).toContainText("non ha una Scala");
+  await clip.getByLabel(/Forza/).fill("100");
+  await clip.getByRole("button", { name: "Robot" }).click();
+  await clip.getByRole("button", { name: "🎯 Intona" }).click();
+  await expect(clip.getByRole("status")).toContainText("Fatto", { timeout: 15000 });
+  await expect(page.getByRole("dialog", { name: /· intonata$/ })).toBeVisible();
+  expect(caricati).toHaveLength(2);
+  expect(righe[1]).toMatchObject({ nome: expect.stringMatching(/^Rec battuta 1 · .* · intonata$/), durata });
+  await expect(clip.getByRole("group", { name: /Intonazione/ })).toContainText("forza 100%");
+  await clip.getByRole("button", { name: "↩ Originale" }).click();
+  await expect(page.getByRole("dialog", { name: /Clip audio · Rec battuta 1/ })).not.toHaveAccessibleName(/intonata/);
+  await expect(clip.getByRole("button", { name: "🎯 Intona" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(song.locator('.hw-clip[data-track="aud3"]').first()).toBeVisible();
   // la canzone è tornata ferma

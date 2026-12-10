@@ -362,6 +362,14 @@ describe("clip: a tempo e dissolvenze", () => {
     expect(d.shift).toBe(-CLIP_MAX_SHIFT);
     expect("fadeIn" in d).toBe(false);
   });
+  it("una clip intonata ricorda l'originale (solo se il percorso è valido) e la forza", () => {
+    const orig = { sample: "s0", path: "00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000003.mp3", nome: "Voce" };
+    const [c] = normClips([{ ...base, nome: "Voce · intonata", orig, tune: 150 }], 16)!;
+    expect(c.orig).toEqual(orig);
+    expect(c.tune).toBe(100);
+    const [d] = normClips([{ ...base, orig: { ...orig, path: "../altro.mp3" }, tune: 80 }], 16)!;
+    expect("orig" in d || "tune" in d).toBe(false);
+  });
   it("lo spostamento allunga la clip nelle battute", () => {
     // 120 BPM: una battuta = 2 s; 4 s = 2 battute, +0,5 s = 3
     expect(clipEndBar({ ...base }, 120)).toBe(2);

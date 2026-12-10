@@ -374,7 +374,7 @@ export const LESSONS: Lesson[] = [
     steps: [
       {
         text: "Vai nella Song, metti il marker ▶ dove vuoi entrare e premi ● Registra audio: scegli l'ingresso, controlla che la barra del livello non diventi rossa, poi Registra e canta. Stop quando hai finito.",
-        hint: "Dopo il count-in la canzone parte dal marker e tu canti sopra. Se non hai una frase, basta un \"hey\" o un \"oh\" ogni battuta. La registrazione finisce in I miei sample e diventa una clip sulla traccia Audio.",
+        hint: "Dopo il count-in la canzone parte dal marker e tu canti sopra. Se non hai una frase, basta un \"hey\" o un \"oh\" ogni battuta. La registrazione finisce in I miei sample e diventa una clip sulla traccia Audio; se qualche nota è calante, clic sulla clip e 🎯 Intona.",
         view: "song",
         done: (c) => (c.project.clips?.length ?? 0) > 0,
       },

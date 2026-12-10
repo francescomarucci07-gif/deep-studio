@@ -25,6 +25,9 @@ export function ClipAudio({
   onPreview,
   onStop,
   onClose,
+  scala,
+  onTune,
+  onUntune,
 }: {
   clip: Clip | undefined; // undefined = clip nuova: scegli la registrazione
   bpm: number;
@@ -36,6 +39,9 @@ export function ClipAudio({
   onPreview: () => void;
   onStop: () => void;
   onClose: () => void;
+  scala: string | null; // la Scala del progetto ("La minore"), null = nessuna
+  onTune: (strength: number, speedMs: number) => Promise<{ prima?: { cents: number } | null; errore?: string }>;
+  onUntune: () => void;
 }) {
   const [list, setList] = useState<Row[] | null>(null);
   const [errore, setErrore] = useState("");
@@ -219,6 +225,8 @@ export function ClipAudio({
               />
             </div>
 
+            <Intonazione clip={clip} scala={scala} onTune={onTune} onUntune={onUntune} />
+
             <p className="ds-meta">
               Suona alla sua velocità (a {bpm} BPM una battuta dura {sec(barSeconds(bpm))}): registrala sopra il beat a questo tempo.
             </p>
@@ -244,6 +252,104 @@ export function ClipAudio({
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+const SPEEDS = [
+  { ms: 80, label: "Naturale", hint: "corregge piano: restano scivolate e vibrato" },
+  { ms: 25, label: "Media", hint: "più precisa, si sente appena" },
+  { ms: 0, label: "Robot", hint: "salta subito sulla nota: l'effetto autotune delle hit" },
+];
+
+// La correzione dell'intonazione: porta la voce sulle note della scala del progetto (un autotune semplice, non in tempo reale:
+// calcola una copia intonata e la clip passa a quella; l'originale resta e ci si torna con un clic).
+function Intonazione({
+  clip,
+  scala,
+  onTune,
+  onUntune,
+}: {
+  clip: Clip;
+  scala: string | null;
+  onTune: (strength: number, speedMs: number) => Promise<{ prima?: { cents: number } | null; errore?: string }>;
+  onUntune: () => void;
+}) {
+  const [forza, setForza] = useState(clip.tune ?? 80);
+  const [speed, setSpeed] = useState(80);
+  const [stato, setStato] = useState<{ fase: "pronto" | "intono" | "fatto" | "errore"; testo?: string }>({ fase: "pronto" });
+  const intona = async () => {
+    setStato({ fase: "intono" });
+    try {
+      const r = await onTune(forza / 100, speed);
+      if (r.errore) return setStato({ fase: "errore", testo: r.errore });
+      setStato({
+        fase: "fatto",
+        testo: r.prima
+          ? `Fatto. Prima eri in media a ${r.prima.cents} cent dalla nota giusta (sotto 15 non si sente). Premi ▶ Prova.`
+          : "Fatto, ma non ho trovato note cantate: funziona su una voce sola, non su accordi o rumori.",
+      });
+    } catch (e) {
+      setStato({ fase: "errore", testo: e instanceof Error ? e.message : "errore" });
+    }
+  };
+  return (
+    <div className="ds-clip-tune" role="group" aria-labelledby="ds-clip-tune">
+      <span className="ds-label" id="ds-clip-tune">
+        Intonazione {clip.orig ? `· intonata (forza ${clip.tune ?? 0}%)` : ""}
+      </span>
+      <p className="ds-meta">
+        {scala
+          ? `Porta la voce sulle note della scala del progetto: ${scala}.`
+          : "Il progetto non ha una Scala: porto la voce sul semitono più vicino. Per le note giuste scegli la Scala nel Roll (o premi Trova)."}{" "}
+        Funziona su una voce sola.
+      </p>
+      <label className="ds-label" htmlFor="ds-clip-forza">
+        Forza: {forza}%
+      </label>
+      <input
+        id="ds-clip-forza"
+        type="range"
+        className="ds-smp-range"
+        min={0}
+        max={100}
+        step={5}
+        value={forza}
+        onChange={(e) => setForza(Number(e.target.value))}
+      />
+      <div className="ds-smp-fit" role="group" aria-label="Velocità della correzione">
+        {SPEEDS.map((v) => (
+          <button key={v.ms} type="button" className="hw-btn hw-btn--small" aria-pressed={speed === v.ms} title={v.hint} onClick={() => setSpeed(v.ms)}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+      <div className="ds-tour-actions">
+        <button type="button" className="hw-btn hw-btn--small ds-tour-next" disabled={stato.fase === "intono"} onClick={() => void intona()}>
+          {stato.fase === "intono" ? "Intono…" : clip.orig ? "🎯 Intona di nuovo" : "🎯 Intona"}
+        </button>
+        {clip.orig && (
+          <button
+            type="button"
+            className="hw-btn hw-btn--small"
+            disabled={stato.fase === "intono"}
+            onClick={() => {
+              onUntune();
+              setStato({ fase: "pronto" });
+            }}
+          >
+            ↩ Originale
+          </button>
+        )}
+      </div>
+      {stato.testo && (
+        <p className={stato.fase === "errore" ? "ds-message" : "ds-meta"} data-tone={stato.fase === "errore" ? "error" : undefined} role="status">
+          {stato.testo}
+        </p>
+      )}
+      {clip.orig && stato.fase !== "fatto" && (
+        <p className="ds-meta">La versione intonata è un sample nuovo in I miei sample; l&apos;originale resta lì.</p>
+      )}
     </div>
   );
 }

@@ -246,6 +246,22 @@ export const AUTO_TARGETS: AutoTarget[] = ["master", ...CHANNEL_IDS];
 export const MIX_TARGETS: MixTarget[] = [...AUTO_TARGETS, ...BUS_IDS];
 export type Lane = (number | null)[];
 
+// Automazioni dei send (10 dic): una corsia per canale e per send, 0–1 come la manopola. Chiave "canale.send":
+// "clap.rev" (send di riverbero), "lead.dly" (send di delay), "chords.bus2" (send verso un bus).
+export const SEND_KINDS = ["rev", "dly", ...BUS_IDS] as const;
+export type SendKind = (typeof SEND_KINDS)[number];
+export type SendKey = `${ChannelId}.${SendKind}`;
+export const sendKey = (ch: ChannelId, kind: SendKind) => `${ch}.${kind}` as SendKey;
+export const SEND_KEYS: SendKey[] = CHANNEL_IDS.flatMap((c) => SEND_KINDS.map((k) => sendKey(c, k)));
+export function parseSendKey(key: string): { ch: ChannelId; kind: SendKind } | null {
+  const [ch, kind] = key.split(".");
+  return CHANNEL_IDS.includes(ch as ChannelId) && SEND_KINDS.includes(kind as SendKind) ? { ch: ch as ChannelId, kind: kind as SendKind } : null;
+}
+// il valore del send fuori dall'automazione (la manopola)
+export function sendValue(p: Project, ch: ChannelId, kind: SendKind) {
+  return kind === "rev" ? p.fx[ch].reverb : kind === "dly" ? p.fx[ch].delay : (p.mixer[ch].sends?.[kind] ?? 0);
+}
+
 export type Pattern = {
   drums: Record<DrumId, boolean[]>;
   bass: (number | null)[]; // una nota MIDI per step, oppure null
@@ -396,6 +412,7 @@ export type Project = {
   automation: Partial<Record<AutoTarget, Lane>>;
   // automazioni del volume (fader 0–1 per battuta; per i bus BUS_UNITY = volume invariato, per il master 1 = normale)
   volAuto?: Partial<Record<MixTarget, Lane>>;
+  sendAuto?: Partial<Record<SendKey, Lane>>; // automazioni dei send (vedi SEND_KINDS)
   inserts: Record<MixTarget, (PluginSlot | null)[]>; // i plugin di master, canali e bus, INSERT_SLOTS slot
   buses: Record<BusId, Bus>;
   sidechain: boolean; // il kick abbassa il basso
@@ -585,6 +602,11 @@ export function resizeSong(p: Project, bars: number) {
     const l = fit(lane) as Lane;
     if (l.some((v) => v !== null)) p.volAuto[t] = l;
     else delete p.volAuto[t];
+  }
+  for (const k of Object.keys(p.sendAuto ?? {}) as SendKey[]) {
+    const l = fit(p.sendAuto![k]!) as Lane;
+    if (l.some((v) => v !== null)) p.sendAuto![k] = l;
+    else delete p.sendAuto![k];
   }
 }
 
@@ -855,6 +877,7 @@ export function normalize(raw: unknown): Project {
     masterFilter: clamp(r.masterFilter, -1, 1, 0),
     automation: cleanLanes(r.automation, AUTO_TARGETS, song.length, -1),
     volAuto: cleanLanes(r.volAuto, MIX_TARGETS, song.length, 0),
+    ...(Object.keys(cleanLanes(r.sendAuto, SEND_KEYS, song.length, 0)).length ? { sendAuto: cleanLanes(r.sendAuto, SEND_KEYS, song.length, 0) } : {}),
     inserts: Object.fromEntries(
       MIX_TARGETS.map((t) => [t, Array.from({ length: INSERT_SLOTS }, (_, i) => normalizeSlot(r.inserts?.[t]?.[i]))]),
     ) as Project["inserts"],
@@ -1050,6 +1073,13 @@ export function describe(p: Project, title: string, editing: Slot) {
           .join("; ")}`
       : "Automazioni del volume: nessuna.",
   );
+  const sends = (Object.keys(p.sendAuto ?? {}) as SendKey[]).filter((k) => p.sendAuto?.[k]);
+  if (sends.length)
+    lines.push(
+      `Automazioni dei send (0–1 come la manopola; canale.rev = send di riverbero, canale.dly = delay, canale.busN = send al bus): ${sends
+        .map((k) => `${k}: ${(p.sendAuto?.[k] as Lane).flatMap((v, b) => (v === null ? [] : [`${b + 1}=${v.toFixed(2)}`])).join(" ")}`)
+        .join("; ")}`,
+    );
   // i plugin negli slot (solo quelli pieni)
   const plugins = MIX_TARGETS.flatMap((t) =>
     p.inserts[t].flatMap((slot, i) =>

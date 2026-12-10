@@ -27,6 +27,9 @@ import {
   type SampleSlot,
   LEAD_VOICES,
   setSend,
+  sendKey,
+  sendValue,
+  type SendKind,
   LEADS,
   NOTE_PREFIX,
   isLeadInst,
@@ -284,7 +287,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
   useEffect(() => () => engineRef.current?.close(), []);
   useEffect(() => {
     engineRef.current?.applyMixer();
-  }, [project.mixer, project.bpm, project.fx, project.masterFilter, project.automation, project.volAuto, project.inserts, project.buses]);
+  }, [project.mixer, project.bpm, project.fx, project.masterFilter, project.automation, project.volAuto, project.sendAuto, project.inserts, project.buses]);
 
   // Annulla / Ripeti (useHistory.ts)
   const { lastEdit, hist, remember, undoEdit, redoEdit } = useHistory(projectRef, setProject);
@@ -1185,12 +1188,19 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
 
   // automazione: un punto per battuta (null = nessun punto). Una corsia senza punti sparisce.
   // Cosa si automatizza: il filtro (master e canali) o il volume (master, canali e bus)
-  const [autoParam, setAutoParam] = useState<"filter" | "volume">("filter");
+  // o un send (riverbero, delay, send ai bus) di un canale
+  const [autoParam, setAutoParam] = useState<"filter" | "volume" | "send">("filter");
   const [volTarget, setVolTarget] = useState<MixTarget>("master");
+  const [sendCh, setSendCh] = useState<ChannelId>("clap");
+  const [sendKind, setSendKind] = useState<SendKind>("rev");
   const isVol = autoParam === "volume";
-  const lane = isVol ? project.volAuto?.[volTarget] : project.automation[autoTarget];
+  const isSend = autoParam === "send";
+  const sendLaneKey = sendKey(sendCh, sendKind);
+  const lane = isSend ? project.sendAuto?.[sendLaneKey] : isVol ? project.volAuto?.[volTarget] : project.automation[autoTarget];
   // prima del primo punto vale la manopola o il fader
-  const autoBase = isVol
+  const autoBase = isSend
+    ? sendValue(project, sendCh, sendKind)
+    : isVol
     ? volTarget === "master"
       ? 1
       : isBus(volTarget)
@@ -1199,16 +1209,17 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     : autoTarget === "master"
       ? project.masterFilter
       : project.fx[autoTarget].filter;
-  const autoMin = isVol ? 0 : -1;
-  const autoLabel = (v: number) => (isVol ? pct(v) : filterLabel(v));
+  const autoMin = isVol || isSend ? 0 : -1;
+  const autoLabel = (v: number) => (isVol || isSend ? pct(v) : filterLabel(v));
   const setPoint = (b: number, v: number | null) =>
     update((p) => {
-      const lanes = (isVol ? (p.volAuto ??= {}) : p.automation) as Partial<Record<string, (number | null)[]>>;
-      const key = isVol ? volTarget : autoTarget;
+      const lanes = (isSend ? (p.sendAuto ??= {}) : isVol ? (p.volAuto ??= {}) : p.automation) as Partial<Record<string, (number | null)[]>>;
+      const key = isSend ? sendLaneKey : isVol ? volTarget : autoTarget;
       const l = lanes[key] ?? Array(p.song.length).fill(null);
       l[b] = v;
       if (l.some((x) => x !== null)) lanes[key] = l;
       else delete lanes[key];
+      if (p.sendAuto && !Object.keys(p.sendAuto).length) delete p.sendAuto;
     });
   // durante il play la striscia dell'automazione segue la battuta che suona (solo in orizzontale)
   const autoScroll = useRef<HTMLDivElement>(null);
@@ -1228,13 +1239,17 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     const full =
       project.song.slice(from).some(Boolean) ||
       AUTO_TARGETS.some((t) => project.automation[t]?.slice(from).some((v) => v !== null)) ||
-      MIX_TARGETS.some((t) => project.volAuto?.[t]?.slice(from).some((v) => v !== null));
+      MIX_TARGETS.some((t) => project.volAuto?.[t]?.slice(from).some((v) => v !== null)) ||
+      Object.values(project.sendAuto ?? {}).some((l) => l?.slice(from).some((v) => v !== null));
     if (full && !window.confirm(`Le battute ${from + 1}–${project.song.length} non sono vuote: le tolgo?`)) return;
     update((p) => resizeSong(p, p.song.length - 4));
   };
   const clearLane = () =>
     update((p) => {
-      if (isVol) delete p.volAuto?.[volTarget];
+      if (isSend) {
+        delete p.sendAuto?.[sendLaneKey];
+        if (p.sendAuto && !Object.keys(p.sendAuto).length) delete p.sendAuto;
+      } else if (isVol) delete p.volAuto?.[volTarget];
       else delete p.automation[autoTarget];
     });
 
@@ -1351,7 +1366,9 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
       for (const id of CHANNEL_IDS) {
         if (p.mixer[id].out === b) p.mixer[id].out = "master";
         if (p.mixer[id].sends?.[b]) setSend(p.mixer[id], b, 0); // e i send verso quel bus si tolgono
+        delete p.sendAuto?.[sendKey(id, b)]; // con le loro automazioni
       }
+      if (p.sendAuto && !Object.keys(p.sendAuto).length) delete p.sendAuto;
       // i bus che uscivano lì tornano al master, e lui stesso riparte dal master se lo riapri
       for (const x of BUS_IDS) if (p.buses[x].out === b) delete p.buses[x].out;
       delete p.buses[b].out;
@@ -1567,6 +1584,11 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     holds,
     id,
     isVol,
+    isSend,
+    sendCh,
+    setSendCh,
+    sendKind,
+    setSendKind,
     keyChord,
     keyHit,
     keyInst,

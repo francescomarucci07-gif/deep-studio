@@ -6,6 +6,10 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { KIT_IDS, KITS } from "./kits";
 import { defaultSlot, INSERT_SLOTS, isPluginType, normalizeSlot, pluginParams, PLUGIN_TYPES, PLUGINS } from "./plugins";
 import {
+  type SendKey,
+  type SendKind,
+  type ChannelId,
+  sendKey,
   AUTO_TARGETS,
   BUS_IDS,
   BUS_UNITY,
@@ -257,9 +261,14 @@ const FX_TOOL: Anthropic.Beta.BetaTool = {
           properties: {
             parametro: {
               type: "string",
-              enum: ["filtro", "volume"],
+              enum: ["filtro", "volume", "send"],
               description:
-                "filtro (default; valori -1…1, bersagli master e canali) o volume (valori 0–1 come il fader; bersagli master, canali e bus bus1…bus4; per il master 1 = normale, per un bus 0.8 = invariato). Il volume serve per fade-in, fade-out e per far entrare uno strumento piano piano.",
+                "filtro (default; valori -1…1, bersagli master e canali) o volume (valori 0–1 come il fader; bersagli master, canali e bus bus1…bus4; per il master 1 = normale, per un bus 0.8 = invariato) o send (valori 0–1 come la manopola, bersaglio un canale, campo send: quale). Il volume serve per fade-in, fade-out e per far entrare uno strumento piano piano. Il send per far crescere un riverbero o un'eco in un punto: per esempio il delay del lead che sale nell'ultima battuta del build e torna a 0 sul drop.",
+            },
+            send: {
+              type: "string",
+              enum: ["riverbero", "delay", ...BUS_IDS],
+              description: "Solo con parametro send: il send di riverbero, quello di delay o il send verso un bus (bus1…bus4, deve essere nel mixer).",
             },
             bersaglio: { type: "string", enum: [...MIX_TARGETS] },
             punti: {
@@ -497,6 +506,7 @@ export function createStudioWriter(current: Project, editing: Slot) {
       let masterFilter = project.masterFilter;
       const automation = { ...project.automation };
       const volAuto = { ...project.volAuto };
+      const sendAuto: Partial<Record<SendKey, (number | null)[]>> = { ...project.sendAuto };
       if (Array.isArray(raw.effetti)) {
         for (const e of raw.effetti as { canale?: unknown; volume?: unknown; filtro?: unknown; riverbero?: unknown; delay?: unknown }[]) {
           const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
@@ -523,9 +533,13 @@ export function createStudioWriter(current: Project, editing: Slot) {
             if (Number.isInteger(pt?.battuta)) size = Math.max(size, songSize(pt.battuta as number));
           }
         }
-        for (const a of raw.automazioni as { bersaglio?: unknown; punti?: unknown; parametro?: unknown }[]) {
+        for (const a of raw.automazioni as { bersaglio?: unknown; punti?: unknown; parametro?: unknown; send?: unknown }[]) {
           const vol = a?.parametro === "volume";
-          if (vol ? !MIX_TARGETS.includes(a?.bersaglio as MixTarget) : !AUTO_TARGETS.includes(a?.bersaglio as (typeof AUTO_TARGETS)[number])) continue;
+          const snd = a?.parametro === "send";
+          const kind: SendKind | null = a?.send === "riverbero" ? "rev" : a?.send === "delay" ? "dly" : isBus(a?.send) ? a.send : null;
+          if (snd) {
+            if (!kind || !CHANNEL_IDS.includes(a?.bersaglio as ChannelId)) continue;
+          } else if (vol ? !MIX_TARGETS.includes(a?.bersaglio as MixTarget) : !AUTO_TARGETS.includes(a?.bersaglio as (typeof AUTO_TARGETS)[number])) continue;
           const lane: (number | null)[] = Array(size).fill(null);
           if (Array.isArray(a.punti)) {
             for (const pt of a.punti as { battuta?: unknown; valore?: unknown }[]) {
@@ -535,7 +549,8 @@ export function createStudioWriter(current: Project, editing: Slot) {
               }
             }
           }
-          if (vol) volAuto[a.bersaglio as MixTarget] = lane;
+          if (snd) sendAuto[sendKey(a.bersaglio as ChannelId, kind!)] = lane;
+          else if (vol) volAuto[a.bersaglio as MixTarget] = lane;
           else automation[a.bersaglio as (typeof AUTO_TARGETS)[number]] = lane; // normalize toglie le corsie vuote
           lanes++;
         }
@@ -588,7 +603,7 @@ export function createStudioWriter(current: Project, editing: Slot) {
           }
         }
       }
-      project = normalize({ ...project, song, fx, mixer, masterFilter, automation, volAuto, inserts, buses });
+      project = normalize({ ...project, song, fx, mixer, masterFilter, automation, volAuto, sendAuto, inserts, buses });
       names.push(label(raw.nome, "effetti"));
       return `Effetti scritti${lanes ? ` (${lanes} automazion${lanes === 1 ? "e" : "i"})` : ""}${plugins ? ` (${plugins} plugin)` : ""}${routed ? ` (${routed} canali instradati)` : ""}: ${label(raw.nome, "effetti")}`;
     }

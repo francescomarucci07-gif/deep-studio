@@ -18,6 +18,8 @@ import {
   setNoteLen,
   setPatternBars,
   setSend,
+  sendValue,
+  parseSendKey,
   setVel,
   starterProject,
   STEPS,
@@ -348,6 +350,26 @@ describe("clip audio della Song", () => {
       expect(p.inserts[t]).toHaveLength(8);
     }
     expect(describeProject(normalize({ ...p, clips: [clip] }), "Prova", "A")).toContain('"Strofa" su aud1');
+  });
+});
+
+describe("automazioni dei send", () => {
+  it("normalize tiene solo chiavi valide, nei limiti, e resizeSong le allunga o le accorcia", () => {
+    const p = normalize({ ...starterProject(), sendAuto: { "lead.dly": [0, 2, null], "clap.rev": [null], "kick.eco": [1], "nessuno.rev": [1] } });
+    expect(p.sendAuto).toEqual({ "lead.dly": [0, 1, ...Array(p.song.length - 2).fill(null)] });
+    resizeSong(p, 32);
+    expect(p.sendAuto?.["lead.dly"]).toHaveLength(32);
+    const q = normalize({ ...starterProject(), sendAuto: { "lead.dly": [null] } });
+    expect("sendAuto" in q).toBe(false);
+  });
+  it("il valore di partenza è la manopola", () => {
+    const p = normalize(starterProject());
+    p.fx.lead.delay = 0.3;
+    setSend(p.mixer.clap, "bus1", 0.4);
+    expect(sendValue(p, "lead", "dly")).toBe(0.3);
+    expect(sendValue(p, "clap", "bus1")).toBe(0.4);
+    expect(parseSendKey("clap.bus1")).toEqual({ ch: "clap", kind: "bus1" });
+    expect(parseSendKey("master.rev")).toBeNull();
   });
 });
 

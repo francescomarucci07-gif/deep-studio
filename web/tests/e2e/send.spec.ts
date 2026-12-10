@@ -62,3 +62,28 @@ test("bus dentro bus: il bus Rev dentro il bus muto non si sente più; i giri ch
   expect(fuori.peak, "Rev di nuovo al master: si sente").toBeGreaterThan(0.01);
   expect(err).toEqual([]);
 });
+
+test("automazione del send: a 0 in Song il lead sparisce dall'export, in Pattern si sente ancora", async ({ page }) => {
+  const err = errori(page);
+  await apri(page, "send");
+  await vista(page, "Auto");
+  const pannello = page.locator('[data-panel="auto"]');
+  await pannello.locator(".hw-btn", { hasText: "Send" }).click();
+  await expect(pannello.locator(".hw-title")).toHaveText(/send/i);
+  await page.locator("#auto-target").selectOption("lead");
+  expect(await page.locator("#auto-send option").allInnerTexts()).toEqual(["Riverbero", "Delay", "→ Bus Drums", "→ Bus Muto", "→ Bus Rev"]);
+  await page.locator("#auto-send").selectOption("bus3");
+  const f = (b: number) => page.locator(".hw-auto-fader").nth(b);
+  await expect(f(0)).toHaveValue("1"); // prima del primo punto vale la manopola del send
+  await f(0).fill("0");
+  await expect(page.locator("#auto-send option:checked")).toHaveText("● → Bus Rev");
+  await expect(page.locator("#auto-target option:checked")).toHaveText("● Lead");
+
+  await page.getByRole("button", { name: "Modalità Pattern: passa a Song" }).click();
+  const song = wav((await scarica(page, "Mix WAV")).dati);
+  expect(song.peak, "in Song il send automatizzato a 0 toglie il lead").toBeLessThan(0.001);
+  await page.getByRole("button", { name: "Modalità Song: passa a Pattern" }).click();
+  const pat = wav((await scarica(page, "Mix WAV")).dati);
+  expect(pat.peak, "in Pattern l'automazione non vale").toBeGreaterThan(0.01);
+  expect(err).toEqual([]);
+});

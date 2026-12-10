@@ -58,6 +58,23 @@ describe("scrivi_effetti", () => {
     expect(p.inserts.bus2[0]?.type).toBe("reverb");
     expect(p.volAuto?.lead?.slice(0, 4)).toEqual([0, null, null, 0.6]);
   });
+
+  it("automazioni dei send: delay del lead e send al bus; un send sbagliato non passa", () => {
+    const w = createStudioWriter(starterProject(), "A");
+    w.run("scrivi_effetti", {
+      nome: "coda",
+      automazioni: [
+        { parametro: "send", send: "delay", bersaglio: "lead", punti: [{ battuta: 7, valore: 0 }, { battuta: 8, valore: 0.8 }, { battuta: 9, valore: 0 }] },
+        { parametro: "send", send: "bus1", bersaglio: "clap", punti: [{ battuta: 1, valore: 0.5 }] },
+        { parametro: "send", send: "eco", bersaglio: "lead", punti: [{ battuta: 1, valore: 1 }] },
+        { parametro: "send", send: "delay", bersaglio: "master", punti: [{ battuta: 1, valore: 1 }] },
+      ],
+    });
+    const p = w.result().project;
+    expect(Object.keys(p.sendAuto ?? {}).sort()).toEqual(["clap.bus1", "lead.dly"]);
+    expect(p.sendAuto?.["lead.dly"]?.slice(6, 9)).toEqual([0, 0.8, 0]);
+    expect(describeProject(p, "t", "A")).toContain("lead.dly: 7=0.00 8=0.80 9=0.00");
+  });
 });
 
 describe("tom, shaker, Lead 2 e send", () => {

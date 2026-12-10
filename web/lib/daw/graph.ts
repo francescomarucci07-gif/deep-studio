@@ -14,6 +14,9 @@ import {
   chordNotes,
   filterFreqs,
   laneValue,
+  parseSendKey,
+  sendKey,
+  sendValue,
   soundOf,
   noteLen,
   velOf,
@@ -303,27 +306,25 @@ export class Graph {
       if (automated) param.cancelScheduledValues(now); // via la rampa dell'automazione
       set(param, silenced ? 0 : v);
     };
+    // una manopola (i send) che può avere un'automazione: in Song la muove automateBar
+    const knob = (param: AudioParam, v: number, automated: boolean) => fader(param, v, automated, false);
     for (const id of CHANNEL_IDS) {
       const c = p.mixer[id];
       // solo: se qualche canale è in solo, gli altri tacciono (anche i loro send, che partono dopo il fader)
       const silenced = c.muted || (this.solo.size > 0 && !this.solo.has(id));
       fader(this.channels[id].gain, c.volume, !!p.volAuto?.[id], silenced);
-      set(this.sends[id].reverb.gain, p.fx[id].reverb);
-      set(this.sends[id].delay.gain, p.fx[id].delay * DELAY_MAX);
+      knob(this.sends[id].reverb.gain, p.fx[id].reverb, !!p.sendAuto?.[sendKey(id, "rev")]);
+      knob(this.sends[id].delay.gain, p.fx[id].delay * DELAY_MAX, !!p.sendAuto?.[sendKey(id, "dly")]);
     }
     for (const id of CHANNEL_IDS) {
       const want = p.mixer[id].sends ?? {};
       const have = (this.busSends[id] ??= {});
       for (const b of BUS_IDS) {
         const v = want[b] ?? 0;
-        if (!have[b] && v <= 0) continue;
-        if (!have[b]) {
-          const g = this.ctx.createGain();
-          g.gain.value = 0;
-          this.filters[id].hp.connect(g).connect(this.buses[b].input);
-          have[b] = g;
-        }
-        set(have[b].gain, v);
+        const auto = !!p.sendAuto?.[sendKey(id, b)];
+        if (!have[b] && v <= 0 && !auto) continue;
+        this.busSend(id, b);
+        knob(have[b]!.gain, v, auto);
       }
     }
     set(this.delay.delayTime, (60 / p.bpm / 4) * 3);
@@ -395,6 +396,18 @@ export class Graph {
     }
   }
 
+  // il send di un canale verso un bus (creato la prima volta che serve)
+  private busSend(id: ChannelId, b: BusId) {
+    const have = (this.busSends[id] ??= {});
+    if (!have[b]) {
+      const g = this.ctx.createGain();
+      g.gain.value = 0;
+      this.filters[id].hp.connect(g).connect(this.buses[b].input);
+      have[b] = g;
+    }
+    return have[b];
+  }
+
   // Song sì/no: le automazioni valgono solo quando suona la canzone
   setAutomating(on: boolean) {
     if (this.automating === on) return;
@@ -431,6 +444,20 @@ export class Graph {
       param.cancelScheduledValues(t);
       param.setValueAtTime(v0 * scale, t);
       param.linearRampToValueAtTime(v1 * scale, t + barDur - 0.001); // 1 ms prima: vedi il filtro qui sotto
+    }
+    // send: in linea retta come il volume (dopo il fader: mute e solo li fanno già tacere)
+    for (const [key, lane] of Object.entries(p.sendAuto ?? {})) {
+      const k = parseSendKey(key);
+      if (!k || !lane) continue;
+      const param =
+        k.kind === "rev" ? this.sends[k.ch].reverb.gain : k.kind === "dly" ? this.sends[k.ch].delay.gain : this.busSend(k.ch, k.kind).gain;
+      const scale = k.kind === "dly" ? DELAY_MAX : 1;
+      const base = sendValue(p, k.ch, k.kind);
+      const v0 = laneValue(lane, bar, base);
+      const v1 = bar + 1 <= lastBar ? laneValue(lane, bar + 0.999, base) : v0;
+      param.cancelScheduledValues(t);
+      param.setValueAtTime(v0 * scale, t);
+      param.linearRampToValueAtTime(v1 * scale, t + barDur - 0.001);
     }
     for (const target of AUTO_TARGETS) {
       const lane = p.automation[target];

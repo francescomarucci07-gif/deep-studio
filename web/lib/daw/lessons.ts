@@ -370,7 +370,7 @@ export const LESSONS: Lesson[] = [
     intro:
       "Nella vocal house la voce è la protagonista: una frase, un \"oh\", un ritornello. Registriamo la tua sopra il beat e le facciamo la catena che usano i produttori: pulizia, EQ, compressore e un po' di spazio. Servono le cuffie, così il microfono non riprende il beat.",
     outro:
-      "Hai una voce tua sopra il beat, con la sua catena: HPF, EQ, compressore e un delay. È la stessa che faresti in FL Studio con Parametric EQ 2, Fruity Compressor e Fruity Delay 3. Prova a cantare un'altra battuta su Audio 2 e a doppiarla.",
+      "Hai una voce tua sopra il beat, con la sua catena: HPF, EQ, compressore e un delay. È la stessa che faresti in FL Studio con Parametric EQ 2, Fruity Compressor e Fruity Delay 3 (e un de-esser, se le \"s\" pungono). Prova a cantare un'altra battuta su Audio 2 e a doppiarla.",
     steps: [
       {
         text: "Vai nella Song, metti il marker ▶ dove vuoi entrare e premi ● Registra audio: scegli l'ingresso, controlla che la barra del livello non diventi rossa, poi Registra e canta. Stop quando hai finito.",
@@ -392,7 +392,7 @@ export const LESSONS: Lesson[] = [
       },
       {
         text: "Dopo l'EQ, nello slot sotto, metti un Compressore: tiene la voce sempre alla stessa distanza, senza parole che spariscono.",
-        hint: "Ratio 3-4, attack 5-15 ms, release 80-150 ms: deve abbassare 3-6 dB quando canti forte, non di più.",
+        hint: "Ratio 3-4, attack 5-15 ms, release 80-150 ms: deve abbassare 3-6 dB quando canti forte, non di più. Se dopo il compressore le \"s\" pungono, nello slot sotto metti un De-esser.",
         view: "mixer",
         done: (c) => voiceHas(c, ["compressor"]),
       },

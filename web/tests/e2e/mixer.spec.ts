@@ -1,6 +1,6 @@
 // Mixer: bus come in FL, plugin sugli insert, automazioni del volume, il pulsante FX nel Roll.
 import { expect, test } from "@playwright/test";
-import { apri, errori, scorre, vista } from "./aiuto";
+import { apri, errori, scarica, scorre, vista, wav } from "./aiuto";
 
 test("bus: nuovo bus, rinomina, due canali dentro, plugin sul bus, poi lo tolgo", async ({ page }) => {
   const err = errori(page);
@@ -26,6 +26,24 @@ test("bus: nuovo bus, rinomina, due canali dentro, plugin sul bus, poi lo tolgo"
   await page.getByRole("button", { name: "Togli il bus Synth" }).click();
   expect(await nomi()).toEqual(["Drums"]);
   await expect(page.locator("#out-lead")).toHaveValue("master");
+  expect(err).toEqual([]);
+});
+
+test("De-esser sull'hi-hat: le sue manopole, e il Mix WAV si esporta con il plugin nella catena", async ({ page }) => {
+  const err = errori(page);
+  await apri(page);
+  await vista(page, "Mixer");
+  await page.getByRole("button", { name: "Plugin di Hi-hat" }).click();
+  await page.locator("#slot-0").selectOption("deesser");
+  const dettaglio = page.locator(".hw-rack-detail");
+  await expect(dettaglio).toContainText("Slot 1 · De-esser");
+  await expect(dettaglio).toContainText("pungono");
+  await expect(dettaglio).toContainText("5.5 kHz");
+  await expect(dettaglio).toContainText("-30.0 dB");
+  await expect(dettaglio).toContainText("-8.0 dB");
+  const mix = wav((await scarica(page, "Mix WAV")).dati);
+  expect(mix.sec).toBeGreaterThan(1);
+  expect(mix.peak).toBeGreaterThan(0.05);
   expect(err).toEqual([]);
 });
 

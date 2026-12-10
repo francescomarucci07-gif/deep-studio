@@ -322,7 +322,12 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   (LUFS della voce − LUFS del beat), `voce_low_db` (energia sotto 150 Hz), `voce_sibilanti_db` (5–10 kHz). Arriva in
   `misure.voce`; il server la manda a Claude come blocco a sé `[Misure della voce]`; riga Voce nel riquadro delle misure.
   Il prompt (`crea-v35`) ha la sezione "Voce e tracce audio" (catena voce sui canali Audio con i plugin dello studio, livelli,
-  consigli di registrazione) e dice cosa lo studio non ha ancora (autotune, de-esser: in FL Pitcher/Newtone).
+  consigli di registrazione) e dice cosa lo studio non ha ancora (autotune: in FL Pitcher/Newtone).
+  **De-esser** (10 dic, 13° plugin, `deesser` in `plugins.ts`, gruppo EQ e dinamica): crossover Linkwitz-Riley (due biquad per
+  banda; nel Web Audio il Q di lowpass/highpass è in dB: Butterworth = -3,01) a `freq` 3–10 kHz; solo la banda alta passa da un
+  gain abbassato da un rilevatore fatto a mano (valore assoluto → lowpass 60 Hz → `deessCurve`, ratio 4:1, al massimo `range` dB),
+  non dal compressore del browser, che ha un lookahead suo e sfaserebbe le bande. Coach `crea-v36` (catena voce: dopo il
+  compressore; primo plugin se `voce_sibilanti_db` > -14), consiglio nella lezione 9. Test `plugins.test.ts` e in `mixer.spec.ts`.
 - **Cronologia**: `project_versions` (ultime 60 per progetto, trigger di pulizia); il browser salva una versione
   alla prima modifica, prima di ogni modifica del coach, ogni 10 minuti e a mano (`lib/daw/versions.ts`).
 - **Voce**: `/api/voce` → ElevenLabs (variabili `ELEVENLABS_API_KEY`, opzionali `ELEVENLABS_VOICE_ID`,
@@ -336,7 +341,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   audio, sbloccato al primo tocco (`unlockVoice`: sul telefono prima l'audio veniva bloccato e partiva la voce del browser).
   La voce del browser solo se scelta o con ElevenLabs non configurato (503); se ElevenLabs non risponde: silenzio.
   `/api/voce` è fuori dal middleware (una risposta con il cookie di sessione non deve finire nella cache condivisa).
-- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples (anche MP3), stretch, audio-input, measure-voice; `vitest.config.mts`; clip audio in project.test, mic-recorder);
+- **Test** (`web/tests`): `unit/` con Vitest (project, midifile, zip, lezioni, coach-tool, midi, listen, scale, templates, voice, audio-midi, samples (anche MP3), stretch, audio-input, measure-voice, plugins (de-esser); `vitest.config.mts`; clip audio in project.test, mic-recorder);
   `e2e/` con Playwright (registra-song usa il microfono finto di Chromium; `playwright.config.ts`: fa la build con un Supabase finto e apre `/prova-studio`, una pagina
   che esiste solo con `DS_PROVA=1`, altrimenti 404; progetti di prova con `?p=starter|empty|user|export|tour|segnala|pesto|send|ascolta|progetti|sample|sample-link|sample-mp3|ascolta-sample|esercizio|esercizio-loggato|esercizio-copiato|studente|consegne|modello-<id>` (modello-deep… = un progetto modello; ascolta = il lettore del link; pesto = mix sbagliato apposta, send = lead che si sente solo dal send);
   la rete verso database e coach è finta, aiuti in `aiuto.ts`). Le prove controllano risultati, non millisecondi.
@@ -352,7 +357,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
 ## Prossimi passi (chiesti da Francesco l'11 nov 2026, da fare alla ripresa)
 
 1. ~~Plugin~~ **fatto il 12 nov**: 8 slot di insert per canale e master (`web/lib/daw/plugins.ts`), 12 plugin
-   (EQ, Compressore, Saturazione, Lo-fi, Chorus, Phaser, Auto filter, Tremolo, Auto-pan, Delay, Riverbero,
+   (dal 10 dic 13 con il De-esser) (EQ, Compressore, Saturazione, Lo-fi, Chorus, Phaser, Auto filter, Tremolo, Auto-pan, Delay, Riverbero,
    Stereo); pulsante FX nel Mixer.
 2. ~~Tasto REC in alto~~ **fatto il 12 nov**: REC e "Registra" sono lo stesso interruttore (fanno partire il Play).
 3. ~~Vista Accordi~~ **tolta il 12 nov**: accordi e Chord synth nella scheda Chord del Roll.

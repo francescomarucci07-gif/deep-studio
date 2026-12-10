@@ -85,6 +85,38 @@ function satCurve(k: number) {
   return c;
 }
 
+// valore assoluto: il rilevatore del de-esser guarda quanto è forte la banda, non il segno
+function absCurve() {
+  const n = 4097; // dispari: lo zero cade esatto sul punto di mezzo
+  const c = new Float32Array(n);
+  for (let i = 0; i < n; i++) c[i] = Math.abs((i / (n - 1)) * 2 - 1);
+  return c;
+}
+
+// nel Web Audio il Q di lowpass e highpass è in dB: 0,707 (Butterworth, nessun picco) = -3,01 dB
+const BUTTERWORTH_Q = 20 * Math.log10(Math.SQRT1_2);
+
+const DEESS_RATIO = 4;
+// Il de-esser in numeri: dato il livello della banda alta (inviluppo, in dB), di quanti dB abbassarla.
+// Sopra la soglia toglie 3/4 di quello che sfora (ratio 4:1), mai più di "range".
+export function deessReduction(levelDb: number, threshold: number, range: number) {
+  return Math.min(range, Math.max(0, (levelDb - threshold) * (1 - 1 / DEESS_RATIO)));
+}
+
+// La curva del WaveShaper: per ogni livello (0…1) il guadagno da aggiungere a 1 (0 = niente, -0,6 = -8 dB circa).
+// L'inviluppo di un'onda raddrizzata è ~2/π del picco: lo riporto al picco, così la soglia si legge come sul meter.
+export function deessCurve(threshold: number, range: number) {
+  const n = 16385;
+  const c = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;
+    if (x <= 0) continue;
+    const levelDb = 20 * Math.log10((x * Math.PI) / 2);
+    c[i] = 10 ** (-deessReduction(levelDb, threshold, range) / 20) - 1;
+  }
+  return c;
+}
+
 // curva "a scalini": meno bit = meno gradini = suono più sporco e vintage
 function stepCurve(bits: number) {
   const n = 8192;
@@ -182,6 +214,67 @@ export const PLUGINS = {
         dispose() {
           comp.disconnect();
           out.disconnect();
+        },
+      };
+    },
+  },
+
+  deesser: {
+    label: "De-esser",
+    group: "EQ e dinamica",
+    hint: "abbassa solo le \"s\" e le \"z\" che pungono nella voce (va anche sugli hi-hat troppo aspri)",
+    params: [
+      { id: "freq", label: "Freq", min: 3000, max: 10000, default: 5500, format: hz },
+      { id: "threshold", label: "Soglia", min: -50, max: 0, default: -30, format: db },
+      { id: "range", label: "Max", min: 0, max: 18, default: 8, format: (v: number) => `-${v.toFixed(1)} dB` },
+    ],
+    build(ctx: BaseAudioContext): PluginInstance {
+      // Divido il suono in due bande con un crossover Linkwitz-Riley (due filtri uguali in fila per banda): rimesse
+      // insieme suonano come prima. Solo la banda alta passa da un volume che scende quando le "s" superano la soglia.
+      const input = ctx.createGain();
+      const output = ctx.createGain();
+      const pair = (type: BiquadFilterType) => {
+        const a = ctx.createBiquadFilter();
+        const b = ctx.createBiquadFilter();
+        a.type = b.type = type;
+        a.Q.value = b.Q.value = BUTTERWORTH_Q;
+        a.connect(b);
+        return [a, b] as const;
+      };
+      const [lo1, lo2] = pair("lowpass");
+      const [hi1, hi2] = pair("highpass");
+      const duck = ctx.createGain(); // il volume della banda alta: 1 + la riduzione che arriva dal rilevatore
+      input.connect(lo1);
+      input.connect(hi1);
+      lo2.connect(output);
+      hi2.connect(duck).connect(output);
+      // Il rilevatore non usa il compressore del browser: ha un ritardo suo (lookahead) che sfaserebbe le due bande.
+      // Raddrizzo la banda alta, la liscio (inviluppo) e una curva trasforma il livello in "quanto abbassare".
+      const rect = ctx.createWaveShaper();
+      rect.curve = absCurve();
+      const smooth = ctx.createBiquadFilter();
+      smooth.type = "lowpass";
+      smooth.frequency.value = 60; // ~3 ms per salire: prende la "s" appena comincia, senza tremolare sul tono
+      smooth.Q.value = BUTTERWORTH_Q;
+      const law = ctx.createWaveShaper();
+      hi2.connect(rect).connect(smooth).connect(law).connect(duck.gain);
+      let last = "";
+      return {
+        input,
+        output,
+        set(p, immediate) {
+          const to = setter(ctx, immediate);
+          for (const f of [lo1, lo2, hi1, hi2]) to(f.frequency, p.freq);
+          const key = `${Math.round(p.threshold * 2)}:${Math.round(p.range * 2)}`;
+          if (key !== last) {
+            law.curve = deessCurve(p.threshold, p.range);
+            last = key;
+          }
+        },
+        dispose() {
+          input.disconnect();
+          output.disconnect();
+          hi2.disconnect();
         },
       };
     },

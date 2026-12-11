@@ -348,7 +348,7 @@ function Intonazione({
         </p>
       )}
       {clip.orig && stato.fase !== "fatto" && (
-        <p className="ds-meta">La versione intonata è un sample nuovo in I miei sample; l&apos;originale resta lì.</p>
+        <p className="ds-meta">La versione intonata va in I miei sample, una sola per clip: se rifai Intona la sostituisce. L&apos;originale resta lì.</p>
       )}
     </div>
   );

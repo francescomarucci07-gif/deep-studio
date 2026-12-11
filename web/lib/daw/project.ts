@@ -57,11 +57,19 @@ export type Clip = {
   // intonata: orig = la registrazione di prima (resta in I miei sample, si torna lì con un clic), tune = la forza usata (%)
   orig?: ClipSource;
   tune?: number;
+  // la copia intonata quando la clip è tornata all'originale: il prossimo Intona la riusa (una copia per clip)
+  tuned?: ClipSource;
 };
 export type ClipSource = { sample: string; path: string; nome: string };
-export type ClipPatch = Partial<Pick<Clip, "bar" | "track" | "start" | "end" | "gain" | "shift" | "fadeIn" | "fadeOut" | "sample" | "path" | "nome" | "orig" | "tune">>;
+export type ClipPatch = Partial<Pick<Clip, "bar" | "track" | "start" | "end" | "gain" | "shift" | "fadeIn" | "fadeOut" | "sample" | "path" | "nome" | "orig" | "tune" | "tuned">>;
 export const CLIP_MAX_SHIFT = 0.5;
 export const CLIP_MAX_FADE = 8;
+// un riferimento a un sample (la registrazione originale o la copia intonata), solo se il percorso è valido
+function clipSource(x: unknown): ClipSource | null {
+  const o = x as Partial<ClipSource> | null;
+  if (!o || typeof o !== "object" || typeof o.path !== "string" || !SAMPLE_PATH.test(o.path) || typeof o.sample !== "string") return null;
+  return { sample: o.sample.slice(0, 40), path: o.path, nome: typeof o.nome === "string" ? o.nome.slice(0, 60) : "Audio" };
+}
 export const clipSeconds = (c: Clip) => Math.max(0.01, (c.end > c.start ? c.end : c.durata) - c.start);
 export const barSeconds = (bpm: number) => (STEPS * 60) / bpm / 4;
 // la battuta dopo l'ultima in cui la clip suona ancora (lo spostamento la allunga o la accorcia)
@@ -532,12 +540,8 @@ export function normClips(v: unknown, songBars: number): Clip[] | undefined {
       ...optional("shift", Math.round(clamp(x.shift, -CLIP_MAX_SHIFT, CLIP_MAX_SHIFT, 0) * 1000) / 1000),
       ...optional("fadeIn", Math.round(clamp(x.fadeIn, 0, CLIP_MAX_FADE, 0) * 100) / 100),
       ...optional("fadeOut", Math.round(clamp(x.fadeOut, 0, CLIP_MAX_FADE, 0) * 100) / 100),
-      ...(x.orig && typeof x.orig === "object" && typeof x.orig.path === "string" && SAMPLE_PATH.test(x.orig.path) && typeof x.orig.sample === "string"
-        ? {
-            orig: { sample: x.orig.sample.slice(0, 40), path: x.orig.path, nome: typeof x.orig.nome === "string" ? x.orig.nome.slice(0, 60) : "Audio" },
-            ...optional("tune", Math.round(clamp(x.tune, 0, 100, 0))),
-          }
-        : {}),
+      ...(clipSource(x.orig) ? { orig: clipSource(x.orig)!, ...optional("tune", Math.round(clamp(x.tune, 0, 100, 0))) } : {}),
+      ...(!x.orig && clipSource(x.tuned) ? { tuned: clipSource(x.tuned)! } : {}),
       ...(typeof x.pub === "string" && /^[A-Za-z0-9_-]{16,40}\/clip-[A-Za-z0-9_-]{1,24}\.(wav|mp3)$/.test(x.pub) ? { pub: x.pub } : {}),
     });
   }

@@ -331,7 +331,10 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   picchi e rimessi più vicini o lontani: stessa durata), `intonation` (cent medi dalla nota). `tuneClip` in `useStudio.tsx` parte
   sempre dall'originale, salva una copia MP3 "… · intonata" in I miei sample (`saveSample`, lo stesso salvataggio delle
   registrazioni) e la clip passa a quella con `clip.orig` (la registrazione di prima) e `clip.tune` (la forza); `untuneClip` torna
-  all'originale. 60 s di voce ≈ 1 s di calcolo. Coach `crea-v37`; test `pitch.test.ts`, `registra-song.spec.ts`.
+  all'originale e si ricorda la copia in `clip.tuned`. **Una copia per clip** (11 dic): rifare Intona riscrive lo stesso file
+  (`overwriteSample`: cancella e ricarica allo stesso percorso, la riga di `samples` resta) se la copia non la usa un'altra clip o
+  un canale Sample del progetto, né una clip di un altro progetto (`contains` su `projects.data`); altrimenti ne crea una nuova.
+  ↩ Originale non cancella la copia: Annulla e la Cronologia possono ancora puntarci. 60 s di voce ≈ 1 s di calcolo. Coach `crea-v37`; test `pitch.test.ts`, `registra-song.spec.ts`.
   **De-esser** (10 dic, 13° plugin, `deesser` in `plugins.ts`, gruppo EQ e dinamica): crossover Linkwitz-Riley (due biquad per
   banda; nel Web Audio il Q di lowpass/highpass è in dB: Butterworth = -3,01) a `freq` 3–10 kHz; solo la banda alta passa da un
   gain abbassato da un rilevatore fatto a mano (valore assoluto → lowpass 60 Hz → `deessCurve`, ratio 4:1, al massimo `range` dB),

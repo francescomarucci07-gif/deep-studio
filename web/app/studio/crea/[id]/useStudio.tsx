@@ -52,6 +52,7 @@ import {
   newClipId,
   type AudioTrack,
   type ClipPatch,
+  type ClipSource,
   MIX_TARGETS,
   type MixTarget,
   type Out,
@@ -780,8 +781,33 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     return { id, path, nome, durata };
   };
 
-  // Intona una clip: parte sempre dalla registrazione originale, la corregge verso la scala del progetto e la salva come
-  // sample nuovo ("… · intonata"). La clip passa al sample nuovo e ricorda l'originale per tornarci.
+  // Riscrive il file di una copia che c'è già (stesso percorso, stessa riga in I miei sample): la durata non cambia, perché
+  // l'intonazione tiene la lunghezza. Se la copia non si può riusare risponde null e si salva un sample nuovo.
+  const overwriteSample = async (data: Float32Array<ArrayBuffer>, copy: ClipSource, clipId: string): Promise<Saved | null> => {
+    const db = createClient();
+    const p = projectRef.current;
+    // la usa un'altra clip o un canale Sample di questo progetto? allora non la tocco
+    const here = (p.clips ?? []).some((x) => x.id !== clipId && (x.path === copy.path || x.orig?.path === copy.path || x.tuned?.path === copy.path));
+    if (here || Object.values(p.samples ?? {}).some((x) => x.path === copy.path)) return null;
+    // e negli altri miei progetti?
+    const other = await db.from("projects").select("id").neq("id", id).contains("data", { clips: [{ path: copy.path }] }).limit(1);
+    if (other.error || other.data.length) return null;
+    const row = await db.from("samples").select("id, nome, durata").eq("id", copy.sample).maybeSingle();
+    if (row.error || !row.data) return null; // l'hai tolta da I miei sample
+    const file = await encodeMp3([data], SAMPLE_RATE, MP3_KBPS);
+    const del = await db.storage.from("samples").remove([copy.path]);
+    if (del.error) return null;
+    const up = await db.storage.from("samples").upload(copy.path, file, { contentType: "audio/mpeg" });
+    if (up.error) return null;
+    const buf = new AudioBuffer({ length: data.length, numberOfChannels: 1, sampleRate: SAMPLE_RATE });
+    buf.copyToChannel(data, 0);
+    setSampleBuffer(copy.path, buf); // chi suona la clip sente subito la versione nuova
+    return { id: row.data.id, path: copy.path, nome: row.data.nome, durata: Number(row.data.durata) };
+  };
+
+  // Intona una clip: parte sempre dalla registrazione originale e la corregge verso la scala del progetto. Ogni clip ha una
+  // sola copia intonata ("… · intonata" in I miei sample): rifare l'intonazione la riscrive invece di crearne un'altra.
+  // La clip passa alla copia e ricorda l'originale per tornarci.
   const tuneClip = async (id: string, strength: number, speedMs: number) => {
     const c = projectRef.current.clips?.find((x) => x.id === id);
     if (!c) return { errore: "La clip non c'è più." };
@@ -792,19 +818,21 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     const mono = buf.numberOfChannels === 1 ? buf.getChannelData(0) : mixDown(buf);
     const pcm = buf.sampleRate === SAMPLE_RATE ? mono : await toSampleRate(mono, buf.sampleRate, SAMPLE_RATE);
     const { data, prima } = tuneVoice(pcm, SAMPLE_RATE, { key: projectRef.current.key, strength, speedMs });
-    const saved = await saveSample(data, `${src.nome.slice(0, 48)} · intonata`);
+    const copy = c.orig ? { sample: c.sample, path: c.path, nome: c.nome } : c.tuned;
+    const saved = (copy && (await overwriteSample(data, copy, id))) || (await saveSample(data, `${src.nome.slice(0, 48)} · intonata`));
     if ("errore" in saved) return saved;
     lastEdit.current = 0;
-    setClip(id, { sample: saved.id, path: saved.path, nome: saved.nome, orig: src, tune: Math.round(strength * 100) });
+    setClip(id, { sample: saved.id, path: saved.path, nome: saved.nome, orig: src, tune: Math.round(strength * 100), tuned: undefined });
     return { prima };
   };
-  // torna alla registrazione di prima (quella intonata resta in I miei sample)
+  // torna alla registrazione di prima. La copia intonata resta in I miei sample e la clip se la ricorda (tuned): non la
+  // cancello, perché Annulla o una versione della Cronologia possono ancora puntarci
   const untuneClip = (id: string) => {
     const c = projectRef.current.clips?.find((x) => x.id === id);
     if (!c?.orig) return;
     lastEdit.current = 0;
     void loadSample(c.orig.path);
-    setClip(id, { ...c.orig, orig: undefined, tune: undefined });
+    setClip(id, { ...c.orig, orig: undefined, tune: undefined, tuned: { sample: c.sample, path: c.path, nome: c.nome } });
   };
   // il livello del microfono mentre registri (null = non sto registrando)
   const micLevel = () => micRef.current?.mic.level() ?? null;

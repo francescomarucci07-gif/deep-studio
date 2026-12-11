@@ -16,11 +16,18 @@ test("● Registra audio: count-in, registro sopra la canzone, diventa una clip"
   const caricati: string[] = [];
   let riga: Record<string, unknown> | null = null;
   const righe: Record<string, unknown>[] = [];
-  await page.route("**/storage/v1/object/samples/**", (r) => {
+  const tolti: string[] = [];
+  await page.route("**/storage/v1/object/samples**", (r) => {
+    if (r.request().method() === "DELETE") {
+      tolti.push(...(r.request().postDataJSON() as { prefixes: string[] }).prefixes);
+      return r.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    }
     caricati.push(new URL(r.request().url()).pathname);
     return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ Key: "samples/x" }) });
   });
   await page.route("**/rest/v1/samples*", (r) => {
+    // la lettura della riga della copia intonata (per riscriverla): rispondo con l'ultima riga creata
+    if (r.request().method() === "GET") return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(righe.slice(-1)) });
     riga = r.request().postDataJSON();
     righe.push(riga!);
     return r.fulfill({ status: 201, contentType: "application/json", body: "" });
@@ -72,6 +79,15 @@ test("● Registra audio: count-in, registro sopra la canzone, diventa una clip"
   await clip.getByRole("button", { name: "↩ Originale" }).click();
   await expect(page.getByRole("dialog", { name: /Clip audio · Rec battuta 1/ })).not.toHaveAccessibleName(/intonata/);
   await expect(clip.getByRole("button", { name: "🎯 Intona" })).toBeVisible();
+  // di nuovo Intona: riscrive la stessa copia (stesso file, nessuna riga nuova in I miei sample)
+  await clip.getByLabel(/Forza/).fill("60");
+  await clip.getByRole("button", { name: "🎯 Intona" }).click();
+  await expect(clip.getByRole("group", { name: /Intonazione/ })).toContainText("forza 60%", { timeout: 15000 });
+  expect(caricati).toHaveLength(3);
+  expect(caricati[2]).toBe(caricati[1]);
+  expect(tolti).toEqual([caricati[1].replace(/^.*\/samples\//, "")]);
+  expect(righe).toHaveLength(2);
+  await clip.getByRole("button", { name: "↩ Originale" }).click();
   await page.keyboard.press("Escape");
   await expect(song.locator('.hw-clip[data-track="aud3"]').first()).toBeVisible();
   // la canzone è tornata ferma

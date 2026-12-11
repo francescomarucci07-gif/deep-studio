@@ -41,6 +41,14 @@ const synthBus = (c: LessonCtx): BusId | null => {
   return isBus(o) && o !== drumBus(c) ? o : null;
 };
 
+// una corsia di automazione "che sale": un punto basso e, più avanti, uno più alto (o il contrario con up = false)
+const points = (l: (number | null)[] | undefined) => (l ?? []).flatMap((v, b) => (v === null ? [] : [{ b, v }]));
+const rises = (l: (number | null)[] | undefined, low: number, high: number) => {
+  const pts = points(l);
+  return pts.some((x) => x.v <= low && pts.some((y) => y.b > x.b && y.v >= high));
+};
+const hasAutofilter = (c: LessonCtx) => MIX_TARGETS.some((t) => c.project.inserts[t].some((x) => !!x?.on && x.type === "autofilter"));
+
 export const LESSONS: Lesson[] = [
   {
     id: "groove",
@@ -406,6 +414,45 @@ export const LESSONS: Lesson[] = [
         text: "In modalità Song premi ◉ Parere: il coach misura la voce da sola contro il beat e ti dice se sta troppo sopra, troppo sotto, se rimbomba o se le \"s\" pungono.",
         hint: "In una vocal house la voce sta da 0 a 3 dB sopra il beat; un vocal chop un po' sotto. Nel riquadro delle misure trovi la riga Voce.",
         done: (c) => c.exported && c.songMode && (c.project.clips?.length ?? 0) > 0,
+      },
+    ],
+  },
+  {
+    id: "automazioni",
+    title: "Le automazioni",
+    intro:
+      "Un'automazione è una mano che gira una manopola al posto tuo, battuta dopo battuta: come il DJ che apre piano il filtro prima del drop. Facciamo le tre più usate nella house: il filtro del build, l'eco che riempie il buco prima del drop e un effetto che si apre da solo.",
+    outro:
+      "Ora sai far muovere il mix nel tempo: filtro, send e manopole dei plugin. In FL Studio è lo stesso con le automation clip (clic destro su una manopola, Create automation clip). Ricorda: le automazioni suonano in Song, non nel loop del pattern.",
+    steps: [
+      {
+        text: "Nella pagina Auto scegli Filtro e Master. Disegna un build: un punto in basso (filtro chiuso) su una battuta e, qualche battuta dopo, un punto al centro (aperto).",
+        hint: "Trascina in giù il cursore di una battuta (per esempio la 5, verso -80%), poi porta al centro quello della 8. Tra i due punti il filtro si apre da solo: è la tensione che il drop ripaga.",
+        view: "auto",
+        done: (c) => rises(c.project.automation.master, -0.4, -0.1),
+      },
+      {
+        text: "Ora scegli Send, il canale Lead e Delay. Fai salire l'eco nell'ultima battuta prima del drop: un punto basso, poi uno sopra il 50%.",
+        hint: "È la \"coda\" di delay: riempie il silenzio prima del drop. Dopo, metti un punto a 0 sulla battuta del drop, così l'eco si spegne quando entra tutto. Se il lead è vuoto va bene anche un altro canale, o il Riverbero.",
+        view: "auto",
+        done: (c) => Object.values(c.project.sendAuto ?? {}).some((l) => rises(l, 0.2, 0.5)),
+      },
+      {
+        text: "Nel Mixer metti un Auto filter negli insert degli accordi (FX sotto Chords) e porta la sua Depth a 0: lo muoverai tu con l'automazione.",
+        hint: "Depth a 0 ferma il suo movimento automatico (l'LFO): così il filtro resta dove dice la tua automazione.",
+        view: "mixer",
+        done: hasAutofilter,
+      },
+      {
+        text: "Torna in Auto, scegli Plugin, il canale con l'Auto filter e la manopola Cutoff. Fallo aprire: un punto in basso e, più avanti, uno in alto.",
+        hint: "Per esempio cutoff basso alla battuta 1 e alto alla 8: gli accordi partono scuri e si illuminano. Un doppio clic su un cursore toglie il punto.",
+        view: "auto",
+        done: (c) => Object.entries(c.project.plugAuto ?? {}).some(([k, l]) => k.includes(":autofilter:cutoff") && rises(l, 0.3, 0.5)),
+      },
+      {
+        text: "Passa a Song (il selettore Pat/Song accanto a Play) e premi Play: ascolta le tre automazioni muoversi insieme.",
+        hint: "Le automazioni seguono le battute della canzone: se la Song è vuota, metti un pattern nelle prime 8 battute.",
+        done: (c) => c.songMode && c.playing,
       },
     ],
   },

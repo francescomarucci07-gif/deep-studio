@@ -127,9 +127,10 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   più `ds-tour-visto` nel browser), pulsante Tutorial per rivederlo; voce del coach se accesa. Su telefono salta
   le tappe `wide`. Il pulsante si chiama **Impara** (ex Tutorial): apre il tour e le lezioni.
 - **Lezioni guidate** (`lib/daw/lessons.ts` = testi e controlli, `Lezioni.tsx` = menu Impara e scheda in basso):
-  9 lezioni (Il primo groove, La bassline, Accordi e melodia, Costruisci la canzone, Build drop e mix, Il mixer e i bus,
+  10 lezioni (Il primo groove, La bassline, Accordi e melodia, Costruisci la canzone, Build drop e mix, Il mixer e i bus,
   Il low end: kick e basso, Il tuo primo sample, Registra la tua voce (9 dic: ● Registra audio, Filter HP, EQ, Compressore,
-  Delay o Riverbero sulla traccia Audio con la clip, poi Parere in Song);
+  Delay o Riverbero sulla traccia Audio con la clip, poi Parere in Song), Le automazioni (11 dic: filtro del master che si
+  apre, send che sale prima del drop, Auto filter sugli accordi con il Cutoff automatizzato, Play in Song; coach `crea-v40`);
   la sesta del 23 nov, dopo la segnalazione "non trovo il bus": mute e fader del bus Drums, + Nuovo bus, Chords e Lead dentro,
   un plugin sul bus, il Send del clap; la settima dell'1 dic: Sub, Filter passa-alto su Chords e Lead, Compressore sul Bass, kick
   sopra il basso, sidechain con il Play; coach `crea-v33`); ogni passo ha

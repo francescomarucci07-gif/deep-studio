@@ -1268,15 +1268,19 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
   const autoMin = isVol || isSend || isPlug ? 0 : -1;
   const autoLabel = (v: number) =>
     isPlug && plugInfo ? plugInfo.param.format(fromUnit(plugInfo.param, v)) : isVol || isSend ? pct(v) : filterLabel(v);
-  const setPoint = (b: number, v: number | null) => {
+  const setPoint = (b: number, v: number | null) => setPoints([[b, v]]);
+  // più battute insieme (la matita). gesture: "start" = un passo di Annulla nuovo, "move" = resta nello stesso passo
+  // anche se il trascinamento si ferma un momento: tutto il gesto si annulla con un Ctrl+Z
+  const setPoints = (pts: [number, number | null][], gesture?: "start" | "move") => {
     if (isPlug && !plugLaneKey) return;
+    if (gesture) lastEdit.current = gesture === "start" ? 0 : performance.now();
     update((p) => {
       const lanes = (isPlug ? (p.plugAuto ??= {}) : isSend ? (p.sendAuto ??= {}) : isVol ? (p.volAuto ??= {}) : p.automation) as Partial<
         Record<string, (number | null)[]>
       >;
       const key = isPlug ? plugLaneKey! : isSend ? sendLaneKey : isVol ? volTarget : autoTarget;
       const l = lanes[key] ?? Array(p.song.length).fill(null);
-      l[b] = v;
+      for (const [b, v] of pts) if (b >= 0 && b < l.length) l[b] = v;
       if (l.some((x) => x !== null)) lanes[key] = l;
       else delete lanes[key];
       if (p.sendAuto && !Object.keys(p.sendAuto).length) delete p.sendAuto;
@@ -1728,6 +1732,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     setMeasures,
     setNote,
     setPoint,
+    setPoints,
     setProject,
     setReporting,
     setRoll,

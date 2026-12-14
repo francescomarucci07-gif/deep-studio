@@ -14,6 +14,7 @@ import {
   laneValue,
   sendKey,
 } from "@/lib/daw/project";
+import { useRef, useState } from "react";
 import { channelName, channelUsed } from "./ui";
 import type { Studio } from "./useStudio";
 
@@ -35,6 +36,7 @@ export function AutoView({ studio }: { studio: Studio }) {
     setAutoParam,
     setAutoTarget,
     setPoint,
+    setPoints,
     setVolTarget,
     songMode,
     volTarget,
@@ -51,6 +53,37 @@ export function AutoView({ studio }: { studio: Studio }) {
     setPlugPick,
   } = studio;
   const full = isVol || isSend || isPlug; // corsie da 0 a 1 (il filtro va da -1 a 1)
+  // Matita e Gomma (come le automation clip di FL): premi e trascini sopra le battute
+  const [tool, setTool] = useState<"" | "pen" | "erase">("");
+  const grid = useRef<HTMLDivElement>(null);
+  const last = useRef<{ b: number; v: number } | null>(null);
+  // dal puntatore alla battuta (la colonna sotto) e al valore (l'altezza sul cursore di quella colonna)
+  const pointAt = (x: number, y: number) => {
+    const bars = [...(grid.current?.querySelectorAll<HTMLElement>(".hw-auto-bar") ?? [])];
+    if (!bars.length) return null;
+    let b = bars.findIndex((el) => x < el.getBoundingClientRect().right + 2.5); // metà dello spazio tra due colonne
+    if (b < 0) b = bars.length - 1;
+    const f = (bars[b].querySelector(".hw-auto-fader") ?? bars[b]).getBoundingClientRect();
+    const u = Math.max(0, Math.min(1, 1 - (y - f.top) / f.height));
+    const step = full ? 0.01 : 0.02;
+    let v = Math.round((autoMin + u * (1 - autoMin)) / step) * step;
+    if (!full && Math.abs(v) < 0.05) v = 0; // il filtro si aggancia al centro (spento): così un build si riapre davvero
+    return { b, v: Math.round(v * 100) / 100 };
+  };
+  const draw = (x: number, y: number, gesture: "start" | "move") => {
+    const at = pointAt(x, y);
+    if (!at) return;
+    const from = gesture === "move" && last.current ? last.current : at;
+    // le battute saltate muovendo veloce: in linea retta dall'ultimo punto
+    const pts: [number, number | null][] = [];
+    const dir = at.b >= from.b ? 1 : -1;
+    for (let b = from.b; b !== at.b + dir; b += dir) {
+      const k = at.b === from.b ? 1 : (b - from.b) / (at.b - from.b);
+      pts.push([b, tool === "erase" ? null : Math.round((from.v + (at.v - from.v) * k) * 100) / 100]);
+    }
+    setPoints(pts, gesture);
+    last.current = at;
+  };
   const what = isPlug ? "plugin" : isSend ? "send" : isVol ? "volume" : "filtro";
   const targetName = (t: MixTarget) => (t === "master" ? "Master" : isBus(t) ? `Bus ${project.buses[t].name}` : channelName(project, t));
   const hasPlugLane = (t: MixTarget) => Object.keys(project.plugAuto ?? {}).some((k) => k.startsWith(`${t}:`));
@@ -157,13 +190,49 @@ export function AutoView({ studio }: { studio: Studio }) {
               ))}
             </select>
           )}
+          <div className="hw-seg" role="group" aria-label="Disegna">
+            {(
+              [
+                ["pen", "✎ Matita", "Matita: premi e trascina sopra le battute per disegnare la curva"],
+                ["erase", "⌫ Gomma", "Gomma: trascina sopra le battute per togliere i punti"],
+              ] as const
+            ).map(([k, txt, tip]) => (
+              <button
+                key={k}
+                type="button"
+                className="hw-btn hw-btn--small"
+                aria-pressed={tool === k}
+                title={tip}
+                onClick={() => setTool(tool === k ? "" : k)}
+              >
+                <span className="hw-btn-led" />
+                {txt}
+              </button>
+            ))}
+          </div>
           <button type="button" className="hw-btn hw-btn--small" disabled={!lane} onClick={clearLane}>
             Cancella
           </button>
         </div>
       </div>
       <div className="hw-auto-scroll" ref={autoScroll}>
-      <div className="hw-auto-grid" style={{ "--bars": project.song.length } as React.CSSProperties}>
+      <div className="hw-auto-grid" ref={grid} style={{ "--bars": project.song.length } as React.CSSProperties}>
+        {tool && (
+          <div
+            className="hw-auto-draw"
+            data-tool={tool}
+            aria-label={tool === "pen" ? "Disegna l'automazione" : "Cancella i punti"}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              draw(e.clientX, e.clientY, "start");
+            }}
+            onPointerMove={(e) => {
+              if (last.current && e.currentTarget.hasPointerCapture(e.pointerId)) draw(e.clientX, e.clientY, "move");
+            }}
+            onPointerUp={() => (last.current = null)}
+            onPointerCancel={() => (last.current = null)}
+          />
+        )}
         {/* la curva: il valore all'inizio di ogni battuta e come scorre fino alla successiva */}
         <svg
           className="hw-auto-curve"
@@ -204,6 +273,14 @@ export function AutoView({ studio }: { studio: Studio }) {
       </div>
       </div>
       <p className="hw-hint">
+        {tool && (
+          <>
+            {tool === "pen"
+              ? "Matita: premi e trascina sopra le battute, l'altezza è il valore (se vai veloce le battute in mezzo si riempiono in linea retta)."
+              : "Gomma: trascina sopra le battute per togliere i punti."}{" "}
+            Un gesto si annulla con un Ctrl+Z. Spegni la matita per tornare ai cursori.{" "}
+          </>
+        )}
         {isPlug ? (
           <>
             Plugin: una manopola di un plugin negli insert, battuta per battuta (in alto = al massimo). Esempio: il Mix

@@ -341,7 +341,10 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   non dal compressore del browser, che ha un lookahead suo e sfaserebbe le bande. Coach `crea-v36` (catena voce: dopo il
   compressore; primo plugin se `voce_sibilanti_db` > -14), consiglio nella lezione 9. Test `plugins.test.ts` e in `mixer.spec.ts`.
 - **Automazioni** (pagina Auto: Filtro, Volume, Send, Plugin; un punto per battuta, `Lane`, `laneValue`; suonano solo in Song e
-  nell'export, `Graph.automateBar`). **Send** (10 dic): `project.sendAuto` con chiavi `canale.rev|dly|busN` (`SEND_KEYS`,
+  nell'export, `Graph.automateBar`). **Matita e Gomma** (14 dic, `AutoView.tsx`): uno strato `.hw-auto-draw` sopra la griglia;
+  premi e trascini, la battuta viene dalla colonna sotto il puntatore e il valore dall'altezza sul suo cursore (`pointAt`), le
+  battute saltate si riempiono in linea retta, il filtro si aggancia a 0 vicino al centro; `setPoints(pts, gesture)` in
+  `useStudio.tsx` tiene tutto il gesto in un passo di Annulla (`lastEdit`). Test `auto.spec.ts`. **Send** (10 dic): `project.sendAuto` con chiavi `canale.rev|dly|busN` (`SEND_KEYS`,
   `sendValue` = la manopola prima del primo punto); in `graph.ts` rampe dritte, il send verso un bus si crea anche a 0 se ha una
   corsia; togliendo il bus spariscono le sue corsie. **Plugin** (10 dic): `project.plugAuto` con chiavi
   `bersaglio:slot:plugin:manopola` (slot da 0, `plugKey`/`parsePlugKey`; la corsia 0–1 = dal minimo al massimo, `toUnit`/`fromUnit`

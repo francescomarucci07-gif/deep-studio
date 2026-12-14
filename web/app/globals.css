@@ -1794,6 +1794,23 @@ ol.ds-led-row {
   border-radius: 6px;
   background: var(--hw-panel-2);
 }
+/* matita e gomma: uno strato sopra cursori e curva, alto quanto la curva */
+.hw-auto-draw {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 96px;
+  z-index: 2;
+  cursor: crosshair;
+  touch-action: none;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--ds-accent) inset;
+}
+.hw-auto-draw[data-tool="erase"] {
+  cursor: cell;
+  box-shadow: 0 0 0 1px var(--hw-print-faint) inset;
+}
 .hw-auto-bar[data-now="true"] {
   box-shadow: 0 0 0 2px var(--ds-text) inset;
 }

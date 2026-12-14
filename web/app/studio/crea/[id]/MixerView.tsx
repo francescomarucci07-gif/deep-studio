@@ -10,6 +10,8 @@ import {
   defaultSlot,
   isPluginType,
   pluginParams,
+  toUnit,
+  fromUnit,
 } from "@/lib/daw/plugins";
 import { BUS_IDS, BUS_UNITY, type Out, busTargets, filterLabel } from "@/lib/daw/project";
 import { channelName, pct, shownChannels } from "./ui";
@@ -437,19 +439,35 @@ export function MixerView({ studio }: { studio: Studio }) {
                 </button>
               </div>
               <div className="hw-slot-knobs">
-                {pluginParams(slot.type).map((q) => (
-                  <Knob
-                    key={q.id}
-                    size={30}
-                    label={q.label}
-                    value={slot.params[q.id]}
-                    min={q.min}
-                    max={q.max}
-                    defaultValue={q.default}
-                    display={q.format(slot.params[q.id])}
-                    onChange={(v) => setSlotParam(fxTarget, selSlot, q.id, v)}
-                  />
-                ))}
+                {pluginParams(slot.type).map((q) =>
+                  q.log ? (
+                    // le frequenze: la manopola gira in ottave (0–1), il valore salvato resta in Hz
+                    <Knob
+                      key={q.id}
+                      size={30}
+                      label={q.label}
+                      value={toUnit(q, slot.params[q.id])}
+                      min={0}
+                      max={1}
+                      step={0.001}
+                      defaultValue={toUnit(q, q.default)}
+                      display={q.format(slot.params[q.id])}
+                      onChange={(u) => setSlotParam(fxTarget, selSlot, q.id, fromUnit(q, u))}
+                    />
+                  ) : (
+                    <Knob
+                      key={q.id}
+                      size={30}
+                      label={q.label}
+                      value={slot.params[q.id]}
+                      min={q.min}
+                      max={q.max}
+                      defaultValue={q.default}
+                      display={q.format(slot.params[q.id])}
+                      onChange={(v) => setSlotParam(fxTarget, selSlot, q.id, v)}
+                    />
+                  ),
+                )}
               </div>
             </div>
           );

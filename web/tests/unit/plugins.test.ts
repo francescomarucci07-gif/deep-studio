@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deessCurve, deessReduction, defaultSlot, normalizeSlot } from "../../lib/daw/plugins";
+import { deessCurve, deessReduction, defaultSlot, fromUnit, normalizeSlot, pluginParams, toUnit } from "../../lib/daw/plugins";
 
 describe("de-esser", () => {
   it("sotto la soglia non tocca niente, sopra toglie 3/4 di quello che sfora, mai oltre il massimo", () => {
@@ -26,5 +26,23 @@ describe("de-esser", () => {
       threshold: -50,
       range: 6,
     });
+  });
+});
+
+describe("manopole delle frequenze in ottave", () => {
+  const cutoff = pluginParams("autofilter").find((q) => q.id === "cutoff")!;
+  const mix = pluginParams("autofilter").find((q) => q.id === "depth")!;
+  it("a metà corsa il cutoff è a metà in ottave (~1100 Hz), non a metà in Hz", () => {
+    expect(cutoff.log).toBe(true);
+    expect(fromUnit(cutoff, 0.5)).toBe(1095);
+    expect(fromUnit(cutoff, 0)).toBe(100);
+    expect(fromUnit(cutoff, 1)).toBe(12000);
+    // ogni ottava occupa lo stesso tratto di manopola
+    expect(toUnit(cutoff, 400) - toUnit(cutoff, 200)).toBeCloseTo(toUnit(cutoff, 4000) - toUnit(cutoff, 2000));
+    expect(fromUnit(cutoff, toUnit(cutoff, 1500))).toBe(1500);
+  });
+  it("le altre manopole restano lineari", () => {
+    expect(mix.log).toBeUndefined();
+    expect(fromUnit(mix, 0.5)).toBe(0.5);
   });
 });

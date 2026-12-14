@@ -344,7 +344,9 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   nell'export, `Graph.automateBar`). **Send** (10 dic): `project.sendAuto` con chiavi `canale.rev|dly|busN` (`SEND_KEYS`,
   `sendValue` = la manopola prima del primo punto); in `graph.ts` rampe dritte, il send verso un bus si crea anche a 0 se ha una
   corsia; togliendo il bus spariscono le sue corsie. **Plugin** (10 dic): `project.plugAuto` con chiavi
-  `bersaglio:slot:plugin:manopola` (slot da 0, `plugKey`/`parsePlugKey`; la corsia 0–1 = dal minimo al massimo, `toUnit`/`fromUnit`);
+  `bersaglio:slot:plugin:manopola` (slot da 0, `plugKey`/`parsePlugKey`; la corsia 0–1 = dal minimo al massimo, `toUnit`/`fromUnit`
+  in `plugins.ts`; dal 14 dic le frequenze con `log: true` (Cutoff, Freq, Tono, Mid Hz) vanno in ottave, anche le manopole del rack:
+  il valore salvato resta in Hz; coach `crea-v41`);
   `automateBar` programma 8 punti per battuta con rampe dritte (`PluginInstance.set(..., at)`, `PluginAt`); mentre automatizza,
   `applyInserts` non tocca gli slot con corsie e uscendo dalla Song le manopole tornano subito al loro valore. Non si automatizzano
   le manopole con `auto: false` (Bit, Drive, Durata del riverbero, Tempo del delay, Soglia e Max del De-esser: ricalcolano curve).

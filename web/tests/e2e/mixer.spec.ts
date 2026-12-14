@@ -39,6 +39,10 @@ test("De-esser sull'hi-hat: le sue manopole, e il Mix WAV si esporta con il plug
   await expect(dettaglio).toContainText("Slot 1 · De-esser");
   await expect(dettaglio).toContainText("pungono");
   await expect(dettaglio).toContainText("5.5 kHz");
+  // le frequenze girano in ottave: 5,5 kHz tra 3 e 10 kHz è circa a metà corsa (in Hz sarebbe al 36%)
+  const freq = Number(await dettaglio.getByRole("slider", { name: "Freq" }).getAttribute("aria-valuenow"));
+  expect(freq).toBeGreaterThan(0.48);
+  expect(freq).toBeLessThan(0.53);
   await expect(dettaglio).toContainText("-30.0 dB");
   await expect(dettaglio).toContainText("-8.0 dB");
   const mix = wav((await scarica(page, "Mix WAV")).dati);

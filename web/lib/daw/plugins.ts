@@ -13,6 +13,15 @@ export type PluginParam = {
   default: number;
   format: (v: number) => string;
   auto?: false; // false = non si automatizza (ricalcola una curva o una stanza: a metà battuta farebbe click)
+  log?: true; // le frequenze: la manopola va in ottave (come su un synth), non in Hz in linea retta
+};
+
+// valore della manopola ↔ posizione 0–1 (corsa della manopola e corsie di automazione)
+export const toUnit = (q: PluginParam, v: number) =>
+  Math.max(0, Math.min(1, q.log ? Math.log(v / q.min) / Math.log(q.max / q.min) : (v - q.min) / (q.max - q.min)));
+export const fromUnit = (q: PluginParam, u: number) => {
+  const x = Math.max(0, Math.min(1, u));
+  return q.log ? Math.round(q.min * (q.max / q.min) ** x) : q.min + x * (q.max - q.min);
 };
 
 // quello che il plugin sa del progetto: il tempo, per gli effetti a tempo (delay, tremolo…)
@@ -164,7 +173,7 @@ export const PLUGINS = {
     hint: "togli fango o dai aria: bassi, medi (con la frequenza), alti",
     params: [
       { id: "low", label: "Low", min: -15, max: 15, default: 0, format: db },
-      { id: "midFreq", label: "Mid Hz", min: 200, max: 8000, default: 1000, format: hz },
+      { id: "midFreq", label: "Mid Hz", min: 200, max: 8000, default: 1000, format: hz, log: true },
       { id: "mid", label: "Mid", min: -15, max: 15, default: 0, format: db },
       { id: "high", label: "High", min: -15, max: 15, default: 0, format: db },
     ],
@@ -240,7 +249,7 @@ export const PLUGINS = {
     group: "EQ e dinamica",
     hint: "abbassa solo le \"s\" e le \"z\" che pungono nella voce (va anche sugli hi-hat troppo aspri)",
     params: [
-      { id: "freq", label: "Freq", min: 3000, max: 10000, default: 5500, format: hz },
+      { id: "freq", label: "Freq", min: 3000, max: 10000, default: 5500, format: hz, log: true },
       { id: "threshold", label: "Soglia", min: -50, max: 0, default: -30, format: db, auto: false },
       { id: "range", label: "Max", min: 0, max: 18, default: 8, format: (v: number) => `-${v.toFixed(1)} dB`, auto: false },
     ],
@@ -303,7 +312,7 @@ export const PLUGINS = {
     hint: "calore o sporco: basso e lead escono di più nel mix",
     params: [
       { id: "drive", label: "Drive", min: 0, max: 1, default: 0.35, format: pct, auto: false },
-      { id: "tone", label: "Tono", min: 500, max: 16000, default: 9000, format: hz },
+      { id: "tone", label: "Tono", min: 500, max: 16000, default: 9000, format: hz, log: true },
       { id: "mix", label: "Mix", min: 0, max: 1, default: 1, format: pct },
     ],
     build(ctx: BaseAudioContext): PluginInstance {
@@ -344,7 +353,7 @@ export const PLUGINS = {
     hint: "pochi bit e niente acuti: suono vintage, da campionatore anni '90",
     params: [
       { id: "bits", label: "Bit", min: 2, max: 12, default: 6, format: (v: number) => `${Math.round(v)} bit`, auto: false },
-      { id: "tone", label: "Tono", min: 800, max: 16000, default: 5000, format: hz },
+      { id: "tone", label: "Tono", min: 800, max: 16000, default: 5000, format: hz, log: true },
       { id: "mix", label: "Mix", min: 0, max: 1, default: 0.7, format: pct },
     ],
     build(ctx: BaseAudioContext): PluginInstance {
@@ -481,7 +490,7 @@ export const PLUGINS = {
     group: "Modulazione",
     hint: "un passa-basso che si apre e chiude da solo: il \"wobble\" su basso e accordi",
     params: [
-      { id: "cutoff", label: "Cutoff", min: 100, max: 12000, default: 1500, format: hz },
+      { id: "cutoff", label: "Cutoff", min: 100, max: 12000, default: 1500, format: hz, log: true },
       { id: "resonance", label: "Reso", min: 0.5, max: 15, default: 4, format: (v: number) => v.toFixed(1) },
       { id: "rate", label: "Rate", min: 0.05, max: 8, default: 0.5, format: rate },
       { id: "depth", label: "Depth", min: 0, max: 1, default: 0.5, format: pct },

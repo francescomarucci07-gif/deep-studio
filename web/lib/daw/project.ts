@@ -3,7 +3,7 @@
 // È anche il JSON salvato in projects.data, quindi ogni campo ha un default (vedi normalize).
 import { isKit, KITS, type KitId } from "./kits";
 import { keyName, normKey, type Key } from "./scale";
-import { INSERT_SLOTS, isPluginType, normalizeSlot, pluginParams, PLUGINS, type PluginParam, type PluginSlot, type PluginType } from "./plugins";
+import { INSERT_SLOTS, isPluginType, normalizeSlot, pluginParams, PLUGINS, type PluginParam, type PluginSlot, type PluginType, toUnit, fromUnit } from "./plugins";
 
 export const STEPS = 16;
 // La canzone parte da 16 battute e cresce quanto serve. Il tetto (256 battute: a 124 BPM più di 8 minuti)
@@ -277,9 +277,8 @@ export function parsePlugKey(key: string): { target: MixTarget; slot: number; ty
   const def = pluginParams(type).find((q) => q.id === param && q.auto !== false);
   return def ? { target: target as MixTarget, slot: i, type, param: def } : null;
 }
-// valore della manopola ↔ posizione 0–1 nella corsia
-export const toUnit = (q: PluginParam, v: number) => (v - q.min) / (q.max - q.min);
-export const fromUnit = (q: PluginParam, u: number) => q.min + Math.max(0, Math.min(1, u)) * (q.max - q.min);
+// valore della manopola ↔ posizione 0–1 nella corsia (le frequenze in ottave): stanno in plugins.ts
+export { toUnit, fromUnit };
 // c'è almeno una corsia sulle manopole di quello slot?
 export function plugAutomated(p: Project, target: MixTarget, slot: number): boolean {
   const pre = `${target}:${slot}:`;

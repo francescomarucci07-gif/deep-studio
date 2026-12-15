@@ -22,6 +22,8 @@ import {
   sendKey,
   sendValue,
   soundOf,
+  scOf,
+  type Sidechain,
   noteLen,
   velOf,
   velGain,
@@ -79,8 +81,8 @@ const HAT_FREQS = [205.3, 304.4, 369.6, 522.7, 540, 800];
 
 export class Graph {
   readonly channels: Record<ChannelId, GainNode>;
-  // basso e accordi hanno ciascuno il suo "duck": il sidechain del kick li abbassa, ovunque vadano
-  private ducks: GainNode[] = [];
+  // ogni canale che non è batteria ha il suo "duck": il sidechain del kick abbassa quelli di sc.to, ovunque vadano
+  private ducks: Partial<Record<ChannelId, GainNode>> = {};
   private master: GainNode;
   private masterVol: GainNode; // il volume del master (1 = normale): lo muove solo l'automazione del volume
   // routing: l'ultimo nodo di ogni canale, e dove è collegato adesso (master o un bus)
@@ -191,10 +193,10 @@ export class Graph {
       f.hp.connect(pan);
       let last: AudioNode = pan;
       if (ducked) {
-        // basso e accordi passano dal loro "duck": il sidechain del kick li abbassa a ogni colpo
+        // passa dal suo "duck": se il canale è tra quelli del sidechain, il kick lo abbassa a ogni colpo
         const duck = ctx.createGain();
         pan.connect(duck);
-        this.ducks.push(duck);
+        this.ducks[id] = duck;
         last = duck;
       }
       this.outs[id] = last; // dove va (master o bus) lo decide applyMixer
@@ -210,10 +212,10 @@ export class Graph {
       ...(Object.fromEntries(DRUMS.map(({ id }) => [id, make(id)])) as Record<DrumId, GainNode>),
       bass: make("bass", true),
       chords: make("chords", true),
-      lead: make("lead"),
-      lead2: make("lead2"),
-      ...(Object.fromEntries(SAMPLE_CHANNELS.map((c) => [c, make(c)])) as Record<SampleCh, GainNode>),
-      ...(Object.fromEntries(AUDIO_TRACKS.map((c) => [c, make(c)])) as Record<AudioTrack, GainNode>),
+      lead: make("lead", true),
+      lead2: make("lead2", true),
+      ...(Object.fromEntries(SAMPLE_CHANNELS.map((c) => [c, make(c, true)])) as Record<SampleCh, GainNode>),
+      ...(Object.fromEntries(AUDIO_TRACKS.map((c) => [c, make(c, true)])) as Record<AudioTrack, GainNode>),
     };
     this.filters = filters as Record<AutoTarget, DjFilter>;
     this.chains = chains as Record<MixTarget, { from: AudioNode; to: AudioNode }>;
@@ -509,7 +511,7 @@ export class Graph {
     const p = this.getProject();
     // velocity: ogni colpo e ogni nota con la sua forza (0.8 = come prima)
     for (const { id } of DRUMS) if (pat.drums[id][s]) this.drum(id, t, velGain(velOf(pat, `${id}${s}`)));
-    if (pat.drums.kick[s] && p.sidechain) this.sidechain(t, stepDur);
+    if (pat.drums.kick[s] && p.sidechain) this.sidechain(t, stepDur, scOf(p));
     if (pat.smp) for (const c of SAMPLE_CHANNELS) if (pat.smp[c]?.[s]) this.sample(c, t);
     // ogni pattern suona con il suo suono, se ce l'ha, altrimenti con quello del progetto
     const bs = soundOf(p, pat, "bass"), cs = soundOf(p, pat, "chords");
@@ -605,12 +607,13 @@ export class Graph {
     return buf;
   }
 
-  private sidechain(t: number, stepDur: number) {
-    for (const d of this.ducks) {
-      const g = d.gain;
+  private sidechain(t: number, stepDur: number, sc: Sidechain) {
+    for (const id of sc.to) {
+      const g = this.ducks[id]?.gain;
+      if (!g) continue;
       g.cancelScheduledValues(t);
-      g.setValueAtTime(0.2, t);
-      g.linearRampToValueAtTime(1, t + stepDur * 2.5);
+      g.setValueAtTime(1 - sc.depth, t);
+      g.linearRampToValueAtTime(1, t + stepDur * sc.release);
     }
   }
 

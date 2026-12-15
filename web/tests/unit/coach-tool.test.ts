@@ -24,6 +24,18 @@ describe("scrivi_pattern", () => {
     expect(describeProject(w.result().project, "t", "B")).toContain("Pattern B (2 battute");
   });
 
+  it("regola il sidechain: quanto, durata e canali; quello che non dice resta", () => {
+    const w = createStudioWriter(starterProject(), "A");
+    w.run("scrivi_pattern", { ...base, slot: "A", sidechain_quanto: 0.95, sidechain_canali: ["bass", "chords", "lead", "kick", "boh"] });
+    expect(w.result().project.sc).toEqual({ depth: 0.95, release: 2.5, to: ["bass", "chords", "lead"] }); // la batteria no
+    w.run("scrivi_pattern", { ...base, slot: "A", sidechain_durata: 4 });
+    expect(w.result().project.sc).toEqual({ depth: 0.95, release: 4, to: ["bass", "chords", "lead"] });
+    expect(describeProject(w.result().project, "t", "A")).toContain("sidechain acceso (abbassa bass, chords, lead del 95%, risale in 4 step)");
+    // di nuovo uguale a quello di base: non si salva
+    w.run("scrivi_pattern", { ...base, slot: "A", sidechain_quanto: 0.8, sidechain_durata: 2.5, sidechain_canali: ["chords", "bass"] });
+    expect(w.result().project.sc).toBeUndefined();
+  });
+
   it("suoni_solo_qui dà il suono al pattern; senza, cambia il suono di base", () => {
     const w = createStudioWriter(starterProject(), "A");
     w.run("scrivi_pattern", { ...base, slot: "B", onda_lead: "bell", suoni_solo_qui: true });

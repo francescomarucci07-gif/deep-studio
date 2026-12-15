@@ -7,6 +7,9 @@ import { KIT_IDS, KITS } from "./kits";
 import { defaultSlot, INSERT_SLOTS, isPluginType, normalizeSlot, pluginParams, PLUGIN_TYPES, PLUGINS } from "./plugins";
 import {
   type SendKey,
+  SC_RELEASE,
+  SC_TARGETS,
+  scOf,
   type SendKind,
   type ChannelId,
   sendKey,
@@ -78,7 +81,24 @@ const PATTERN_TOOL: Anthropic.Beta.BetaTool = {
       slot: { type: "string", enum: [...SLOTS], description: "Dove scriverlo. Se non lo dici, nel pattern che il producer sta modificando." },
       bpm: { type: "number", minimum: 60, maximum: 200 },
       swing: { type: "number", minimum: 0, maximum: 0.5, description: "0 = dritto, 0.1–0.2 = groove house." },
-      sidechain: { type: "boolean", description: "Il kick abbassa il basso." },
+      sidechain: { type: "boolean", description: "Acceso = il kick abbassa i canali del sidechain (di base basso e accordi)." },
+      sidechain_quanto: {
+        type: "number",
+        minimum: 0,
+        maximum: 1,
+        description: "Di quanto scendono i canali a ogni kick (0.8 = all'80%, il valore di base). Pompaggio forte 0.8–1, discreto 0.3–0.5.",
+      },
+      sidechain_durata: {
+        type: "number",
+        minimum: SC_RELEASE[0],
+        maximum: SC_RELEASE[1],
+        description: "In quanti step (sedicesimi) risalgono dopo il kick (di base 2.5). 4 = risalgono proprio al battito dopo: il pompaggio classico.",
+      },
+      sidechain_canali: {
+        type: "array",
+        items: { type: "string", enum: [...SC_TARGETS] },
+        description: "Quali canali si abbassano (di base bass e chords). Aggiungi lead, lead2 o i canali Sample/Audio per farli pompare; la batteria no.",
+      },
       tonalita: {
         type: "object",
         description: `La tonalità del progetto (vale per tutta la traccia): radice 0 = Do … 9 = La … 11 = Si, modo ${MODE_IDS.join(", ")} (${MODE_IDS.map((m) => `${m}: ${MODES[m].hint}`).join("; ")}). Nel Roll illumina le note della scala. Sceglila quando crei da zero e scrivi note dentro la scala; non cambiarla se il producer ne ha già scelta una, a meno che non lo chieda.`,
@@ -350,6 +370,9 @@ type PatternInput = Partial<Record<DrumId, unknown>> & {
   bpm?: unknown;
   swing?: unknown;
   sidechain?: unknown;
+  sidechain_quanto?: unknown;
+  sidechain_durata?: unknown;
+  sidechain_canali?: unknown;
   basso?: unknown;
   kit?: unknown;
   onda?: unknown;
@@ -489,6 +512,13 @@ export function createStudioWriter(current: Project, editing: Slot) {
         bpm: i.bpm ?? project.bpm,
         swing: i.swing ?? project.swing,
         sidechain: typeof i.sidechain === "boolean" ? i.sidechain : project.sidechain,
+        // normalize tiene i valori nei limiti (e toglie `sc` se torna uguale a quello di base)
+        sc: {
+          ...scOf(project),
+          ...(typeof i.sidechain_quanto === "number" ? { depth: i.sidechain_quanto } : {}),
+          ...(typeof i.sidechain_durata === "number" ? { release: i.sidechain_durata } : {}),
+          ...(Array.isArray(i.sidechain_canali) ? { to: i.sidechain_canali } : {}),
+        },
         // normalize scarta una tonalità non valida
         key: i.tonalita ? { root: i.tonalita.radice, mode: i.tonalita.modo } : project.key,
         kit: i.kit ?? project.kit, // normalize scarta i kit che non esistono

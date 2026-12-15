@@ -247,6 +247,28 @@ export type MixTarget = AutoTarget | BusId;
 export type ChannelFx = { filter: number; reverb: number; delay: number };
 export const CHANNEL_IDS: ChannelId[] = [...DRUMS.map((d) => d.id), "bass", "chords", "lead", "lead2", ...SAMPLE_CHANNELS, ...AUDIO_TRACKS];
 
+// Il sidechain del kick: a ogni colpo i canali di `to` scendono di `depth` (0.8 = all'80%, cioè a un quinto del volume) e
+// risalgono in linea retta in `release` step (sedicesimi). È il "pompaggio" della house; la batteria non si abbassa.
+export type Sidechain = { depth: number; release: number; to: ChannelId[] };
+export const SC_TARGETS: ChannelId[] = ["bass", "chords", "lead", "lead2", ...SAMPLE_CHANNELS, ...AUDIO_TRACKS];
+export const SC_DEFAULT: Sidechain = { depth: 0.8, release: 2.5, to: ["bass", "chords"] };
+export const SC_RELEASE = [1, 8] as const;
+export const scOf = (p: Pick<Project, "sc">): Sidechain => p.sc ?? SC_DEFAULT;
+function normSc(x: unknown): Sidechain | undefined {
+  if (!x || typeof x !== "object") return undefined;
+  const r = x as Record<string, unknown>;
+  const to = Array.isArray(r.to) ? SC_TARGETS.filter((c) => (r.to as unknown[]).includes(c)) : SC_DEFAULT.to;
+  const sc = {
+    depth: Math.round(clamp(r.depth, 0, 1, SC_DEFAULT.depth) * 100) / 100,
+    release: Math.round(clamp(r.release, SC_RELEASE[0], SC_RELEASE[1], SC_DEFAULT.release) * 2) / 2,
+    to,
+  };
+  // uguale a quello di base = non si salva
+  const same = sc.depth === SC_DEFAULT.depth && sc.release === SC_DEFAULT.release && sc.to.join() === SC_DEFAULT.to.join();
+  return same ? undefined : sc;
+}
+
+
 // Automazioni: il filtro del master o di un canale, un valore (o null) per ogni battuta della canzone.
 // Tra due punti il valore scorre in modo graduale; prima del primo e dopo l'ultimo resta fermo.
 export type AutoTarget = "master" | ChannelId;
@@ -472,7 +494,8 @@ export type Project = {
   plugAuto?: Partial<Record<PlugKey, Lane>>; // automazioni delle manopole dei plugin (vedi PlugKey)
   inserts: Record<MixTarget, (PluginSlot | null)[]>; // i plugin di master, canali e bus, INSERT_SLOTS slot
   buses: Record<BusId, Bus>;
-  sidechain: boolean; // il kick abbassa il basso
+  sidechain: boolean; // il kick abbassa basso e accordi (o i canali di `sc`)
+  sc?: Sidechain; // come abbassa il sidechain; manca = SC_DEFAULT (com'era prima del 15 dic)
   key?: Key; // la tonalità (scale.ts): illumina le note nel Roll e la usa il coach; manca = nessuna
   samples?: Partial<Record<SampleCh, SampleSlot>>; // i sample dei canali Sample (manca = canale vuoto)
   clips?: Clip[]; // le clip audio della Song (tracce Audio 1–4); manca = nessuna
@@ -939,6 +962,7 @@ export function normalize(raw: unknown): Project {
     inserts,
     ...cleanPlugAuto(r.plugAuto, inserts, song.length),
     sidechain: typeof r.sidechain === "boolean" ? r.sidechain : d.sidechain,
+    ...(normSc(r.sc) ? { sc: normSc(r.sc) } : {}),
     ...(normKey(r.key) ? { key: normKey(r.key) } : {}),
     ...(normEsercizio(r.esercizio) ? { esercizio: normEsercizio(r.esercizio) } : {}),
     ...(normSamples(r.samples) ? { samples: normSamples(r.samples) } : {}),
@@ -1022,7 +1046,7 @@ export function describe(p: Project, title: string, editing: Slot) {
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   const ch = (id: ChannelId) => `vol ${pct(p.mixer[id].volume)}${p.mixer[id].muted ? ", MUTO" : ""}`;
   const lines = [
-    `Progetto "${title}": ${p.bpm} BPM, swing ${pct(p.swing)}, sidechain kick→basso ${p.sidechain ? "acceso" : "spento"}.`,
+    `Progetto "${title}": ${p.bpm} BPM, swing ${pct(p.swing)}, sidechain ${p.sidechain ? `acceso (abbassa ${scOf(p).to.join(", ") || "nessun canale"} del ${Math.round(scOf(p).depth * 100)}%, risale in ${scOf(p).release} step)` : "spento"}.`,
     `Mixer: ${DRUMS.map(({ id, label }) => `${label} ${ch(id)}`).join("; ")}; Bass ${ch("bass")}; Accordi ${ch("chords")}; Lead ${ch("lead")}; Lead 2 ${ch("lead2")}${SAMPLE_CHANNELS.filter((c) => p.samples?.[c]).map((c) => `; ${c} ${ch(c)}`).join("")}${AUDIO_TRACKS.filter((t) => p.clips?.some((x) => x.track === t)).map((t) => `; ${t} ${ch(t)}`).join("")}.`,
     ...(p.clips
       ? [

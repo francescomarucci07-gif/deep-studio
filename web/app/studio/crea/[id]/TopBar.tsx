@@ -3,6 +3,7 @@
 // La barra in alto: marchio, display, trasporto (Pattern/Song, Play, Rec, Versioni, Annulla, Export, Parere), Tempo e Swing.
 import { Knob } from "@/components/hw/Knob";
 import { STEPS, patBars, songLength } from "@/lib/daw/project";
+import { Sidechain } from "./Sidechain";
 import { pct, two } from "./ui";
 import Link from "next/link";
 import type { Studio } from "./useStudio";
@@ -254,20 +255,7 @@ export function TopBar({ studio }: { studio: Studio }) {
             })
           }
         />
-        <button
-          type="button"
-          className="hw-switch"
-          aria-pressed={project.sidechain}
-          onClick={() =>
-            update((p) => {
-              p.sidechain = !p.sidechain;
-            })
-          }
-        >
-          <span className="hw-switch-led" />
-          <span className="hw-switch-cap" />
-          <span className="hw-label">Sidechain</span>
-        </button>
+        <Sidechain studio={studio} />
       </div>
     </section>
   );

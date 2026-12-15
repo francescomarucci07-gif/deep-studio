@@ -335,7 +335,7 @@ export const LESSONS: Lesson[] = [
       },
       {
         text: "Controlla che il Sidechain sia acceso (in alto a destra) e premi Play: senti il basso che \"respira\" a ogni colpo di kick.",
-        hint: "Con il sidechain il kick abbassa il basso per un attimo a ogni colpo, così non si pestano. Ascolta anche il Parere dal vivo in basso a destra.",
+        hint: "Con il sidechain il kick abbassa il basso per un attimo a ogni colpo, così non si pestano. Con ▾ accanto all'interruttore regoli quanto abbassa, quanto dura e su quali canali. Ascolta anche il Parere dal vivo in basso a destra.",
         done: (c) => c.playing && c.project.sidechain,
       },
     ],

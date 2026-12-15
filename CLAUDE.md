@@ -362,6 +362,12 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   Cambiare o togliere il plugin toglie le sue corsie (`dropStalePlugAuto`; `normalize` con `cleanPlugAuto`), spostarlo le porta con
   sé (`swapPlugAuto`). Coach: `parametro` send (campo `send`) e plugin (campi `slot`, `manopola`, valori 0–1) in `scrivi_effetti`
   (`crea-v39`); `describe()` le elenca. Test in project, coach-tool e `send.spec.ts`.
+- **Sidechain regolabile** (15 dic): l'interruttore Sidechain in alto più **▾** (`Sidechain.tsx`, pannello `.hw-sc-panel`): Quanto
+  (0–1, di quanto scendono), Durata (1–8 step, in quanto risalgono in linea retta), canali (`SC_TARGETS`: tutto tranne la batteria).
+  `project.sc` = { depth, release, to } (`scOf`, `normSc`: uguale a `SC_DEFAULT` = 0,8 / 2,5 / bass+chords non si salva, i progetti di
+  prima suonano uguale). In `graph.ts` ogni canale non di batteria ha il suo duck (`ducks[id]`), `sidechain()` abbassa solo quelli di
+  `to`. Coach: `sidechain_quanto`, `sidechain_durata`, `sidechain_canali` in `scrivi_pattern`, riga nel `describe()` (`crea-v43`).
+  Test in coach-tool e `sidechain.spec.ts`.
 - **Cronologia**: `project_versions` (ultime 60 per progetto, trigger di pulizia); il browser salva una versione
   alla prima modifica, prima di ogni modifica del coach, ogni 10 minuti e a mano (`lib/daw/versions.ts`).
 - **Voce**: `/api/voce` → ElevenLabs (variabili `ELEVENLABS_API_KEY`, opzionali `ELEVENLABS_VOICE_ID`,

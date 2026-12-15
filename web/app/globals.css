@@ -849,6 +849,51 @@ ol.ds-led-row {
 }
 
 /* interruttore con LED */
+.hw-sc {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+.hw-sc-open {
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ds-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.hw-sc-open[aria-expanded="true"],
+.hw-sc-open:hover {
+  color: var(--ds-text);
+}
+.hw-sc-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  width: 280px;
+  padding: var(--ds-space-3);
+  border: 1px solid var(--hw-panel-edge);
+  border-radius: 10px;
+  background: var(--ds-surface-raised);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.5);
+}
+.hw-sc-note {
+  margin: 0;
+  color: var(--ds-text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.hw-sc-chans {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
 .hw-switch {
   display: flex;
   flex-direction: column;

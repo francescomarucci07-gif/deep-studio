@@ -1,8 +1,9 @@
-// Export MIDI: un file .mid standard (tipo 1, una traccia per strumento: Bass, Lead, Chords, Lead 2, Drums) da trascinare in FL Studio.
+// Export MIDI: un file .mid standard (tipo 1, una traccia per strumento: Bass, Lead, Chords, Lead 2, Drums e una per ogni
+// canale Sample, col nome del sample) da trascinare in FL Studio.
 // Un file MIDI è una lista di eventi nel tempo: "accendi la nota 60 con forza 100", "spegnila". Il tempo si conta in
 // tick: qui 96 per quarto, quindi uno step (1/16) = 24 tick. La batteria va sul canale 10 con le note General MIDI.
 // Lo swing non si scrive: in FL si rimette con lo swing del Channel rack.
-import { CHORD_STYLES, DRUMS, LEADS, NOTE_PREFIX, STEPS, barOf, chordNotes, noteLen, soundOf, velOf, type Pattern, type Project, type Slot } from "./project";
+import { CHORD_STYLES, DRUMS, LEADS, NOTE_PREFIX, SAMPLE_CHANNELS, STEPS, barOf, chordNotes, noteLen, soundOf, velOf, type Pattern, type Project, type Slot } from "./project";
 import { KITS } from "./kits";
 
 const PPQ = 96;
@@ -45,9 +46,12 @@ function toNext(line: (number | null)[], s: number) {
 // la nota della batteria General MIDI; la perc dipende dal kit (conga, rim o cowbell)
 const GM = { kick: 36, clap: 39, hat: 42, openhat: 46, tom: 47, shaker: 70 } as const;
 const GM_PERC = { conga: 63, rim: 37, cowbell: 56 } as const;
+// I sample: Do5 (nota 60) è dove il Sampler di FL suona il file com'è; il Tono del canale sposta la nota. Canali MIDI 5–8.
+const SAMPLE_ROOT = 60;
 
 export function projectToMidi(p: Project, bars: (Slot | null)[]): Uint8Array<ArrayBuffer> {
   const ev = { bass: [] as Ev[], lead: [] as Ev[], lead2: [] as Ev[], chords: [] as Ev[], drums: [] as Ev[] };
+  const smp = Object.fromEntries(SAMPLE_CHANNELS.map((c) => [c, [] as Ev[]]));
   const note = (list: Ev[], ch: number, n: number, at: number, len: number, vel: number) => {
     list.push({ tick: at, data: [0x90 | ch, n, vel] });
     list.push({ tick: at + Math.max(1, len), data: [0x80 | ch, n, 0] });
@@ -83,6 +87,14 @@ export function projectToMidi(p: Project, bars: (Slot | null)[]): Uint8Array<Arr
         const n = d === "perc" ? GM_PERC[kit.perc] : GM[d];
         note(ev.drums, 9, n, at, STEP / 2, v127(velOf(pat, `${d}${s}`)));
       }
+      // un colpo dura fino al colpo dopo della battuta: nello studio un colpo nuovo chiude il precedente (in FL: Cut itself)
+      SAMPLE_CHANNELS.forEach((c, k) => {
+        const row = pat.smp?.[c];
+        const slotS = p.samples?.[c];
+        if (!row?.[s] || !slotS) return;
+        const n = Math.max(0, Math.min(127, SAMPLE_ROOT + Math.round(slotS.pitch ?? 0)));
+        note(smp[c], 4 + k, n, at, toNext(row.map((x) => (x ? 1 : null)), s) * STEP - 2, v127(0.8));
+      });
       if (s % 4 === 0 && pat.chords[s / 4].length) {
         const beat = s / 4;
         const end = (Math.floor(beat / 4) + 1) * 4; // fine della battuta
@@ -105,6 +117,7 @@ export function projectToMidi(p: Project, bars: (Slot | null)[]): Uint8Array<Arr
     ["Chords", ev.chords, program(2, 89)], // Pad 2 (warm)
     ["Lead 2", ev.lead2, program(3, 84)], // Lead 5 (charang): un timbro diverso dal primo lead
     ["Drums", ev.drums, []],
+    ...SAMPLE_CHANNELS.map((c): [string, Ev[], number[]] => [p.samples?.[c]?.nome || c, smp[c], []]),
   ];
   const tracks = [track("Deep Studio", [], conductor), ...parts.filter(([, e]) => e.length).map(([n, e, x]) => track(n, e, x))];
   const head = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, tracks.length, (PPQ >> 8) & 0xff, PPQ & 0xff];

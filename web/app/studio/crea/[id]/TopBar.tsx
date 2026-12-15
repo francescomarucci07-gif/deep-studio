@@ -179,7 +179,7 @@ export function TopBar({ studio }: { studio: Studio }) {
               </button>
               <button type="button" role="menuitem" onClick={() => void exportMidi()}>
                 <strong>MIDI</strong>
-                <span>le note, da trascinare in FL Studio (.mid)</span>
+                <span>le note e i colpi dei sample, da trascinare in FL Studio (.mid)</span>
               </button>
               <button
                 type="button"

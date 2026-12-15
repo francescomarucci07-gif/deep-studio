@@ -91,6 +91,24 @@ describe("projectToMidi", () => {
     ]);
   });
 
+  it("i canali Sample: una traccia col nome del sample, Do5 più il Tono, canali 5–8", () => {
+    const u = "11111111-2222-4333-8444-555555555555";
+    const slot = (nome: string, pitch: number) => ({ id: u, path: `${u}/${u}.mp3`, nome, durata: 1, start: 0, end: 0, pitch });
+    const p = normalize({
+      version: 2,
+      samples: { smp1: slot("Vocal chop", 0), smp3: slot("Stab", -5) },
+      // smp2 ha colpi ma nessun sample: non esce
+      patterns: { A: { smp: { smp1: [true, false, false, false, true], smp2: [true], smp3: [false, false, true] } } },
+    });
+    const { tracks } = parse(projectToMidi(p, ["A"]));
+    expect(tracks.map((t) => t.name)).toEqual(["Deep Studio", "Vocal chop", "Stab"]);
+    expect(trk(tracks, "Vocal chop").on.map((n) => [n.tick, n.note, n.ch])).toEqual([
+      [0, 60, 4],
+      [96, 60, 4],
+    ]);
+    expect(trk(tracks, "Stab").on.map((n) => [n.tick, n.note, n.ch])).toEqual([[48, 55, 6]]);
+  });
+
   it("un pattern lungo suona le sue battute una dopo l'altra", () => {
     const kick = Array(32).fill(false);
     kick[0] = true; // battuta 1

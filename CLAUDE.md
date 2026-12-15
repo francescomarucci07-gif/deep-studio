@@ -191,7 +191,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
 - **Export** (pulsante ⤓ Export, menu): Mix WAV come prima; **Mix MP3** 320 kbps (3 dic, `exportMp3`, `encodeMp3` in `lib/daw/mp3.ts`); **Stem** = un WAV 24 bit per strumento che suona
   (`renderAudio(p, what, stem)`: gli altri canali muti, `Graph` con `dry` = senza plugin del master, colla e limiter;
   in uno zip STORE scritto a mano, `lib/daw/zip.ts`); **MIDI** = file .mid tipo 1 (`lib/daw/midifile.ts`: 96 tick
-  per quarto, tracce Bass/Lead/Chords/Lead 2/Drums, solo quelle con note, batteria sul canale 10 General MIDI, lunghezze e velocity; lo swing no).
+  per quarto, tracce Bass/Lead/Chords/Lead 2/Drums e una per canale Sample, solo quelle con note, batteria sul canale 10 General MIDI, lunghezze e velocity; lo swing no).
 - **Parere in tempo reale** (19 nov): durante il Play `useAscolto.ts` legge ogni 100 ms tre analizzatori (`Graph.listenFrame`:
   kick e basso sotto 150 Hz all'uscita del canale, master prima del limiter, per banda) e le regole di `lib/daw/listen.ts`
   (`Listener`, soglie in `LISTEN`, provvisorie, tarate sui progetti di prova) decidono gli avvisi: `kick_basso`, `limiter`,
@@ -253,7 +253,9 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   ±12 / Cambia / Togli. Motore: `Graph.sample()` (un colpo nuovo chiude il precedente con 5 ms di dissolvenza; tono = velocità),
   buffer in `lib/daw/sample-buffers.ts`, scaricati da `sample-cache.ts` (URL firmato, una volta per file; `renderAudio` li
   aspetta); `missingSamples` = "N mancanti". Mixer e Auto mostrano solo i canali Sample usati (`shownChannels`, `channelName`);
-  stem con il nome del sample; il coach li vede in `describe()` ma non li scrive (`scrivi_pattern` lascia `smp`). Non ancora: MIDI.
+  stem con il nome del sample; il coach li vede in `describe()` ma non li scrive (`scrivi_pattern` lascia `smp`). **MIDI** (15 dic): una
+  traccia per canale Sample col nome del sample, Do5 (nota 60, dove il Sampler di FL suona il file com'è) + Tono, canali 5–8, ogni colpo
+  dura fino al colpo dopo della battuta (in FL: Cut itself).
   **Passo 3 fatto (2 dic): Adatta al tempo** nel pannello del sample: `fit` = ½, 1, 2, 4, 8, 16 battiti (`SAMPLE_FITS`) e
   `mode` resample (velocità e tono insieme) o stretch (durata senza tono). `samplePlayback(slot, bpm)` in `project.ts` dà
   rate/stretch/secondi; lo stretch è `lib/daw/stretch.ts` (`wsola`: finestre di 40 ms, ricerca ±6 ms; 30 s × 2 ≈ 0,75 s),

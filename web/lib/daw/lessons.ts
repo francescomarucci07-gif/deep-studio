@@ -47,6 +47,19 @@ const rises = (l: (number | null)[] | undefined, low: number, high: number) => {
   const pts = points(l);
   return pts.some((x) => x.v <= low && pts.some((y) => y.b > x.b && y.v >= high));
 };
+// quante volte la corsia sale da sotto `low` a sopra `high` (un build, poi un altro build più avanti)
+const risings = (l: (number | null)[] | undefined, low: number, high: number) => {
+  let n = 0;
+  let armed = false;
+  for (const { v } of points(l)) {
+    if (v <= low) armed = true;
+    else if (armed && v >= high) {
+      n++;
+      armed = false;
+    }
+  }
+  return n;
+};
 const hasAutofilter = (c: LessonCtx) => MIX_TARGETS.some((t) => c.project.inserts[t].some((x) => !!x?.on && x.type === "autofilter"));
 
 export const LESSONS: Lesson[] = [
@@ -423,13 +436,19 @@ export const LESSONS: Lesson[] = [
     intro:
       "Un'automazione è una mano che gira una manopola al posto tuo, battuta dopo battuta: come il DJ che apre piano il filtro prima del drop. Facciamo le tre più usate nella house: il filtro del build, l'eco che riempie il buco prima del drop e un effetto che si apre da solo.",
     outro:
-      "Ora sai far muovere il mix nel tempo: filtro, send e manopole dei plugin. In FL Studio è lo stesso con le automation clip (clic destro su una manopola, Create automation clip). Ricorda: le automazioni suonano in Song, non nel loop del pattern.",
+      "Ora sai far muovere il mix nel tempo: filtro, send e manopole dei plugin, disegnati con la Matita e ricopiati dove serve. In FL Studio è lo stesso con le automation clip (clic destro su una manopola, Create automation clip). Ricorda: le automazioni suonano in Song, non nel loop del pattern.",
     steps: [
       {
         text: "Nella pagina Auto scegli Filtro e Master. Disegna un build: un punto in basso (filtro chiuso) su una battuta e, qualche battuta dopo, un punto al centro (aperto).",
-        hint: "Trascina in giù il cursore di una battuta (per esempio la 5, verso -80%), poi porta al centro quello della 8. Tra i due punti il filtro si apre da solo: è la tensione che il drop ripaga.",
+        hint: "Premi ✎ Matita e trascina sulla griglia dal basso della battuta 5 fino al centro della 8: le battute in mezzo si riempiono da sole. Oppure muovi a mano i cursori. È la tensione che il drop ripaga.",
         view: "auto",
         done: (c) => rises(c.project.automation.master, -0.4, -0.1),
+      },
+      {
+        text: "Lo stesso build serve prima del secondo drop: trascina sui numeri delle battute del build per selezionarle, Ctrl+C (o Copia), poi clic sul numero di una battuta più avanti e Ctrl+V (o Incolla).",
+        hint: "Se la canzone è corta va bene anche la battuta 9 o la 13. Ctrl+D ripete la selezione subito dopo; la Gomma (⌫) toglie i punti dove passi. Ogni comando si annulla con un Ctrl+Z.",
+        view: "auto",
+        done: (c) => risings(c.project.automation.master, -0.4, -0.1) >= 2,
       },
       {
         text: "Ora scegli Send, il canale Lead e Delay. Fai salire l'eco nell'ultima battuta prima del drop: un punto basso, poi uno sopra il 50%.",

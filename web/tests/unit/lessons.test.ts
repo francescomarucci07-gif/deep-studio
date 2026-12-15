@@ -145,7 +145,7 @@ describe("lezione 9: registra la tua voce", () => {
 });
 
 describe("lezione 10: le automazioni", () => {
-  it("filtro del master che si apre, send che sale, Auto filter con il cutoff automatizzato, poi Play in Song", () => {
+  it("filtro del master che si apre, copiato più avanti, send che sale, Auto filter con il cutoff automatizzato, poi Play in Song", () => {
     const steps = LESSONS[9].steps;
     const p = starterProject();
     const c = (extra: Partial<LessonCtx> = {}): LessonCtx => ({ project: p, editing: "A", playing: false, songMode: false, exported: false, ...extra });
@@ -154,15 +154,21 @@ describe("lezione 10: le automazioni", () => {
     expect(steps[0].done(c())).toBe(false); // non ancora aperto
     p.automation.master[7] = 0;
     expect(steps[0].done(c())).toBe(true);
-    p.sendAuto = { "lead.dly": [null, null, null, null, null, null, 0.7, 0] }; // scende: non è una coda che sale
+    expect(steps[1].done(c())).toBe(false); // un build solo
+    const _ = null;
+    p.automation.master = [_, _, _, _, -0.8, _, _, 0, 0.5, _, _, -0.9]; // poi scende: non è un secondo build
     expect(steps[1].done(c())).toBe(false);
-    p.sendAuto["lead.dly"] = [null, null, null, null, null, null, 0, 0.7];
+    p.automation.master = [_, _, _, _, -0.8, _, _, 0, _, _, _, _, -0.8, _, _, 0]; // copiato alla 13
     expect(steps[1].done(c())).toBe(true);
-    p.inserts.chords[0] = { type: "autofilter", on: true, params: { cutoff: 1500, resonance: 4, rate: 0.5, depth: 0 } };
+    p.sendAuto = { "lead.dly": [null, null, null, null, null, null, 0.7, 0] }; // scende: non è una coda che sale
+    expect(steps[2].done(c())).toBe(false);
+    p.sendAuto["lead.dly"] = [null, null, null, null, null, null, 0, 0.7];
     expect(steps[2].done(c())).toBe(true);
-    p.plugAuto = { "chords:0:autofilter:cutoff": [0.1, null, null, null, null, null, null, 0.9] };
+    p.inserts.chords[0] = { type: "autofilter", on: true, params: { cutoff: 1500, resonance: 4, rate: 0.5, depth: 0 } };
     expect(steps[3].done(c())).toBe(true);
-    expect(steps[4].done(c({ playing: true }))).toBe(false); // in Pattern le automazioni non suonano
-    expect(steps[4].done(c({ playing: true, songMode: true }))).toBe(true);
+    p.plugAuto = { "chords:0:autofilter:cutoff": [0.1, null, null, null, null, null, null, 0.9] };
+    expect(steps[4].done(c())).toBe(true);
+    expect(steps[5].done(c({ playing: true }))).toBe(false); // in Pattern le automazioni non suonano
+    expect(steps[5].done(c({ playing: true, songMode: true }))).toBe(true);
   });
 });

@@ -120,26 +120,35 @@ test("lezione 7, il low end: apre il Roll sul basso, Sub fa andare avanti e port
   expect(err).toEqual([]);
 });
 
-test("lezione 10, le automazioni: apre Auto, il build del filtro e la coda di delay fanno andare avanti", async ({ page }) => {
+test("lezione 10, le automazioni: apre Auto, il build del filtro, copiato con Ctrl+C/Ctrl+V, e la coda di delay fanno andare avanti", async ({ page }) => {
   const err = errori(page);
   await apri(page);
   await page.getByRole("button", { name: "Impara", exact: true }).first().click();
   await page.locator(".ds-learn-list button", { hasText: "Le automazioni" }).click();
   const titolo = page.locator(".ds-lesson .ds-lesson-title");
-  await expect(titolo).toHaveText(/1\/5/);
+  await expect(titolo).toHaveText(/1\/6/);
   await expect(page.locator(".console-stage")).toHaveAttribute("data-view", "auto");
   const f = (b: number) => page.locator(".hw-auto-fader").nth(b);
   await f(4).fill("-0.8");
-  await expect(titolo).toHaveText(/1\/5/); // un punto solo non è ancora un build
+  await expect(titolo).toHaveText(/1\/6/); // un punto solo non è ancora un build
   await f(7).fill("0");
-  await expect(titolo).toHaveText(/2\/5/);
+  await expect(titolo).toHaveText(/2\/6/);
+  // seleziono le battute 5–8 trascinando sui numeri, copio e incollo alla 13
+  const num = (b: number) => page.getByRole("button", { name: `Seleziona la battuta ${b + 1}`, exact: true });
+  await num(4).click();
+  await num(7).click({ modifiers: ["Shift"] });
+  await page.keyboard.press("Control+c");
+  await num(12).click();
+  await page.keyboard.press("Control+v");
+  await expect(titolo).toHaveText(/3\/6/);
+  expect(Number(await f(15).inputValue())).toBe(0);
   const pannello = page.locator('[data-panel="auto"]');
   await pannello.locator(".hw-btn", { hasText: "Send" }).click();
   await page.locator("#auto-target").selectOption("lead");
   await page.locator("#auto-send").selectOption("dly");
   await f(6).fill("0");
   await f(7).fill("0.7");
-  await expect(titolo).toHaveText(/3\/5/);
+  await expect(titolo).toHaveText(/4\/6/);
   await expect(page.locator(".console-stage")).toHaveAttribute("data-view", "mixer");
   expect(err).toEqual([]);
 });

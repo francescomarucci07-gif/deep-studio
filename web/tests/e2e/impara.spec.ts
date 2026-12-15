@@ -1,5 +1,6 @@
 // Impara: il tour guidato e le lezioni che vanno avanti da sole quando fai il passo.
 import { expect, test } from "@playwright/test";
+import { TOUR } from "../../lib/daw/tour";
 import { apri, errori } from "./aiuto";
 
 for (const [w, h, tappe] of [[1366, 650, 17], [390, 844, 16]] as const) {
@@ -10,11 +11,18 @@ for (const [w, h, tappe] of [[1366, 650, 17], [390, 844, 16]] as const) {
     const card = page.locator(".ds-tour-card");
     await expect(card).toBeVisible();
     const viste: string[] = [];
+    const stage = page.locator(".console-stage");
+    let prima = "";
     for (let n = 0; n < tappe; n++) {
-      await expect(card.locator(".ds-tour-title")).not.toBeEmpty();
+      // aspetto che la tappa sia cambiata davvero (dopo Avanti il titolo vecchio resta per un attimo) e che la sua vista sia aperta
+      const chi = card.locator(".ds-tour-who");
+      await expect(chi).not.toHaveText(prima);
+      prima = ((await chi.textContent()) ?? "").trim();
+      const k = Number(/tappa (\d+)/i.exec(prima)![1]) - 1;
+      if (TOUR[k].view) await expect(stage).toHaveAttribute("data-view", TOUR[k].view!);
       const b = (await card.boundingBox())!;
       expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= w + 1 && b.y + b.height <= h + 1, `tappa ${n + 1} dentro lo schermo`).toBe(true);
-      viste.push((await page.locator(".console-stage").getAttribute("data-view"))!);
+      viste.push((await stage.getAttribute("data-view"))!);
       await card.locator(".ds-tour-next").click();
     }
     await expect(card).toBeHidden();

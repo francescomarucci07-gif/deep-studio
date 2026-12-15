@@ -1811,6 +1811,24 @@ ol.ds-led-row {
   cursor: cell;
   box-shadow: 0 0 0 1px var(--hw-print-faint) inset;
 }
+.hw-auto-bar[data-sel="true"] {
+  background: var(--hw-panel-edge);
+}
+.hw-auto-num {
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+}
+.hw-auto-num[aria-pressed="true"] {
+  background: var(--ds-accent);
+  color: var(--ds-bg);
+}
 .hw-auto-bar[data-now="true"] {
   box-shadow: 0 0 0 2px var(--ds-text) inset;
 }

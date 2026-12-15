@@ -50,3 +50,42 @@ test("matita e gomma: un build del filtro in un gesto, battute saltate riempite,
   await expect(page.locator(".hw-auto-bar[data-point='true']")).toHaveCount(0);
   expect(err).toEqual([]);
 });
+
+test("copia e incolla: lo stesso build in un altro punto e su un'altra corsia, Duplica, Canc", async ({ page }) => {
+  const err = errori(page);
+  await apri(page);
+  await vista(page, "Auto");
+  const f = (b: number) => page.locator(".hw-auto-fader").nth(b);
+  const num = (b: number) => page.getByRole("button", { name: `Seleziona la battuta ${b + 1}`, exact: true });
+  // un build del filtro sulle battute 1–3
+  for (const [b, v] of [[0, "-0.8"], [1, "-0.4"], [2, "0"]] as const) await f(b).fill(v);
+  // trascino sui numeri 1 → 3 e copio
+  const r0 = (await num(0).boundingBox())!;
+  const r2 = (await num(2).boundingBox())!;
+  await page.mouse.move(r0.x + r0.width / 2, r0.y + r0.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(r2.x + r2.width / 2, r2.y + r2.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.locator(".hw-auto-bar[data-sel='true']")).toHaveCount(3);
+  await page.keyboard.press("Control+c");
+  // clic sulla battuta 9 e Ctrl+V: la stessa forma
+  await num(8).click();
+  await page.keyboard.press("Control+v");
+  expect(await Promise.all([8, 9, 10].map(async (i) => Number(await f(i).inputValue())))).toEqual([-0.8, -0.4, 0]);
+  await expect(page.locator(".hw-auto-bar[data-point='true']")).toHaveCount(6);
+  // Duplica (Ctrl+D) ripete subito dopo
+  await page.keyboard.press("Control+d");
+  expect(Number(await f(11).inputValue())).toBe(-0.8);
+  await expect(page.locator(".hw-auto-bar[data-point='true']")).toHaveCount(9);
+  // Canc toglie i punti selezionati (ora le battute 12–14), Ctrl+Z li rimette: un passo per comando
+  await page.keyboard.press("Delete");
+  await expect(page.locator(".hw-auto-bar[data-point='true']")).toHaveCount(6);
+  await page.keyboard.press("Control+z");
+  await expect(page.locator(".hw-auto-bar[data-point='true']")).toHaveCount(9);
+  // la stessa forma sul volume: dal basso all'alto della corsia (filtro -0.8 = 10% → volume 0.1)
+  await page.getByRole("button", { name: "Volume", exact: true }).click();
+  await num(0).click();
+  await page.getByRole("button", { name: "Incolla" }).click();
+  expect(await Promise.all([0, 1, 2].map(async (i) => Number(await f(i).inputValue())))).toEqual([0.1, 0.3, 0.5]);
+  expect(err).toEqual([]);
+});

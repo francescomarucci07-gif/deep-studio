@@ -344,7 +344,11 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   nell'export, `Graph.automateBar`). **Matita e Gomma** (14 dic, `AutoView.tsx`): uno strato `.hw-auto-draw` sopra la griglia;
   premi e trascini, la battuta viene dalla colonna sotto il puntatore e il valore dall'altezza sul suo cursore (`pointAt`), le
   battute saltate si riempiono in linea retta, il filtro si aggancia a 0 vicino al centro; `setPoints(pts, gesture)` in
-  `useStudio.tsx` tiene tutto il gesto in un passo di Annulla (`lastEdit`). Test `auto.spec.ts`. **Send** (10 dic): `project.sendAuto` con chiavi `canale.rev|dly|busN` (`SEND_KEYS`,
+  `useStudio.tsx` tiene tutto il gesto in un passo di Annulla (`lastEdit`). **Copia e incolla** (15 dic): clic o trascinamento sui
+  numeri delle battute (Maiusc+clic = fino a lì) seleziona (`data-sel`); Copia/Ctrl+C tiene la forma in 0–1 (dal basso all'alto della
+  corsia, così si incolla anche su un'altra: filtro → volume), Incolla/Ctrl+V dalla prima battuta selezionata, Duplica/Ctrl+D subito
+  dopo, Canc toglie i punti, Esc deseleziona; i tasti li prende la sezione (`onKey`, non arrivano ai pad); un passo di Annulla per
+  comando. Test `auto.spec.ts`. **Send** (10 dic): `project.sendAuto` con chiavi `canale.rev|dly|busN` (`SEND_KEYS`,
   `sendValue` = la manopola prima del primo punto); in `graph.ts` rampe dritte, il send verso un bus si crea anche a 0 se ha una
   corsia; togliendo il bus spariscono le sue corsie. **Plugin** (10 dic): `project.plugAuto` con chiavi
   `bersaglio:slot:plugin:manopola` (slot da 0, `plugKey`/`parsePlugKey`; la corsia 0–1 = dal minimo al massimo, `toUnit`/`fromUnit`

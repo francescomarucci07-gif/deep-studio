@@ -84,6 +84,45 @@ export function AutoView({ studio }: { studio: Studio }) {
     setPoints(pts, gesture);
     last.current = at;
   };
+
+  // Selezione di battute (sui numeri) e copia/incolla, come nella playlist di FL. Gli appunti tengono la forma in 0–1 (dal
+  // basso all'alto della corsia), così un build del filtro si incolla anche sul volume o su un send.
+  const [sel, setSel] = useState<{ a: number; b: number } | null>(null);
+  const [clip, setClip] = useState<(number | null)[] | null>(null);
+  const selecting = useRef(false);
+  const lo = sel ? Math.min(sel.a, sel.b) : -1;
+  const hi = sel ? Math.max(sel.a, sel.b) : -1;
+  const toU = (v: number) => (v - autoMin) / (1 - autoMin);
+  const fromU = (u: number) => Math.round((autoMin + u * (1 - autoMin)) * 100) / 100;
+  const copy = () => {
+    if (!sel) return;
+    setClip(Array.from({ length: hi - lo + 1 }, (_, i) => (lane?.[lo + i] ?? null) === null ? null : toU(lane![lo + i]!)));
+  };
+  const pasteAt = (at: number, what = clip) => {
+    if (!what || at >= project.song.length) return;
+    setPoints(what.map((u, i) => [at + i, u === null ? null : fromU(u)]), "start");
+    setSel({ a: at, b: Math.min(project.song.length - 1, at + what.length - 1) });
+  };
+  const duplicate = () => {
+    if (!sel) return;
+    const what = Array.from({ length: hi - lo + 1 }, (_, i) => (lane?.[lo + i] ?? null) === null ? null : toU(lane![lo + i]!));
+    setClip(what);
+    pasteAt(hi + 1, what);
+  };
+  const erase = () => sel && setPoints(Array.from({ length: hi - lo + 1 }, (_, i) => [lo + i, null]), "start");
+  const onKey = (e: React.KeyboardEvent) => {
+    if (!sel) return;
+    const k = e.key.toLowerCase();
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (ctrl && k === "c") copy();
+    else if (ctrl && k === "v") pasteAt(lo);
+    else if (ctrl && k === "d") duplicate();
+    else if (!ctrl && (e.key === "Delete" || e.key === "Backspace")) erase();
+    else if (!ctrl && e.key === "Escape") setSel(null);
+    else return;
+    e.preventDefault();
+    e.stopPropagation(); // non arriva alla tastiera dello studio (pad, scorciatoie del browser)
+  };
   const what = isPlug ? "plugin" : isSend ? "send" : isVol ? "volume" : "filtro";
   const targetName = (t: MixTarget) => (t === "master" ? "Master" : isBus(t) ? `Bus ${project.buses[t].name}` : channelName(project, t));
   const hasPlugLane = (t: MixTarget) => Object.keys(project.plugAuto ?? {}).some((k) => k.startsWith(`${t}:`));
@@ -92,7 +131,7 @@ export function AutoView({ studio }: { studio: Studio }) {
   const kinds = SEND_KINDS.filter((k) => !isBus(k) || project.buses[k].shown || project.sendAuto?.[sendKey(sendCh, k)]);
   const hasSendLane = (c: ChannelId) => SEND_KINDS.some((k) => project.sendAuto?.[sendKey(c, k)]);
   return (
-    <section className="hw-panel hw-auto" data-panel="auto" aria-label="Automazione">
+    <section className="hw-panel hw-auto" data-panel="auto" aria-label="Automazione" onKeyDown={onKey}>
       <div className="hw-seq-head">
         <h2 className="hw-title">Automazione · {what}</h2>
         <div className="hw-patterns">
@@ -210,6 +249,23 @@ export function AutoView({ studio }: { studio: Studio }) {
               </button>
             ))}
           </div>
+          <div className="hw-seg" role="group" aria-label="Battute selezionate">
+            <button type="button" className="hw-btn hw-btn--small" disabled={!sel} onClick={copy} title="Copia i punti delle battute selezionate (Ctrl+C)">
+              Copia
+            </button>
+            <button
+              type="button"
+              className="hw-btn hw-btn--small"
+              disabled={!sel || !clip}
+              onClick={() => pasteAt(lo)}
+              title="Incolla dalla prima battuta selezionata (Ctrl+V)"
+            >
+              Incolla
+            </button>
+            <button type="button" className="hw-btn hw-btn--small" disabled={!sel} onClick={duplicate} title="Ripete le battute selezionate subito dopo (Ctrl+D)">
+              Duplica
+            </button>
+          </div>
           <button type="button" className="hw-btn hw-btn--small" disabled={!lane} onClick={clearLane}>
             Cancella
           </button>
@@ -253,7 +309,7 @@ export function AutoView({ studio }: { studio: Studio }) {
         {project.song.map((_, b) => {
           const v = lane?.[b] ?? null;
           return (
-            <div key={b} className="hw-auto-bar" data-now={songMode && playing && b === bar} data-point={v !== null}>
+            <div key={b} className="hw-auto-bar" data-now={songMode && playing && b === bar} data-point={v !== null} data-sel={b >= lo && b <= hi}>
               <input
                 className="hw-auto-fader"
                 type="range"
@@ -265,7 +321,22 @@ export function AutoView({ studio }: { studio: Studio }) {
                 onChange={(e) => setPoint(b, Number(e.target.value))}
                 onDoubleClick={() => setPoint(b, null)}
               />
-              <span className="hw-bar-num">{b + 1}</span>
+              <button
+                type="button"
+                className="hw-bar-num hw-auto-num"
+                aria-pressed={b >= lo && b <= hi}
+                aria-label={`Seleziona la battuta ${b + 1}`}
+                onPointerDown={(e) => {
+                  selecting.current = true;
+                  setSel(e.shiftKey && sel ? { a: sel.a, b } : { a: b, b });
+                }}
+                onPointerEnter={(e) => {
+                  if (selecting.current && e.buttons & 1) setSel((s) => (s ? { a: s.a, b } : { a: b, b }));
+                }}
+                onPointerUp={() => (selecting.current = false)}
+              >
+                {b + 1}
+              </button>
               <span className="hw-value">{v === null ? "·" : autoLabel(v)}</span>
             </div>
           );
@@ -273,6 +344,12 @@ export function AutoView({ studio }: { studio: Studio }) {
       </div>
       </div>
       <p className="hw-hint">
+        {sel && (
+          <>
+            {lo === hi ? `Battuta ${lo + 1} selezionata` : `Battute ${lo + 1}–${hi + 1} selezionate`}: Ctrl+C copia, poi clic
+            sulla battuta di arrivo e Ctrl+V; Ctrl+D ripete subito dopo, Canc toglie i punti, Esc deseleziona.{" "}
+          </>
+        )}
         {tool && (
           <>
             {tool === "pen"

@@ -89,3 +89,34 @@ test("copia e incolla: lo stesso build in un altro punto e su un'altra corsia, D
   expect(await Promise.all([0, 1, 2].map(async (i) => Number(await f(i).inputValue())))).toEqual([0.1, 0.3, 0.5]);
   expect(err).toEqual([]);
 });
+
+test("griglia Battiti: un punto dentro la battuta, si vede anche con le Battute, copia tra le due griglie", async ({ page }) => {
+  const err = errori(page);
+  await apri(page);
+  await vista(page, "Auto");
+  const bars = await page.locator(".hw-auto-fader").count();
+  await page.getByRole("button", { name: "Battiti", exact: true }).click();
+  await expect(page.locator(".hw-auto-fader")).toHaveCount(bars * 4);
+  // un punto sul secondo battito della battuta 2
+  await page.getByRole("slider", { name: /^Battuta 2, battito 2: filtro/ }).fill("-0.6");
+  await expect(page.locator(".hw-auto-bar[data-point='true']")).toHaveCount(1);
+  await expect(page.locator(".hw-auto-bar[data-point='true']")).toHaveAttribute("data-b", "5");
+  // con le Battute la battuta 2 ha un punto (sul suo secondo battito); il suo primo battito resta senza
+  await page.getByRole("button", { name: "Battute", exact: true }).click();
+  await expect(page.locator(".hw-auto-fader")).toHaveCount(bars);
+  await expect(page.locator(".hw-auto-bar[data-point='true']")).toHaveCount(1);
+  await expect(page.getByRole("slider", { name: /^Battuta 2: filtro senza punto/ })).toBeVisible();
+  // copio la battuta 2 e la incollo sulla 5: il punto resta sul secondo battito
+  await page.getByRole("button", { name: "Seleziona la battuta 2", exact: true }).click();
+  await page.keyboard.press("Control+c");
+  await page.getByRole("button", { name: "Seleziona la battuta 5", exact: true }).click();
+  await page.keyboard.press("Control+v");
+  await page.getByRole("button", { name: "Battiti", exact: true }).click();
+  await expect(page.locator(".hw-auto-bar[data-point='true'][data-b='17']")).toHaveCount(1);
+  expect(Number(await page.getByRole("slider", { name: /^Battuta 5, battito 2: filtro/ }).inputValue())).toBe(-0.6);
+  // la scelta della griglia resta nel browser
+  await page.reload();
+  await vista(page, "Auto");
+  await expect(page.getByRole("button", { name: "Battiti", exact: true })).toHaveAttribute("aria-pressed", "true");
+  expect(err).toEqual([]);
+});

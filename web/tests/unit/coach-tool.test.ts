@@ -1,7 +1,7 @@
 // Gli strumenti con cui il coach scrive nello studio: quello che manda diventa un progetto valido.
 import { describe, expect, it } from "vitest";
 import { createStudioWriter } from "@/lib/daw/coach-tool";
-import { describe as describeProject, patBars, starterProject } from "@/lib/daw/project";
+import { describe as describeProject, laneValue, patBars, starterProject } from "@/lib/daw/project";
 
 const base = { nome: "prova", kick: [1, 5, 9, 13], clap: [5, 13], hat: [], basso: [] };
 
@@ -68,7 +68,9 @@ describe("scrivi_effetti", () => {
     expect(p.mixer.lead.out).toBe("bus2");
     expect(p.buses.bus2).toMatchObject({ name: "Synth", shown: true });
     expect(p.inserts.bus2[0]?.type).toBe("reverb");
-    expect(p.volAuto?.lead?.slice(0, 4)).toEqual([0, null, null, 0.6]);
+    // un punto per battito: battuta 4 = indice 12
+    expect(p.volAuto?.lead?.filter((v, i) => i % 4 === 0).slice(0, 4)).toEqual([0, null, null, 0.6]);
+    expect(p.volAuto?.lead).toHaveLength(p.song.length * 4);
   });
 
   it("automazioni dei send: delay del lead e send al bus; un send sbagliato non passa", () => {
@@ -84,7 +86,7 @@ describe("scrivi_effetti", () => {
     });
     const p = w.result().project;
     expect(Object.keys(p.sendAuto ?? {}).sort()).toEqual(["clap.bus1", "lead.dly"]);
-    expect(p.sendAuto?.["lead.dly"]?.slice(6, 9)).toEqual([0, 0.8, 0]);
+    expect([24, 28, 32].map((i) => p.sendAuto?.["lead.dly"]?.[i])).toEqual([0, 0.8, 0]);
     expect(describeProject(p, "t", "A")).toContain("lead.dly: 7=0.00 8=0.80 9=0.00");
   });
 
@@ -101,8 +103,25 @@ describe("scrivi_effetti", () => {
     });
     const p = w.result().project;
     expect(Object.keys(p.plugAuto ?? {})).toEqual(["chords:1:reverb:mix"]);
-    expect(p.plugAuto?.["chords:1:reverb:mix"]?.slice(0, 4)).toEqual([0, null, null, 1]);
+    expect([0, 4, 8, 12].map((i) => p.plugAuto?.["chords:1:reverb:mix"]?.[i])).toEqual([0, null, null, 1]);
     expect(describeProject(p, "t", "A")).toContain("chords:1:reverb:mix: 1=0% 4=100%");
+  });
+});
+
+describe("automazioni per battito", () => {
+  it("il campo battito mette il punto dentro la battuta; senza battito = il primo", () => {
+    const w = createStudioWriter(starterProject(), "A");
+    w.run("scrivi_effetti", {
+      automazioni: [
+        { bersaglio: "master", punti: [{ battuta: 8, valore: -0.8 }, { battuta: 8, battito: 4, valore: 0 }, { battuta: 9, battito: 7, valore: 1 }] },
+      ],
+    });
+    const lane = w.result().project.automation.master!;
+    expect(lane[28]).toBe(-0.8);
+    expect(lane[31]).toBe(0);
+    expect(lane.filter((v) => v !== null)).toHaveLength(2); // battito 7 non esiste
+    expect(laneValue(lane, 7.5, 0)).toBeCloseTo(-0.8 + (0.8 * 2) / 3);
+    expect(describeProject(w.result().project, "t", "A")).toContain("master: 8=-0.80 8.4=0.00");
   });
 });
 

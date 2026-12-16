@@ -1895,6 +1895,29 @@ ol.ds-led-row {
   min-height: 12px;
   font-size: 9px;
 }
+/* griglia a battiti: colonne strette, il primo battito di ogni battuta staccato dagli altri */
+.hw-auto-grid[data-grain="beat"] {
+  grid-template-columns: repeat(var(--bars, 64), minmax(24px, 1fr));
+  gap: 2px;
+  width: calc(var(--bars, 64) * 26px - 2px);
+}
+.hw-auto-grid[data-grain="beat"] .hw-auto-bar {
+  min-width: 24px;
+  border-radius: 3px;
+}
+.hw-auto-grid[data-grain="beat"] .hw-auto-bar[data-beat="1"] {
+  box-shadow: -2px 0 0 var(--hw-panel-edge);
+}
+.hw-auto-grid[data-grain="beat"] .hw-auto-bar[data-now="true"] {
+  box-shadow: 0 0 0 2px var(--ds-text) inset;
+}
+.hw-auto-grid[data-grain="beat"] .hw-auto-bar:not([data-beat="1"]) .hw-auto-num {
+  opacity: 0.6;
+  font-size: 9px;
+}
+.hw-auto-grid[data-grain="beat"] .hw-value {
+  display: none;
+}
 
 /* parere del coach: misure dell'ultimo ascolto */
 .hw-btn--listen[aria-pressed="true"] .hw-btn-led {

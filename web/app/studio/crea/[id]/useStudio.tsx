@@ -9,6 +9,7 @@ import { KEY_NOTES, OCTAVES, fold, keyNote, keyRoot } from "@/lib/daw/keyboard";
 import { type Measures, measure, measureVoice } from "@/lib/daw/measure";
 import { INSERT_SLOTS, PLUGINS, pluginParams, type PluginSlot } from "@/lib/daw/plugins";
 import {
+  AUTO_RES,
   AUTO_TARGETS,
   type AutoTarget,
   BASS_LOW,
@@ -1269,7 +1270,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
   const autoLabel = (v: number) =>
     isPlug && plugInfo ? plugInfo.param.format(fromUnit(plugInfo.param, v)) : isVol || isSend ? pct(v) : filterLabel(v);
   const setPoint = (b: number, v: number | null) => setPoints([[b, v]]);
-  // più battute insieme (la matita). gesture: "start" = un passo di Annulla nuovo, "move" = resta nello stesso passo
+  // b = il battito dall'inizio della canzone (battuta × AUTO_RES + battito). Più punti insieme (la matita). gesture: "start" = un passo di Annulla nuovo, "move" = resta nello stesso passo
   // anche se il trascinamento si ferma un momento: tutto il gesto si annulla con un Ctrl+Z
   const setPoints = (pts: [number, number | null][], gesture?: "start" | "move") => {
     if (isPlug && !plugLaneKey) return;
@@ -1279,7 +1280,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
         Record<string, (number | null)[]>
       >;
       const key = isPlug ? plugLaneKey! : isSend ? sendLaneKey : isVol ? volTarget : autoTarget;
-      const l = lanes[key] ?? Array(p.song.length).fill(null);
+      const l = lanes[key] ?? Array(p.song.length * AUTO_RES).fill(null); // un punto per battito
       for (const [b, v] of pts) if (b >= 0 && b < l.length) l[b] = v;
       if (l.some((x) => x !== null)) lanes[key] = l;
       else delete lanes[key];
@@ -1292,7 +1293,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
   useEffect(() => {
     const box = autoScroll.current;
     if (!box || !songMode || bar < 0 || box.scrollWidth <= box.clientWidth) return;
-    const cell = box.querySelectorAll<HTMLElement>(".hw-auto-bar")[bar];
+    const cell = box.querySelector<HTMLElement>(`.hw-auto-bar[data-b="${bar * AUTO_RES}"]`);
     if (!cell) return;
     const left = cell.offsetLeft, right = left + cell.offsetWidth;
     if (left < box.scrollLeft || right > box.scrollLeft + box.clientWidth) box.scrollLeft = left - 40;
@@ -1302,11 +1303,12 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
   const addBars = (n: number) => update((p) => resizeSong(p, p.song.length + n));
   const removeBars = () => {
     const from = project.song.length - 4;
+    const fromBeat = from * AUTO_RES;
     const full =
       project.song.slice(from).some(Boolean) ||
-      AUTO_TARGETS.some((t) => project.automation[t]?.slice(from).some((v) => v !== null)) ||
-      MIX_TARGETS.some((t) => project.volAuto?.[t]?.slice(from).some((v) => v !== null)) ||
-      [project.sendAuto, project.plugAuto].some((g) => Object.values(g ?? {}).some((l) => l?.slice(from).some((v) => v !== null)));
+      AUTO_TARGETS.some((t) => project.automation[t]?.slice(fromBeat).some((v) => v !== null)) ||
+      MIX_TARGETS.some((t) => project.volAuto?.[t]?.slice(fromBeat).some((v) => v !== null)) ||
+      [project.sendAuto, project.plugAuto].some((g) => Object.values(g ?? {}).some((l) => l?.slice(fromBeat).some((v) => v !== null)));
     if (full && !window.confirm(`Le battute ${from + 1}–${project.song.length} non sono vuote: le tolgo?`)) return;
     update((p) => resizeSong(p, p.song.length - 4));
   };

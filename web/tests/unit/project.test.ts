@@ -2,6 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { defaultSlot } from "@/lib/daw/plugins";
 import {
+  autoPos,
+  laneValue,
   dropStalePlugAuto,
   fromUnit,
   parsePlugKey,
@@ -67,7 +69,7 @@ describe("normalize", () => {
     const p = normalize({ version: 2, bpm: 999, swing: -3, volAuto: { lead: [2, -1, null] }, automation: { master: [5] } });
     expect(p.bpm).toBe(200);
     expect(p.swing).toBe(0);
-    expect(p.volAuto?.lead?.slice(0, 3)).toEqual([1, 0, null]);
+    expect(p.volAuto?.lead?.slice(0, 5)).toEqual([1, null, null, null, 0]); // progetto di prima: un punto per battuta
     expect(p.automation.master?.[0]).toBe(1);
   });
 
@@ -138,13 +140,36 @@ describe("pattern lunghi", () => {
   });
 });
 
+describe("automazioni per battito (16 dic)", () => {
+  it("un progetto di prima suona uguale: il punto della battuta va sul suo primo battito", () => {
+    const old = normalize({ version: 2, automation: { master: [-0.8, null, null, 0] } });
+    expect(old.autoRes).toBe(4);
+    expect(old.automation.master?.slice(0, 13)).toEqual([-0.8, ...Array(11).fill(null), 0]);
+    for (const at of [0, 0.5, 1, 2.25, 3, 5]) expect(laneValue(old.automation.master, at, 0)).toBeCloseTo(-0.8 + (0.8 * Math.min(at, 3)) / 3);
+    // salvato e riaperto non si converte una seconda volta
+    const again = normalize(JSON.parse(JSON.stringify(old)));
+    expect(again.automation.master).toEqual(old.automation.master);
+  });
+  it("tra due battiti il valore scorre; prima del primo punto vale la manopola", () => {
+    const p = normalize(starterProject());
+    p.automation.master = Array(p.song.length * 4).fill(null);
+    p.automation.master[5] = 0.4; // battuta 2, battito 2
+    p.automation.master[6] = 0; // battuta 2, battito 3
+    expect(laneValue(p.automation.master, 1, -0.2)).toBe(-0.2);
+    expect(laneValue(p.automation.master, 1.25, -0.2)).toBe(0.4);
+    expect(laneValue(p.automation.master, 1.375, -0.2)).toBeCloseTo(0.2);
+    expect(autoPos(5)).toBe("2.2");
+    expect(autoPos(4)).toBe("2");
+  });
+});
+
 describe("canzone", () => {
   it("allungare la canzone allunga anche le corsie di automazione", () => {
     const p = normalize({ version: 2, automation: { master: [0.5] }, volAuto: { lead: [0, null, 0.8] } });
     resizeSong(p, 32);
     expect(p.song).toHaveLength(32);
-    expect(p.automation.master).toHaveLength(32);
-    expect(p.volAuto?.lead).toHaveLength(32);
+    expect(p.automation.master).toHaveLength(32 * 4); // un punto per battito
+    expect(p.volAuto?.lead).toHaveLength(32 * 4);
   });
 });
 
@@ -363,9 +388,9 @@ describe("clip audio della Song", () => {
 describe("automazioni dei send", () => {
   it("normalize tiene solo chiavi valide, nei limiti, e resizeSong le allunga o le accorcia", () => {
     const p = normalize({ ...starterProject(), sendAuto: { "lead.dly": [0, 2, null], "clap.rev": [null], "kick.eco": [1], "nessuno.rev": [1] } });
-    expect(p.sendAuto).toEqual({ "lead.dly": [0, 1, ...Array(p.song.length - 2).fill(null)] });
+    expect(p.sendAuto).toEqual({ "lead.dly": [0, 1, ...Array(p.song.length * 4 - 2).fill(null)] });
     resizeSong(p, 32);
-    expect(p.sendAuto?.["lead.dly"]).toHaveLength(32);
+    expect(p.sendAuto?.["lead.dly"]).toHaveLength(32 * 4);
     const q = normalize({ ...starterProject(), sendAuto: { "lead.dly": [null] } });
     expect("sendAuto" in q).toBe(false);
   });

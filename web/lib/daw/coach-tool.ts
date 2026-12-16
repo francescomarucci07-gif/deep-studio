@@ -15,6 +15,7 @@ import {
   sendKey,
   plugKey,
   type PlugKey,
+  AUTO_RES,
   AUTO_TARGETS,
   BUS_IDS,
   BUS_UNITY,
@@ -277,7 +278,7 @@ const FX_TOOL: Anthropic.Beta.BetaTool = {
       automazioni: {
         type: "array",
         description:
-          "Automazioni del filtro. Ogni bersaglio riceve i punti (battuta 1–16 della canzone, valore -1…1 come il filtro): tra due punti il valore scorre gradualmente; prima del primo punto vale la manopola Filter del bersaglio (di solito 0, aperto); dopo l'ultimo resta fermo sull'ultimo valore, quindi per riaprire il filtro dopo un build metti un punto a 0. Una corsia scritta sostituisce quella che c'era; punti vuoti = cancella la corsia.",
+          "Automazioni del filtro. Ogni bersaglio riceve i punti (battuta 1–16 della canzone, e se serve battito 1–4 dentro la battuta; valore -1…1 come il filtro): tra due punti il valore scorre gradualmente; prima del primo punto vale la manopola Filter del bersaglio (di solito 0, aperto); dopo l'ultimo resta fermo sull'ultimo valore, quindi per riaprire il filtro dopo un build metti un punto a 0. Una corsia scritta sostituisce quella che c'era; punti vuoti = cancella la corsia.",
         items: {
           type: "object",
           properties: {
@@ -301,6 +302,12 @@ const FX_TOOL: Anthropic.Beta.BetaTool = {
                 type: "object",
                 properties: {
                   battuta: { type: "integer", minimum: 1, maximum: MAX_SONG_BARS },
+                  battito: {
+                    type: "integer",
+                    minimum: 1,
+                    maximum: AUTO_RES,
+                    description: "Il battito della battuta (1–4, default 1 = inizio battuta). Solo per i movimenti dentro la battuta: un filtro che si apre e chiude in un battito, un volume che pompa, un taglio sull'ultimo battito prima del drop.",
+                  },
                   valore: { type: "number", minimum: -1, maximum: 1 },
                 },
                 required: ["battuta", "valore"],
@@ -579,12 +586,18 @@ export function createStudioWriter(current: Project, editing: Slot) {
           } else if (snd) {
             if (!kind || !CHANNEL_IDS.includes(a?.bersaglio as ChannelId)) continue;
           } else if (vol ? !MIX_TARGETS.includes(a?.bersaglio as MixTarget) : !AUTO_TARGETS.includes(a?.bersaglio as (typeof AUTO_TARGETS)[number])) continue;
-          const lane: (number | null)[] = Array(size).fill(null);
+          // un punto per battito: la battuta 3 senza battito = indice 8, battuta 3 battito 2 = indice 9
+          const lane: (number | null)[] = Array(size * AUTO_RES).fill(null);
           if (Array.isArray(a.punti)) {
-            for (const pt of a.punti as { battuta?: unknown; valore?: unknown }[]) {
+            for (const pt of a.punti as { battuta?: unknown; battito?: unknown; valore?: unknown }[]) {
               const b = pt?.battuta;
-              if (Number.isInteger(b) && (b as number) >= 1 && (b as number) <= size && typeof pt.valore === "number") {
-                lane[(b as number) - 1] = pt.valore;
+              const q = pt?.battito === undefined ? 1 : pt.battito;
+              if (
+                Number.isInteger(b) && (b as number) >= 1 && (b as number) <= size &&
+                Number.isInteger(q) && (q as number) >= 1 && (q as number) <= AUTO_RES &&
+                typeof pt.valore === "number"
+              ) {
+                lane[((b as number) - 1) * AUTO_RES + (q as number) - 1] = pt.valore;
               }
             }
           }

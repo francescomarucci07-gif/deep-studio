@@ -269,12 +269,13 @@ function normSc(x: unknown): Sidechain | undefined {
 }
 
 
-// Automazioni: il filtro del master o di un canale, un valore (o null) per ogni battuta della canzone.
-// Tra due punti il valore scorre in modo graduale; prima del primo e dopo l'ultimo resta fermo.
+// Automazioni: il filtro del master o di un canale, un valore (o null) per ogni battito della canzone
+// (AUTO_RES per battuta, dal 16 dic: prima era uno per battuta, normalize converte). Tra due punti il valore scorre in modo graduale; prima del primo e dopo l'ultimo resta fermo.
 export type AutoTarget = "master" | ChannelId;
 export const AUTO_TARGETS: AutoTarget[] = ["master", ...CHANNEL_IDS];
 export const MIX_TARGETS: MixTarget[] = [...AUTO_TARGETS, ...BUS_IDS];
 export type Lane = (number | null)[];
+export const AUTO_RES = 4; // punti per battuta: uno per battito
 
 // Automazioni dei send (10 dic): una corsia per canale e per send, 0–1 come la manopola. Chiave "canale.send":
 // "clap.rev" (send di riverbero), "lead.dly" (send di delay), "chords.bus2" (send verso un bus).
@@ -325,13 +326,13 @@ export function swapPlugAuto(p: Project, target: MixTarget, a: number, b: number
   }
   p.plugAuto = next;
 }
-function cleanPlugAuto(raw: unknown, inserts: Project["inserts"], bars: number) {
+function cleanPlugAuto(raw: unknown, inserts: Project["inserts"], bars: number, res: number) {
   if (!raw || typeof raw !== "object") return {};
   const valid = Object.keys(raw).filter((k) => {
     const x = parsePlugKey(k);
     return x && inserts[x.target][x.slot]?.type === x.type;
   });
-  const lanes = cleanLanes(raw, valid, bars, 0);
+  const lanes = cleanLanes(raw, valid, bars, 0, res);
   return Object.keys(lanes).length ? { plugAuto: lanes as Partial<Record<PlugKey, Lane>> } : {};
 }
 
@@ -496,6 +497,7 @@ export type Project = {
   buses: Record<BusId, Bus>;
   sidechain: boolean; // il kick abbassa basso e accordi (o i canali di `sc`)
   sc?: Sidechain; // come abbassa il sidechain; manca = SC_DEFAULT (com'era prima del 15 dic)
+  autoRes?: number; // punti di automazione per battuta: 4 (dal 16 dic, uno per battito); manca = 1, i progetti di prima
   key?: Key; // la tonalità (scale.ts): illumina le note nel Roll e la usa il coach; manca = nessuna
   samples?: Partial<Record<SampleCh, SampleSlot>>; // i sample dei canali Sample (manca = canale vuoto)
   clips?: Clip[]; // le clip audio della Song (tracce Audio 1–4); manca = nessuna
@@ -608,11 +610,15 @@ export const isEmptyPattern = (p: Pattern) =>
   DRUMS.every(({ id }) => p.drums[id].every((s) => !s)) &&
   !Object.values(p.smp ?? {}).some((row) => row?.some(Boolean));
 
-// Valore di una corsia di automazione alla battuta "bar" (anche con la virgola: 4.5 = metà della quinta).
+// La posizione di un punto per chi legge: "5" = battuta 5 (primo battito), "5.3" = battuta 5, terzo battito
+export const autoPos = (i: number) => (i % AUTO_RES ? `${Math.floor(i / AUTO_RES) + 1}.${(i % AUTO_RES) + 1}` : `${i / AUTO_RES + 1}`);
+
+// Valore di una corsia di automazione alla battuta "at" (anche con la virgola: 4.5 = metà della quinta).
 // Prima del primo punto vale "base", cioè la manopola del filtro: un build che parte alla battuta 9
 // non deve chiudere anche le battute 1–8. Tra due punti il valore scorre; dopo l'ultimo resta fermo.
-export function laneValue(lane: Lane | undefined, bar: number, base: number): number {
+export function laneValue(lane: Lane | undefined, at: number, base: number): number {
   if (!lane) return base;
+  const bar = at * AUTO_RES; // la corsia ha un punto per battito
   let prev = -1;
   let next = -1;
   for (let i = 0; i < lane.length; i++) {
@@ -663,8 +669,9 @@ export function songSize(n: number) {
 // Allunga o accorcia la fila della canzone (e le corsie di automazione con lei)
 export function resizeSong(p: Project, bars: number) {
   const n = songSize(bars);
-  const fit = <T,>(a: T[]) => Array.from({ length: n }, (_, i) => (i < a.length ? a[i] : null)) as (T | null)[];
-  p.song = fit(p.song);
+  const fitTo = <T,>(a: T[], len: number) => Array.from({ length: len }, (_, i) => (i < a.length ? a[i] : null)) as (T | null)[];
+  const fit = <T,>(a: T[]) => fitTo(a, n * AUTO_RES); // le corsie: un punto per battito
+  p.song = fitTo(p.song, n);
   for (const t of AUTO_TARGETS) {
     const lane = p.automation[t];
     if (!lane) continue;
@@ -688,16 +695,20 @@ export function resizeSong(p: Project, bars: number) {
   }
 }
 
-// le corsie di automazione: un valore (o null) per battuta, dentro min…1; le corsie senza punti spariscono
-function cleanLanes<T extends string>(raw: unknown, targets: readonly T[], bars: number, min: number) {
+// le corsie di automazione: un valore (o null) per battito, dentro min…1; le corsie senza punti spariscono.
+// "res" = punti per battuta della corsia che arriva: 1 nei progetti di prima del 16 dic (il punto della battuta
+// diventa il punto del suo primo battito, quindi suonano uguali), AUTO_RES in quelli nuovi.
+function cleanLanes<T extends string>(raw: unknown, targets: readonly T[], bars: number, min: number, res = AUTO_RES) {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const k = AUTO_RES / res;
   return Object.fromEntries(
     targets.flatMap((t) => {
       const lane = r[t];
       if (!Array.isArray(lane)) return [];
-      const clean = Array.from({ length: bars }, (_, i) =>
-        typeof lane[i] === "number" && Number.isFinite(lane[i]) ? Math.max(min, Math.min(1, lane[i] as number)) : null,
-      );
+      const clean = Array.from({ length: bars * AUTO_RES }, (_, i) => {
+        const v = i % k === 0 ? lane[i / k] : null;
+        return typeof v === "number" && Number.isFinite(v) ? Math.max(min, Math.min(1, v)) : null;
+      });
       return clean.some((v) => v !== null) ? [[t, clean]] : [];
     }),
   ) as Partial<Record<T, Lane>>;
@@ -725,6 +736,7 @@ export function starterProject(): Project {
   bass[14] = 40;
   return {
     version: 2,
+    autoRes: AUTO_RES,
     bpm: 122,
     swing: 0.1,
     patterns: {
@@ -925,6 +937,7 @@ export function normalize(raw: unknown): Project {
     : Array.from({ length: songSize(Array.isArray(r.song) ? r.song.length : 0) }, (_, i) =>
         Array.isArray(r.song) && isSlot(r.song[i]) ? r.song[i] : null,
       );
+  const res = r.autoRes === AUTO_RES ? AUTO_RES : 1; // senza autoRes: un punto per battuta (prima del 16 dic)
   const inserts = Object.fromEntries(
     MIX_TARGETS.map((t) => [t, Array.from({ length: INSERT_SLOTS }, (_, i) => normalizeSlot(r.inserts?.[t]?.[i]))]),
   ) as Project["inserts"];
@@ -956,11 +969,12 @@ export function normalize(raw: unknown): Project {
       }),
     ) as Project["fx"],
     masterFilter: clamp(r.masterFilter, -1, 1, 0),
-    automation: cleanLanes(r.automation, AUTO_TARGETS, song.length, -1),
-    volAuto: cleanLanes(r.volAuto, MIX_TARGETS, song.length, 0),
-    ...(Object.keys(cleanLanes(r.sendAuto, SEND_KEYS, song.length, 0)).length ? { sendAuto: cleanLanes(r.sendAuto, SEND_KEYS, song.length, 0) } : {}),
+    automation: cleanLanes(r.automation, AUTO_TARGETS, song.length, -1, res),
+    volAuto: cleanLanes(r.volAuto, MIX_TARGETS, song.length, 0, res),
+    ...(Object.keys(cleanLanes(r.sendAuto, SEND_KEYS, song.length, 0, res)).length ? { sendAuto: cleanLanes(r.sendAuto, SEND_KEYS, song.length, 0, res) } : {}),
+    autoRes: AUTO_RES,
     inserts,
-    ...cleanPlugAuto(r.plugAuto, inserts, song.length),
+    ...cleanPlugAuto(r.plugAuto, inserts, song.length, res),
     sidechain: typeof r.sidechain === "boolean" ? r.sidechain : d.sidechain,
     ...(normSc(r.sc) ? { sc: normSc(r.sc) } : {}),
     ...(normKey(r.key) ? { key: normKey(r.key) } : {}),
@@ -1136,11 +1150,11 @@ export function describe(p: Project, title: string, editing: Slot) {
   const lanes = AUTO_TARGETS.filter((t) => p.automation[t]);
   lines.push(
     lanes.length
-      ? `Automazioni del filtro (solo i punti, battuta=valore; tra due punti il valore scorre): ${lanes
+      ? `Automazioni del filtro (solo i punti, battuta=valore, battuta.battito=valore se non è sul primo battito; tra due punti il valore scorre): ${lanes
           .map(
             (t) =>
               `${t}: ${(p.automation[t] as Lane)
-                .flatMap((v, b) => (v === null ? [] : [`${b + 1}=${v.toFixed(2)}`]))
+                .flatMap((v, i) => (v === null ? [] : [`${autoPos(i)}=${v.toFixed(2)}`]))
                 .join(" ")}`,
           )
           .join("; ")}`
@@ -1150,7 +1164,7 @@ export function describe(p: Project, title: string, editing: Slot) {
   lines.push(
     vols.length
       ? `Automazioni del volume (fader 0–1; bus: ${BUS_UNITY} = invariato; master: 1 = normale): ${vols
-          .map((t) => `${t}: ${(p.volAuto?.[t] as Lane).flatMap((v, b) => (v === null ? [] : [`${b + 1}=${v.toFixed(2)}`])).join(" ")}`)
+          .map((t) => `${t}: ${(p.volAuto?.[t] as Lane).flatMap((v, i) => (v === null ? [] : [`${autoPos(i)}=${v.toFixed(2)}`])).join(" ")}`)
           .join("; ")}`
       : "Automazioni del volume: nessuna.",
   );
@@ -1158,7 +1172,7 @@ export function describe(p: Project, title: string, editing: Slot) {
   if (sends.length)
     lines.push(
       `Automazioni dei send (0–1 come la manopola; canale.rev = send di riverbero, canale.dly = delay, canale.busN = send al bus): ${sends
-        .map((k) => `${k}: ${(p.sendAuto?.[k] as Lane).flatMap((v, b) => (v === null ? [] : [`${b + 1}=${v.toFixed(2)}`])).join(" ")}`)
+        .map((k) => `${k}: ${(p.sendAuto?.[k] as Lane).flatMap((v, i) => (v === null ? [] : [`${autoPos(i)}=${v.toFixed(2)}`])).join(" ")}`)
         .join("; ")}`,
     );
   const plugs = (Object.keys(p.plugAuto ?? {}) as PlugKey[]).filter((k) => p.plugAuto?.[k] && parsePlugKey(k));
@@ -1167,7 +1181,7 @@ export function describe(p: Project, title: string, editing: Slot) {
       `Automazioni dei plugin (bersaglio:slot da 0:plugin:manopola; valori nell'unità della manopola): ${plugs
         .map((k) => {
           const q = parsePlugKey(k)!.param;
-          return `${k}: ${(p.plugAuto?.[k] as Lane).flatMap((v, b) => (v === null ? [] : [`${b + 1}=${q.format(fromUnit(q, v))}`])).join(" ")}`;
+          return `${k}: ${(p.plugAuto?.[k] as Lane).flatMap((v, i) => (v === null ? [] : [`${autoPos(i)}=${q.format(fromUnit(q, v))}`])).join(" ")}`;
         })
         .join("; ")}`,
     );

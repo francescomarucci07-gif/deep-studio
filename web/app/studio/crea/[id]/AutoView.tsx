@@ -1,7 +1,10 @@
 "use client";
 
-// La pagina Auto: le automazioni del filtro, del volume, dei send e delle manopole dei plugin, battuta per battuta.
+// La pagina Auto: le automazioni del filtro, del volume, dei send e delle manopole dei plugin. La corsia ha un punto
+// per battito (AUTO_RES per battuta); la griglia Battute mostra una colonna per battuta (il suo primo battito),
+// la griglia Battiti una colonna per battito, per i movimenti dentro la battuta.
 import {
+  AUTO_RES,
   AUTO_TARGETS,
   type AutoTarget,
   CHANNEL_IDS,
@@ -14,7 +17,7 @@ import {
   laneValue,
   sendKey,
 } from "@/lib/daw/project";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { channelName, channelUsed } from "./ui";
 import type { Studio } from "./useStudio";
 
@@ -53,6 +56,24 @@ export function AutoView({ studio }: { studio: Studio }) {
     setPlugPick,
   } = studio;
   const full = isVol || isSend || isPlug; // corsie da 0 a 1 (il filtro va da -1 a 1)
+  // la griglia: una colonna per battuta o per battito (scelta salvata nel browser)
+  const [grain, setGrain] = useState<"bar" | "beat">("bar");
+  useEffect(() => {
+    if (localStorage.getItem("ds-auto-griglia") === "beat") setGrain("beat");
+  }, []);
+  const pickGrain = (g: "bar" | "beat") => {
+    setGrain(g);
+    setSel(null);
+    localStorage.setItem("ds-auto-griglia", g);
+  };
+  const span = grain === "bar" ? AUTO_RES : 1; // battiti per colonna
+  const beats = project.song.length * AUTO_RES;
+  const units = beats / span;
+  const colName = (u: number) => {
+    const i = u * span;
+    const b = Math.floor(i / AUTO_RES) + 1;
+    return grain === "bar" ? `battuta ${b}` : `battuta ${b}, battito ${(i % AUTO_RES) + 1}`;
+  };
   // Matita e Gomma (come le automation clip di FL): premi e trascini sopra le battute
   const [tool, setTool] = useState<"" | "pen" | "erase">("");
   const grid = useRef<HTMLDivElement>(null);
@@ -79,14 +100,16 @@ export function AutoView({ studio }: { studio: Studio }) {
     const dir = at.b >= from.b ? 1 : -1;
     for (let b = from.b; b !== at.b + dir; b += dir) {
       const k = at.b === from.b ? 1 : (b - from.b) / (at.b - from.b);
-      pts.push([b, tool === "erase" ? null : Math.round((from.v + (at.v - from.v) * k) * 100) / 100]);
+      if (tool === "erase") for (let j = 0; j < span; j++) pts.push([b * span + j, null]); // la gomma toglie tutta la colonna
+      else pts.push([b * span, Math.round((from.v + (at.v - from.v) * k) * 100) / 100]);
     }
     setPoints(pts, gesture);
     last.current = at;
   };
 
-  // Selezione di battute (sui numeri) e copia/incolla, come nella playlist di FL. Gli appunti tengono la forma in 0–1 (dal
-  // basso all'alto della corsia), così un build del filtro si incolla anche sul volume o su un send.
+  // Selezione di colonne (sui numeri) e copia/incolla, come nella playlist di FL. Gli appunti tengono la forma in 0–1 (dal
+  // basso all'alto della corsia), così un build del filtro si incolla anche sul volume o su un send; sono sempre a
+  // battiti, quindi si copia con una griglia e si incolla con l'altra. sel è in colonne.
   const [sel, setSel] = useState<{ a: number; b: number } | null>(null);
   const [clip, setClip] = useState<(number | null)[] | null>(null);
   const selecting = useRef(false);
@@ -94,22 +117,24 @@ export function AutoView({ studio }: { studio: Studio }) {
   const hi = sel ? Math.max(sel.a, sel.b) : -1;
   const toU = (v: number) => (v - autoMin) / (1 - autoMin);
   const fromU = (u: number) => Math.round((autoMin + u * (1 - autoMin)) * 100) / 100;
-  const copy = () => {
-    if (!sel) return;
-    setClip(Array.from({ length: hi - lo + 1 }, (_, i) => (lane?.[lo + i] ?? null) === null ? null : toU(lane![lo + i]!)));
-  };
+  const selected = () =>
+    Array.from({ length: (hi - lo + 1) * span }, (_, i) => {
+      const v = lane?.[lo * span + i] ?? null;
+      return v === null ? null : toU(v);
+    });
+  const copy = () => sel && setClip(selected());
   const pasteAt = (at: number, what = clip) => {
-    if (!what || at >= project.song.length) return;
-    setPoints(what.map((u, i) => [at + i, u === null ? null : fromU(u)]), "start");
-    setSel({ a: at, b: Math.min(project.song.length - 1, at + what.length - 1) });
+    if (!what || at >= units) return;
+    setPoints(what.map((u, i) => [at * span + i, u === null ? null : fromU(u)]), "start");
+    setSel({ a: at, b: Math.min(units - 1, at + Math.ceil(what.length / span) - 1) });
   };
   const duplicate = () => {
     if (!sel) return;
-    const what = Array.from({ length: hi - lo + 1 }, (_, i) => (lane?.[lo + i] ?? null) === null ? null : toU(lane![lo + i]!));
+    const what = selected();
     setClip(what);
     pasteAt(hi + 1, what);
   };
-  const erase = () => sel && setPoints(Array.from({ length: hi - lo + 1 }, (_, i) => [lo + i, null]), "start");
+  const erase = () => sel && setPoints(Array.from({ length: (hi - lo + 1) * span }, (_, i) => [lo * span + i, null]), "start");
   const onKey = (e: React.KeyboardEvent) => {
     if (!sel) return;
     const k = e.key.toLowerCase();
@@ -229,6 +254,19 @@ export function AutoView({ studio }: { studio: Studio }) {
               ))}
             </select>
           )}
+          <div className="hw-seg" role="group" aria-label="Griglia">
+            {(
+              [
+                ["bar", "Battute", "Una colonna per battuta"],
+                ["beat", "Battiti", "Una colonna per battito: i movimenti dentro la battuta"],
+              ] as const
+            ).map(([k, txt, tip]) => (
+              <button key={k} type="button" className="hw-btn hw-btn--small" aria-pressed={grain === k} title={tip} onClick={() => pickGrain(k)}>
+                <span className="hw-btn-led" />
+                {txt}
+              </button>
+            ))}
+          </div>
           <div className="hw-seg" role="group" aria-label="Disegna">
             {(
               [
@@ -272,7 +310,7 @@ export function AutoView({ studio }: { studio: Studio }) {
         </div>
       </div>
       <div className="hw-auto-scroll" ref={autoScroll}>
-      <div className="hw-auto-grid" ref={grid} style={{ "--bars": project.song.length } as React.CSSProperties}>
+      <div className="hw-auto-grid" ref={grid} data-grain={grain} style={{ "--bars": units } as React.CSSProperties}>
         {tool && (
           <div
             className="hw-auto-draw"
@@ -289,43 +327,54 @@ export function AutoView({ studio }: { studio: Studio }) {
             onPointerCancel={() => (last.current = null)}
           />
         )}
-        {/* la curva: il valore all'inizio di ogni battuta e come scorre fino alla successiva */}
-        <svg
-          className="hw-auto-curve"
-          viewBox={`0 0 ${project.song.length} 2`}
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <line x1="0" y1="1" x2={project.song.length} y2="1" className="hw-auto-zero" />
+        {/* la curva: il valore a ogni battito e come scorre fino al successivo */}
+        <svg className="hw-auto-curve" viewBox={`0 0 ${beats} 2`} preserveAspectRatio="none" aria-hidden="true">
+          <line x1="0" y1="1" x2={beats} y2="1" className="hw-auto-zero" />
           {lane && (
             <polyline
-              points={Array.from({ length: project.song.length + 1 }, (_, b) => {
-                const v = laneValue(lane, Math.min(b, project.song.length - 1), autoBase);
-                return `${b},${full ? 2 - 2 * v : 1 - v}`;
+              // ogni battito al centro della sua colonna (con le Battute il primo battito sta al centro della battuta)
+              points={Array.from({ length: beats + 2 }, (_, k) => {
+                const i = Math.max(0, Math.min(beats - 1, k - 1));
+                const v = laneValue(lane, i / AUTO_RES, autoBase);
+                const x = k === 0 ? 0 : k === beats + 1 ? beats : Math.min(beats, i + span / 2);
+                return `${x},${full ? 2 - 2 * v : 1 - v}`;
               }).join(" ")}
             />
           )}
         </svg>
-        {project.song.map((_, b) => {
-          const v = lane?.[b] ?? null;
+        {Array.from({ length: units }, (_, b) => {
+          const i = b * span; // il battito della colonna
+          const v = lane?.[i] ?? null;
+          // con la griglia a battute la colonna ha un punto anche se è su un altro battito della battuta
+          const has = v !== null || (span > 1 && !!lane?.slice(i, i + span).some((x) => x !== null));
+          const beat = i % AUTO_RES;
+          const name = colName(b);
           return (
-            <div key={b} className="hw-auto-bar" data-now={songMode && playing && b === bar} data-point={v !== null} data-sel={b >= lo && b <= hi}>
+            <div
+              key={b}
+              className="hw-auto-bar"
+              data-b={i}
+              data-beat={grain === "beat" ? beat + 1 : undefined}
+              data-now={songMode && playing && Math.floor(i / AUTO_RES) === bar && (grain === "bar" || beat === Math.floor((studio.step % 16) / 4))}
+              data-point={has}
+              data-sel={b >= lo && b <= hi}
+            >
               <input
                 className="hw-auto-fader"
                 type="range"
                 min={autoMin}
                 max={1}
                 step={full ? 0.01 : 0.02}
-                value={v ?? laneValue(lane, b, autoBase)}
-                aria-label={`Battuta ${b + 1}: ${what} ${v === null ? "senza punto" : autoLabel(v)}`}
-                onChange={(e) => setPoint(b, Number(e.target.value))}
-                onDoubleClick={() => setPoint(b, null)}
+                value={v ?? laneValue(lane, i / AUTO_RES, autoBase)}
+                aria-label={`${name[0].toUpperCase()}${name.slice(1)}: ${what} ${v === null ? "senza punto" : autoLabel(v)}`}
+                onChange={(e) => setPoint(i, Number(e.target.value))}
+                onDoubleClick={() => setPoints(Array.from({ length: span }, (_, j) => [i + j, null]))}
               />
               <button
                 type="button"
                 className="hw-bar-num hw-auto-num"
                 aria-pressed={b >= lo && b <= hi}
-                aria-label={`Seleziona la battuta ${b + 1}`}
+                aria-label={`Seleziona la ${name}`}
                 onPointerDown={(e) => {
                   selecting.current = true;
                   setSel(e.shiftKey && sel ? { a: sel.a, b } : { a: b, b });
@@ -335,7 +384,7 @@ export function AutoView({ studio }: { studio: Studio }) {
                 }}
                 onPointerUp={() => (selecting.current = false)}
               >
-                {b + 1}
+                {beat === 0 ? Math.floor(i / AUTO_RES) + 1 : `·${beat + 1}`}
               </button>
               <span className="hw-value">{v === null ? "·" : autoLabel(v)}</span>
             </div>
@@ -346,8 +395,8 @@ export function AutoView({ studio }: { studio: Studio }) {
       <p className="hw-hint">
         {sel && (
           <>
-            {lo === hi ? `Battuta ${lo + 1} selezionata` : `Battute ${lo + 1}–${hi + 1} selezionate`}: Ctrl+C copia, poi clic
-            sulla battuta di arrivo e Ctrl+V; Ctrl+D ripete subito dopo, Canc toglie i punti, Esc deseleziona.{" "}
+            {lo === hi ? `Selezionata la ${colName(lo)}` : `Selezionato dalla ${colName(lo)} alla ${colName(hi)}`}: Ctrl+C copia, poi
+            clic sul punto di arrivo e Ctrl+V; Ctrl+D ripete subito dopo, Canc toglie i punti, Esc deseleziona.{" "}
           </>
         )}
         {tool && (
@@ -379,7 +428,8 @@ export function AutoView({ studio }: { studio: Studio }) {
           <>
             Filtro: trascina un cursore per mettere un punto, doppio clic per toglierlo: tra due punti il filtro scorre
             da solo. In alto = si apre verso il passa-alto, in basso = si chiude (passa-basso), al centro spento.
-            Esempio di build: battuta 5 in basso, battuta 8 al centro, drop alla 9.
+            Esempio di build: battuta 5 in basso, battuta 8 al centro, drop alla 9. Con la griglia <strong>Battiti</strong>{" "}
+            metti un punto su ogni battito: un filtro che si apre e chiude dentro la battuta, un volume che pompa.
           </>
         )}{" "}
         Suona in <strong>Song</strong> e nell&apos;export.

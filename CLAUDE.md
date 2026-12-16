@@ -342,8 +342,14 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   gain abbassato da un rilevatore fatto a mano (valore assoluto → lowpass 60 Hz → `deessCurve`, ratio 4:1, al massimo `range` dB),
   non dal compressore del browser, che ha un lookahead suo e sfaserebbe le bande. Coach `crea-v36` (catena voce: dopo il
   compressore; primo plugin se `voce_sibilanti_db` > -14), consiglio nella lezione 9. Test `plugins.test.ts` e in `mixer.spec.ts`.
-- **Automazioni** (pagina Auto: Filtro, Volume, Send, Plugin; un punto per battuta, `Lane`, `laneValue`; suonano solo in Song e
-  nell'export, `Graph.automateBar`). **Matita e Gomma** (14 dic, `AutoView.tsx`): uno strato `.hw-auto-draw` sopra la griglia;
+- **Automazioni** (pagina Auto: Filtro, Volume, Send, Plugin; `Lane`, `laneValue`; suonano solo in Song e
+  nell'export, `Graph.automateBar`). **Un punto per battito** (16 dic, `docs/ADR-0005-automazioni-per-battito.md`): le corsie
+  hanno `song.length × AUTO_RES` (4) valori, indice = battuta × 4 + battito; il progetto porta `autoRes: 4` e `normalize`
+  converte quelli senza (il punto della battuta va sul suo primo battito: suonano uguali); `laneValue` prende ancora la
+  battuta (con la virgola); `rampBar` in `graph.ts` fa una rampa fino a ogni battito. Pagina Auto: griglia **Battute | Battiti**
+  (`ds-auto-griglia`; con le Battute si scrive il primo battito, `data-point` se la battuta ha un punto qualsiasi; colonne con
+  `data-b` = indice del battito); copia e incolla tengono i battiti. Coach: campo `battito` nei punti, `describe()` scrive
+  `8.4` (`autoPos`, `crea-v44`). Test in project, coach-tool e `auto.spec.ts`. **Matita e Gomma** (14 dic, `AutoView.tsx`): uno strato `.hw-auto-draw` sopra la griglia;
   premi e trascini, la battuta viene dalla colonna sotto il puntatore e il valore dall'altezza sul suo cursore (`pointAt`), le
   battute saltate si riempiono in linea retta, il filtro si aggancia a 0 vicino al centro; `setPoints(pts, gesture)` in
   `useStudio.tsx` tiene tutto il gesto in un passo di Annulla (`lastEdit`). **Copia e incolla** (15 dic): clic o trascinamento sui

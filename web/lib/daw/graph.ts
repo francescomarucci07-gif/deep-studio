@@ -14,6 +14,7 @@ import {
   chordNotes,
   filterFreqs,
   laneValue,
+  AUTO_RES,
   parsePlugKey,
   plugAutomated,
   toUnit,
@@ -78,6 +79,24 @@ type DjFilter = { lp: BiquadFilterNode; hp: BiquadFilterNode };
 
 // Le frequenze "metalliche" degli hi-hat della TR-808: sei onde quadre che non sono armoniche tra loro
 const HAT_FREQS = [205.3, 304.4, 369.6, 522.7, 540, 800];
+
+// Una battuta di automazione: dal valore di inizio battuta, una rampa dritta (o esponenziale, per le frequenze)
+// fino a ogni battito, perché la corsia ha un punto per battito (AUTO_RES). L'ultima rampa finisce 1 ms prima
+// della battuta dopo: se finisse "esattamente" lì, per un arrotondamento a volte cadrebbe un soffio dopo, la
+// cancelScheduledValues della battuta dopo la cancellerebbe e il valore resterebbe fermo per tutta la battuta,
+// per poi saltare al cambio di pattern. Dopo l'ultima battuta della canzone il valore resta fermo.
+function rampBar(param: AudioParam, value: (bar: number) => number, bar: number, t: number, barDur: number, lastBar: number, exp: boolean) {
+  param.cancelScheduledValues(t);
+  param.setValueAtTime(value(bar), t);
+  const end = bar + 1 <= lastBar;
+  for (let q = 1; q <= AUTO_RES; q++) {
+    const last = q === AUTO_RES;
+    const v = value(last ? (end ? bar + 0.999 : bar + (AUTO_RES - 1) / AUTO_RES) : bar + q / AUTO_RES);
+    const at = t + (q * barDur) / AUTO_RES - (last ? 0.001 : 0);
+    if (exp) param.exponentialRampToValueAtTime(v, at);
+    else param.linearRampToValueAtTime(v, at);
+  }
+}
 
 export class Graph {
   readonly channels: Record<ChannelId, GainNode>;
@@ -424,7 +443,7 @@ export class Graph {
     this.applyMixer(!on); // uscendo dalla Song: via subito i valori già programmati delle automazioni
   }
 
-  // Inizio della battuta "bar": ogni filtro automatizzato scorre dal suo valore a quello della battuta dopo
+  // Inizio della battuta "bar": ogni corsia automatizzata scorre di battito in battito fino alla battuta dopo
   automateBar(bar: number, t: number, barDur: number, lastBar: number) {
     const p = this.getProject();
     // volume: scorre in linea retta dal valore della battuta a quello della dopo (il fader è lineare)
@@ -448,11 +467,7 @@ export class Graph {
         param = this.channels[target].gain;
         base = c.volume;
       }
-      const v0 = laneValue(lane, bar, base);
-      const v1 = bar + 1 <= lastBar ? laneValue(lane, bar + 0.999, base) : v0;
-      param.cancelScheduledValues(t);
-      param.setValueAtTime(v0 * scale, t);
-      param.linearRampToValueAtTime(v1 * scale, t + barDur - 0.001); // 1 ms prima: vedi il filtro qui sotto
+      rampBar(param, (x) => laneValue(lane, x, base) * scale, bar, t, barDur, lastBar, false);
     }
     // manopole dei plugin: 8 punti per battuta, uniti da rampe dritte (il plugin non sa fare curve programmate)
     for (const [key, lane] of Object.entries(p.plugAuto ?? {})) {
@@ -476,33 +491,16 @@ export class Graph {
         k.kind === "rev" ? this.sends[k.ch].reverb.gain : k.kind === "dly" ? this.sends[k.ch].delay.gain : this.busSend(k.ch, k.kind).gain;
       const scale = k.kind === "dly" ? DELAY_MAX : 1;
       const base = sendValue(p, k.ch, k.kind);
-      const v0 = laneValue(lane, bar, base);
-      const v1 = bar + 1 <= lastBar ? laneValue(lane, bar + 0.999, base) : v0;
-      param.cancelScheduledValues(t);
-      param.setValueAtTime(v0 * scale, t);
-      param.linearRampToValueAtTime(v1 * scale, t + barDur - 0.001);
+      rampBar(param, (x) => laneValue(lane, x, base) * scale, bar, t, barDur, lastBar, false);
     }
     for (const target of AUTO_TARGETS) {
       const lane = p.automation[target];
       if (!lane) continue;
       const base = target === "master" ? p.masterFilter : p.fx[target].filter;
-      const v0 = laneValue(lane, bar, base);
-      // fine battuta: dove arriva la curva (prima del primo punto resta su base, niente anticipo)
-      const v1 = bar + 1 <= lastBar ? laneValue(lane, bar + 0.999, base) : v0;
-      const a = filterFreqs(v0);
-      const b = filterFreqs(v1);
       const f = this.filters[target];
-      for (const [param, from, to] of [
-        [f.lp.frequency, a.lowpass, b.lowpass],
-        [f.hp.frequency, a.highpass, b.highpass],
-      ] as const) {
-        param.cancelScheduledValues(t);
-        param.setValueAtTime(from, t);
-        // finisce 1 ms prima della battuta dopo: se finisse "esattamente" lì, per un arrotondamento a volte cadrebbe
-        // un soffio dopo, la cancelScheduledValues della battuta dopo la cancellerebbe e il filtro resterebbe fermo
-        // per tutta la battuta, per poi saltare al cambio di pattern
-        param.exponentialRampToValueAtTime(to, t + barDur - 0.001);
-      }
+      const at = (x: number) => filterFreqs(laneValue(lane, x, base));
+      rampBar(f.lp.frequency, (x) => at(x).lowpass, bar, t, barDur, lastBar, true);
+      rampBar(f.hp.frequency, (x) => at(x).highpass, bar, t, barDur, lastBar, true);
     }
   }
 

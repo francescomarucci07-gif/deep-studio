@@ -79,8 +79,14 @@ export const TOUR: TourStep[] = [
   },
   {
     title: "Il mixer",
-    text: "Il Mixer ha un canale per ogni strumento: il volume, M per il mute, S per il solo e FX per gli effetti, come EQ, compressore, riverbero e delay. Sotto ogni canale scegli l'uscita: il Master o un bus, un gruppo di canali con fader ed effetti suoi, come Drums per tutta la batteria. Un bus nuovo lo crei con la striscia + Nuovo bus, e con Send ci mandi solo un po' di suono. Se è la prima volta, fai la lezione Il mixer e i bus. Il sidechain abbassa il basso a ogni kick: è il classico respiro della house.",
+    text: "Il Mixer ha un canale per ogni strumento: il volume, M per il mute, S per il solo e FX per gli effetti, come EQ, compressore, riverbero e delay. Sotto ogni canale scegli l'uscita: il Master o un bus, un gruppo di canali con fader ed effetti suoi, come Drums per tutta la batteria. Un bus nuovo lo crei con la striscia + Nuovo bus, e con Send ci mandi solo un po' di suono. Se è la prima volta, fai la lezione Il mixer e i bus.",
     target: '[data-panel="mixer"]',
+    view: "mixer",
+  },
+  {
+    title: "Il sidechain",
+    text: "Questo è il sidechain: a ogni kick basso e accordi si abbassano per un attimo e poi risalgono. È il respiro tipico della house, e lascia spazio al kick. L'interruttore lo accende; con la freccia accanto regoli quanto abbassa, quanto dura e quali canali pompano, anche lead e sample. Durata a 4 step dà il pompaggio marcato della french e della progressive.",
+    target: ".hw-sc",
     view: "mixer",
   },
   {

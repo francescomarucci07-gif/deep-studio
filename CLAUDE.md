@@ -121,7 +121,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   vista e va d'accordo con quello della Song; tra 1000 e 1500 px Versioni, Export e Parere sono solo icona (scritta nel
   tooltip) perché il trasporto stia su una riga. Sul telefono le viste sono in fila nell'ordine delle schede:
   Beat, Roll, Song, Mixer, Auto (`Daw.tsx`).
-- **Tour guidato** (`web/app/studio/crea/[id]/Tour.tsx`): 17 tappe (dal 2 dic anche "I tuoi suoni") scritte a mano (`TOUR`; aggiornate il 24 nov con Pat/Song,
+- **Tour guidato** (`web/app/studio/crea/[id]/Tour.tsx`): 18 tappe (dal 2 dic anche "I tuoi suoni", dal 16 dic "Il sidechain" sul pannello ▾, `.hw-sc`) scritte a mano (`TOUR`; aggiornate il 24 nov con Pat/Song,
   tom/shaker, Lead 2, La scala, + Nuovo bus e Send, Link di ascolto, Ti ascolto mentre suoni, Segnala), evidenzia la parte
   dello studio e apre la vista giusta; parte da solo la prima volta (`user_metadata.tour_done` nell'account,
   più `ds-tour-visto` nel browser), pulsante Tutorial per rivederlo; voce del coach se accesa. Su telefono salta
@@ -271,7 +271,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   usa la copia pubblica; il `Player` scarica i sample all'apertura (non al tocco: iPhone). Lo studente che copia un esercizio
   sente i sample finché l'esercizio c'è. Riga nella Privacy.
   **Rifiniture (2 dic)**: forma d'onda nel pannello (`FormaOnda.tsx`: canvas dal buffer in memoria, la parte tagliata fuori è
-  scura, trascini il bordo più vicino per inizio/fine, al rilascio si riascolta); tappa del tour "I tuoi suoni" (17 tappe, 16 sul
+  scura, trascini il bordo più vicino per inizio/fine, al rilascio si riascolta); tappa del tour "I tuoi suoni" (allora 17 tappe, 16 sul
   telefono) e lezione 8 "Il tuo primo sample" (coach `crea-v34`).
 - **Sample in MP3** (3 dic, `docs/ADR-0003-sample-mp3.md`, deciso da Francesco, da confermare con Spencer): piano gratuito =
   MP3 128 kbps mono, fino a 5 minuti (`SAMPLE_MAX_SECONDS` 300), 40 sample e 60 MB; il WAV sarà del piano **Pro** (che non c'è

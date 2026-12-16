@@ -465,7 +465,8 @@ ripristini sono sempre un passo a sé. Non si salva tra una visita e l'altra. ~~
 - Controllo generale (23–24 nov): fatti i punti 1–6, 8 e il link di ascolto del 7; ~~il resto del 7 (Mix WAV, Stem e MIDI in
   FL Studio)~~ **provato da un amico di Francesco il 6 dic** (`docs/MESSAGGIO-AMICO-EXPORT.md`): il Mix WAV suona uguale al
   browser, gli stem e i MIDI vanno bene in FL. Unico appunto: le tracce MIDI vuote (Bass, Lead 2) → dal 9 dic il MIDI ha solo
-  gli strumenti che suonano.
+  gli strumenti che suonano. **Seconda prova** (messaggio pronto il 16 dic, stesso file): tracce MIDI dei sample, Mix MP3, sidechain
+  regolabile, automazioni con Matita e copia; da mandare all'amico.
 - Prodotto: ~~pagina delle segnalazioni nel sito~~ **fatta il 19 nov** (/studio/segnalazioni); ~~link di ascolto pubblico~~ **fatto il 20 nov**; ~~email di accesso con
   SMTP~~ **fatta il 25 nov** (Gmail dedicato deepstudio.app, password per le app solo in Supabase; guida in
   `docs/EMAIL-ACCESSO.md`; le prime email finiscono nello spam: "Non è spam"; più avanti dominio nostro + Resend); controllo generale dello studio (dal 14 nov).

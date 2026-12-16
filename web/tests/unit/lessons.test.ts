@@ -153,30 +153,37 @@ describe("lezione 9: registra la tua voce", () => {
 });
 
 describe("lezione 10: le automazioni", () => {
-  it("filtro del master che si apre, copiato più avanti, send che sale, Auto filter con il cutoff automatizzato, poi Play in Song", () => {
+  it("filtro del master che si apre, copiato più avanti, il taglio su un battito, send che sale, Auto filter con il cutoff automatizzato, poi Play in Song", () => {
     const steps = LESSONS[9].steps;
     const p = starterProject();
     const c = (extra: Partial<LessonCtx> = {}): LessonCtx => ({ project: p, editing: "A", playing: false, songMode: false, exported: false, ...extra });
     expect(steps.some((s) => s.done(c()))).toBe(false);
-    p.automation.master = [null, null, null, null, -0.8, null, null, -0.3];
+    // le corsie hanno un punto per battito: bars() mette ogni valore sul primo battito della sua battuta
+    const bars = (a: (number | null)[]) => a.flatMap((v) => [v, null, null, null]);
+    p.automation.master = bars([null, null, null, null, -0.8, null, null, -0.3]);
     expect(steps[0].done(c())).toBe(false); // non ancora aperto
-    p.automation.master[7] = 0;
+    p.automation.master[28] = 0;
     expect(steps[0].done(c())).toBe(true);
     expect(steps[1].done(c())).toBe(false); // un build solo
     const _ = null;
-    p.automation.master = [_, _, _, _, -0.8, _, _, 0, 0.5, _, _, -0.9]; // poi scende: non è un secondo build
+    p.automation.master = bars([_, _, _, _, -0.8, _, _, 0, 0.5, _, _, -0.9]); // poi scende: non è un secondo build
     expect(steps[1].done(c())).toBe(false);
-    p.automation.master = [_, _, _, _, -0.8, _, _, 0, _, _, _, _, -0.8, _, _, 0]; // copiato alla 13
+    p.automation.master = bars([_, _, _, _, -0.8, _, _, 0, _, _, _, _, -0.8, _, _, 0]); // copiato alla 13
     expect(steps[1].done(c())).toBe(true);
-    p.sendAuto = { "lead.dly": [null, null, null, null, null, null, 0.7, 0] }; // scende: non è una coda che sale
-    expect(steps[2].done(c())).toBe(false);
-    p.sendAuto["lead.dly"] = [null, null, null, null, null, null, 0, 0.7];
+    expect(steps[2].done(c())).toBe(false); // solo punti sul primo battito delle battute
+    p.automation.master = Array(64).fill(null);
+    p.automation.master[16] = -0.8;
+    p.automation.master[31] = -1; // battuta 8, battito 4
     expect(steps[2].done(c())).toBe(true);
-    p.inserts.chords[0] = { type: "autofilter", on: true, params: { cutoff: 1500, resonance: 4, rate: 0.5, depth: 0 } };
+    p.sendAuto = { "lead.dly": [null, null, null, null, null, null, 0.7, 0] }; // scende: non è una coda che sale
+    expect(steps[3].done(c())).toBe(false);
+    p.sendAuto["lead.dly"] = [null, null, null, null, null, null, 0, 0.7];
     expect(steps[3].done(c())).toBe(true);
-    p.plugAuto = { "chords:0:autofilter:cutoff": [0.1, null, null, null, null, null, null, 0.9] };
+    p.inserts.chords[0] = { type: "autofilter", on: true, params: { cutoff: 1500, resonance: 4, rate: 0.5, depth: 0 } };
     expect(steps[4].done(c())).toBe(true);
-    expect(steps[5].done(c({ playing: true }))).toBe(false); // in Pattern le automazioni non suonano
-    expect(steps[5].done(c({ playing: true, songMode: true }))).toBe(true);
+    p.plugAuto = { "chords:0:autofilter:cutoff": [0.1, null, null, null, null, null, null, 0.9] };
+    expect(steps[5].done(c())).toBe(true);
+    expect(steps[6].done(c({ playing: true }))).toBe(false); // in Pattern le automazioni non suonano
+    expect(steps[6].done(c({ playing: true, songMode: true }))).toBe(true);
   });
 });

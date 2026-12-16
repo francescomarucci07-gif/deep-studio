@@ -1,7 +1,7 @@
 // Le lezioni guidate: piccole "missioni" del coach, divise in passi. Ogni passo ha un'istruzione, un suggerimento e
 // un controllo che guarda il progetto mentre lavori: quando il passo è fatto, la lezione va avanti da sola, come un
 // insegnante che ti guarda le mani. I testi sono scritti qui (uguali per tutti, si controllano, non costano token).
-import { AUDIO_TRACKS, BUS_IDS, BUS_UNITY, DRUMS, isBus, MIX_TARGETS, SAMPLE_CHANNELS, scOf, songLength, type BusId, type Pattern, type Project, type Slot } from "./project";
+import { AUTO_RES, AUDIO_TRACKS, BUS_IDS, BUS_UNITY, DRUMS, isBus, MIX_TARGETS, SAMPLE_CHANNELS, scOf, songLength, type BusId, type Pattern, type Project, type Slot } from "./project";
 
 // quello che la lezione può vedere: il progetto e qualche cosa dello studio
 export type LessonCtx = {
@@ -444,7 +444,7 @@ export const LESSONS: Lesson[] = [
     intro:
       "Un'automazione è una mano che gira una manopola al posto tuo, battuta dopo battuta: come il DJ che apre piano il filtro prima del drop. Facciamo le tre più usate nella house: il filtro del build, l'eco che riempie il buco prima del drop e un effetto che si apre da solo.",
     outro:
-      "Ora sai far muovere il mix nel tempo: filtro, send e manopole dei plugin, disegnati con la Matita e ricopiati dove serve. In FL Studio è lo stesso con le automation clip (clic destro su una manopola, Create automation clip). Ricorda: le automazioni suonano in Song, non nel loop del pattern.",
+      "Ora sai far muovere il mix nel tempo: filtro, send e manopole dei plugin, disegnati con la Matita, ricopiati dove serve e precisi fino al battito. In FL Studio è lo stesso con le automation clip (clic destro su una manopola, Create automation clip). Ricorda: le automazioni suonano in Song, non nel loop del pattern.",
     steps: [
       {
         text: "Nella pagina Auto scegli Filtro e Master. Disegna un build: un punto in basso (filtro chiuso) su una battuta e, qualche battuta dopo, un punto al centro (aperto).",
@@ -457,6 +457,13 @@ export const LESSONS: Lesson[] = [
         hint: "Se la canzone è corta va bene anche la battuta 9 o la 13. Ctrl+D ripete la selezione subito dopo; la Gomma (⌫) toglie i punti dove passi. Ogni comando si annulla con un Ctrl+Z.",
         view: "auto",
         done: (c) => risings(c.project.automation.master, -0.4, -0.1) >= 2,
+      },
+      {
+        text: "Un trucco da DJ: il taglio sull'ultimo battito. Passa alla griglia Battiti (accanto a Matita) e, sul filtro del Master, metti un punto sul 4° battito della battuta prima del drop: tutto in basso (chiuso) o tutto in alto (passa-alto).",
+        hint: "Con i Battiti ogni battuta ha quattro colonne: 1, ·2, ·3, ·4. Un battito di vuoto prima del drop fa sembrare il drop più forte. Poi metti un punto al centro (0) sul primo battito del drop, così il filtro si riapre di colpo.",
+        view: "auto",
+        // un punto del filtro del master che non sta sul primo battito di una battuta
+        done: (c) => !!c.project.automation.master?.some((v, i) => v !== null && i % AUTO_RES !== 0),
       },
       {
         text: "Ora scegli Send, il canale Lead e Delay. Fai salire l'eco nell'ultima battuta prima del drop: un punto basso, poi uno sopra il 50%.",

@@ -1,7 +1,7 @@
 // Le lezioni guidate: piccole "missioni" del coach, divise in passi. Ogni passo ha un'istruzione, un suggerimento e
 // un controllo che guarda il progetto mentre lavori: quando il passo è fatto, la lezione va avanti da sola, come un
 // insegnante che ti guarda le mani. I testi sono scritti qui (uguali per tutti, si controllano, non costano token).
-import { AUDIO_TRACKS, BUS_IDS, BUS_UNITY, DRUMS, isBus, MIX_TARGETS, SAMPLE_CHANNELS, songLength, type BusId, type Pattern, type Project, type Slot } from "./project";
+import { AUDIO_TRACKS, BUS_IDS, BUS_UNITY, DRUMS, isBus, MIX_TARGETS, SAMPLE_CHANNELS, scOf, songLength, type BusId, type Pattern, type Project, type Slot } from "./project";
 
 // quello che la lezione può vedere: il progetto e qualche cosa dello studio
 export type LessonCtx = {
@@ -299,7 +299,7 @@ export const LESSONS: Lesson[] = [
     intro:
       "Il low end è la parte bassa del mix, quella che senti nel petto in un club. Lì c'è spazio per due soli strumenti, kick e basso: se anche accordi e lead mandano giù i loro bassi, diventa un pantano. Puliamolo come in un mix vero.",
     outro:
-      "Basso pulito, accordi e lead senza bassi inutili, kick sopra il basso e sidechain: è così che la house spinge forte anche a volume basso. Se il Parere dal vivo non ti avvisa più, il low end è a posto.",
+      "Basso pulito, accordi e lead senza bassi inutili, kick sopra il basso e il sidechain che pompa: è così che la house spinge forte anche a volume basso. Se il Parere dal vivo non ti avvisa più, il low end è a posto.",
     steps: [
       {
         text: "Nel Roll, scheda Bass, scegli il suono Sub: è quasi un'onda pura, profonda e pulita. È il basso più facile da far stare insieme al kick.",
@@ -334,8 +334,16 @@ export const LESSONS: Lesson[] = [
         done: (c) => c.project.mixer.bass.volume <= 0.6 && c.project.mixer.kick.volume > c.project.mixer.bass.volume,
       },
       {
-        text: "Controlla che il Sidechain sia acceso (in alto a destra) e premi Play: senti il basso che \"respira\" a ogni colpo di kick.",
-        hint: "Con il sidechain il kick abbassa il basso per un attimo a ogni colpo, così non si pestano. Con ▾ accanto all'interruttore regoli quanto abbassa, quanto dura e su quali canali. Ascolta anche il Parere dal vivo in basso a destra.",
+        text: "Regola il sidechain: in alto a destra accendi l'interruttore Sidechain, poi premi ▾ accanto. Porta Durata a 4 step e Quanto almeno al 90%, con Bass e Chords accesi.",
+        hint: "Quanto = di quanto scendono basso e accordi a ogni kick; Durata = in quanti sedicesimi risalgono. A 4 step risalgono proprio al battito dopo: è il pompaggio che senti nella french e nella progressive. Per una deep più morbida, dopo la lezione prova 40% e 2 step.",
+        done: (c) => {
+          const sc = scOf(c.project);
+          return c.project.sidechain && sc.depth >= 0.9 && sc.release >= 3.5 && sc.to.includes("bass") && sc.to.includes("chords");
+        },
+      },
+      {
+        text: "Premi Play: senti basso e accordi che \"respirano\" a ogni colpo di kick.",
+        hint: "Il kick abbassa gli altri per un attimo a ogni colpo, così non si pestano e il groove spinge. Ascolta anche il Parere dal vivo in basso a destra.",
         done: (c) => c.playing && c.project.sidechain,
       },
     ],

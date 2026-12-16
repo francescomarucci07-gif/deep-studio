@@ -133,7 +133,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   apre con la Matita, dal 15 dic copiato più avanti con Ctrl+C/Ctrl+V (`risings` ≥ 2), send che sale prima del drop, Auto filter sugli accordi con il Cutoff automatizzato, Play in Song; coach `crea-v40`, `crea-v42` con Matita e copia);
   la sesta del 23 nov, dopo la segnalazione "non trovo il bus": mute e fader del bus Drums, + Nuovo bus, Chords e Lead dentro,
   un plugin sul bus, il Send del clap; la settima dell'1 dic: Sub, Filter passa-alto su Chords e Lead, Compressore sul Bass, kick
-  sopra il basso, sidechain con il Play; coach `crea-v33`); ogni passo ha
+  sopra il basso, dal 16 dic il sidechain regolato con ▾ (Quanto ≥ 90%, Durata ≥ 3,5 step, Bass e Chords), poi il Play; coach `crea-v33`); ogni passo ha
   (se `top: true`, la scheda sale in alto per non coprire i synth sotto il Roll: `data-top`)
   istruzione, suggerimento e `done(ctx)` che guarda il progetto: quando è vero la lezione va avanti da sola. La prima
   parte da un pattern vuoto. "Chiedi al coach" manda il passo nella chat. Lezioni finite in `ds-lezioni` (browser).

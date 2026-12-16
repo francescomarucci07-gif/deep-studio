@@ -74,11 +74,11 @@ describe("lezioni", () => {
 });
 
 describe("lezione 7, il low end", () => {
-  it("Sub, passa-alto su accordi e lead, compressore sul basso, kick sopra il basso, sidechain con il Play", () => {
+  it("Sub, passa-alto su accordi e lead, compressore sul basso, kick sopra il basso, sidechain regolato, Play", () => {
     const steps = LESSONS[6].steps;
     const p = starterProject();
     const c = (extra: Partial<LessonCtx> = {}): LessonCtx => ({ project: p, editing: "A", playing: false, songMode: false, exported: false, ...extra });
-    expect(steps.map((s) => s.done(c()))).toEqual([false, false, false, false, false, false]);
+    expect(steps.map((s) => s.done(c()))).toEqual([false, false, false, false, false, false, false]);
     p.bassSound = { ...p.bassSound, wave: "sub" };
     expect(steps[0].done(c())).toBe(true);
     p.fx.chords.filter = -0.5; // passa-basso: non vale
@@ -93,8 +93,16 @@ describe("lezione 7, il low end", () => {
     expect(steps[3].done(c())).toBe(true);
     p.mixer.bass.volume = 0.5;
     expect(steps[4].done(c())).toBe(true);
-    expect(steps[5].done(c())).toBe(false); // serve il Play
-    expect(steps[5].done(c({ playing: true }))).toBe(true);
+    expect(steps[5].done(c())).toBe(false); // il sidechain di base: 80%, 2,5 step
+    p.sc = { depth: 0.95, release: 4, to: ["bass"] };
+    expect(steps[5].done(c())).toBe(false); // gli accordi non pompano
+    p.sc = { depth: 0.95, release: 4, to: ["bass", "chords", "lead"] };
+    p.sidechain = false;
+    expect(steps[5].done(c())).toBe(false); // spento
+    p.sidechain = true;
+    expect(steps[5].done(c())).toBe(true);
+    expect(steps[6].done(c())).toBe(false); // serve il Play
+    expect(steps[6].done(c({ playing: true }))).toBe(true);
   });
 });
 

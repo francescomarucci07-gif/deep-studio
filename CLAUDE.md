@@ -396,6 +396,10 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
 
 ## Prossimi passi (chiesti da Francesco l'11 nov 2026, da fare alla ripresa)
 
+> **Promemoria per Francesco** (chiesto il 16 dic): mandare all'amico il messaggio della **seconda prova dell'export in FL**
+> (`docs/MESSAGGIO-AMICO-EXPORT.md`, sezione "Seconda prova"). Ricordarglielo a ogni ripresa e a fine giornata finché non
+> dice che l'ha mandato; poi togliere questa riga.
+
 1. ~~Plugin~~ **fatto il 12 nov**: 8 slot di insert per canale e master (`web/lib/daw/plugins.ts`), 12 plugin
    (dal 10 dic 13 con il De-esser) (EQ, Compressore, Saturazione, Lo-fi, Chorus, Phaser, Auto filter, Tremolo, Auto-pan, Delay, Riverbero,
    Stereo); pulsante FX nel Mixer.

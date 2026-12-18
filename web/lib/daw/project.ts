@@ -666,6 +666,62 @@ export function songSize(n: number) {
   return Math.min(MAX_SONG_BARS, Math.max(MIN_SONG_BARS, Math.ceil(Number.isFinite(n) ? n : 0)));
 }
 
+// Le automazioni di un tratto della canzone (copia e incolla nella Song con "+ Automazioni"): per ogni gruppo di corsie
+// (filtro, volume, send, plugin) le corsie che hanno almeno un punto nelle battute lo…hi, tagliate a quei battiti.
+const AUTO_GROUPS = ["automation", "volAuto", "sendAuto", "plugAuto"] as const;
+type AutoGroup = (typeof AUTO_GROUPS)[number];
+export type AutoClip = Partial<Record<AutoGroup, Record<string, Lane>>>;
+const groupOf = (p: Project, g: AutoGroup) => p[g] as Record<string, Lane | undefined> | undefined;
+export function copyAuto(p: Project, lo: number, hi: number): AutoClip {
+  const out: AutoClip = {};
+  for (const g of AUTO_GROUPS) {
+    for (const [k, lane] of Object.entries(groupOf(p, g) ?? {})) {
+      const part = (lane ?? []).slice(lo * AUTO_RES, (hi + 1) * AUTO_RES);
+      while (part.length < (hi - lo + 1) * AUTO_RES) part.push(null);
+      if (part.some((v) => v !== null)) (out[g] ??= {})[k] = part;
+    }
+  }
+  return out;
+}
+// Scrive le corsie copiate dalla battuta "at" (al posto dei punti che c'erano, anche dove la copia è vuota); le altre
+// corsie restano com'erano. La canzone deve essere già lunga abbastanza (resizeSong).
+export function pasteAuto(p: Project, at: number, clip: AutoClip) {
+  for (const g of AUTO_GROUPS) {
+    for (const [k, part] of Object.entries(clip[g] ?? {})) {
+      if (g === "plugAuto") {
+        const x = parsePlugKey(k);
+        if (!x || p.inserts[x.target][x.slot]?.type !== x.type) continue; // il plugin non c'è più in quello slot
+      }
+      if (g === "sendAuto" && !parseSendKey(k)) continue;
+      if (!p[g]) (p as Record<AutoGroup, unknown>)[g] = {};
+      const lanes = groupOf(p, g)!;
+      const lane = lanes[k] ?? Array(p.song.length * AUTO_RES).fill(null);
+      part.forEach((v, i) => {
+        if (at * AUTO_RES + i < lane.length) lane[at * AUTO_RES + i] = v;
+      });
+      lanes[k] = lane;
+    }
+  }
+  dropEmptyLanes(p);
+}
+// Svuota i punti di tutte le corsie nelle battute lo…hi
+export function clearAuto(p: Project, lo: number, hi: number) {
+  for (const g of AUTO_GROUPS) {
+    for (const lane of Object.values(groupOf(p, g) ?? {})) {
+      for (let i = lo * AUTO_RES; i < (hi + 1) * AUTO_RES && lane && i < lane.length; i++) lane[i] = null;
+    }
+  }
+  dropEmptyLanes(p);
+}
+function dropEmptyLanes(p: Project) {
+  for (const g of AUTO_GROUPS) {
+    const lanes = groupOf(p, g);
+    if (!lanes) continue;
+    for (const k of Object.keys(lanes)) if (!lanes[k]?.some((v) => v !== null)) delete lanes[k];
+    if (g !== "automation" && g !== "volAuto" && !Object.keys(lanes).length) delete p[g];
+  }
+}
+
 // Allunga o accorcia la fila della canzone (e le corsie di automazione con lei)
 export function resizeSong(p: Project, bars: number) {
   const n = songSize(bars);

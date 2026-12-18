@@ -80,6 +80,9 @@ import {
   noteName,
   patBars,
   resizeSong,
+  pasteAuto,
+  clearAuto,
+  type AutoClip,
   setNoteLen,
   setPatternBars,
   setVel,
@@ -1545,7 +1548,8 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     });
   // Copia e incolla nella Song (come nella Playlist di FL): scrive dei pattern (o battute vuote) a partire dalla battuta
   // "at"; se non ci stanno, la canzone si allunga (fino a MAX_SONG_BARS). Ogni comando è un passo di Annulla a sé.
-  const songWrite = (at: number, slots: (Slot | null)[]) => {
+  // Con "auto" (+ Automazioni) porta anche i punti delle corsie copiati da quelle battute.
+  const songWrite = (at: number, slots: (Slot | null)[], auto?: AutoClip) => {
     lastEdit.current = 0;
     update((p) => {
       const need = Math.min(MAX_SONG_BARS, at + slots.length);
@@ -1553,9 +1557,16 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
       slots.forEach((x, i) => {
         if (at + i < p.song.length) p.song[at + i] = x;
       });
+      if (auto) pasteAuto(p, at, auto);
     });
   };
-  const songClear = (lo: number, hi: number) => songWrite(lo, Array(hi - lo + 1).fill(null));
+  const songClear = (lo: number, hi: number, withAuto = false) => {
+    lastEdit.current = 0;
+    update((p) => {
+      for (let i = lo; i <= hi && i < p.song.length; i++) p.song[i] = null;
+      if (withAuto) clearAuto(p, lo, hi);
+    });
+  };
   const shown = visibleSlots(project, editing);
   // i pulsanti dei pattern: nel Beat e nel Roll (per cambiare pattern senza uscire dal Roll)
   const patternButtons = shown.map((s) => (

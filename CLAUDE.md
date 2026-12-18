@@ -372,8 +372,10 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   battute selezionano invece di dipingere; sempre Ctrl+clic inizia e Maiusc+clic allunga), `data-sel` sulle `.hw-bar-cell`; Copia/Ctrl+C
   tiene i pattern delle battute, Incolla/Ctrl+V dalla prima selezionata (la canzone si allunga se non ci stanno, fino a 256),
   Duplica/Ctrl+D subito dopo, Svuota/Canc, Esc deseleziona; i tasti li prende la sezione (`onKey` in `SongView.tsx`). `songWrite`/
-  `songClear` in `useStudio.tsx`: un passo di Annulla per comando. Copia i pattern, non le automazioni né le clip. Coach `crea-v46`.
-  Test `song-copia.spec.ts`.
+  `songClear` in `useStudio.tsx`: un passo di Annulla per comando. Le clip audio non si copiano. **+ Automazioni** (18 dic, `ds-song-auto`, di base spento): Copia prende anche i punti delle
+  corsie di quelle battute (`copyAuto` in `project.ts`: solo le corsie con punti nel tratto, a battiti), Incolla e Duplica li
+  scrivono al posto di quelli che c'erano (`pasteAuto`, salta le corsie di plugin non più nello slot), Svuota li toglie
+  (`clearAuto`); le corsie rimaste vuote spariscono. Coach `crea-v46`, `crea-v47`. Test `song-copia.spec.ts` e project.test.
 - **Sidechain regolabile** (15 dic): l'interruttore Sidechain in alto più **▾** (`Sidechain.tsx`, pannello `.hw-sc-panel`): Quanto
   (0–1, di quanto scendono), Durata (1–8 step, in quanto risalgono in linea retta), canali (`SC_TARGETS`: tutto tranne la batteria).
   `project.sc` = { depth, release, to } (`scOf`, `normSc`: uguale a `SC_DEFAULT` = 0,8 / 2,5 / bass+chords non si salva, i progetti di

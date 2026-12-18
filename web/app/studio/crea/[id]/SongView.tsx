@@ -3,7 +3,7 @@
 // La pagina Song: la canzone battuta per battuta, il pennello dei pattern e il marker di partenza. Sotto ogni battuta le
 // clip audio che suonano lì (tracce Audio 1–4, ClipAudio.tsx). Si selezionano più battute (modo Seleziona, o Ctrl/Maiusc+clic)
 // per copiarle, incollarle, duplicarle o svuotarle, come nella Playlist di FL.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AUDIO_TRACKS,
   MAX_CLIPS,
@@ -13,7 +13,9 @@ import {
   barOf,
   isEmptyPattern,
   patBars,
+  type AutoClip,
   type Slot,
+  copyAuto,
   slotColor,
   songLength,
   songSeconds,
@@ -91,15 +93,24 @@ export function SongView({ studio }: { studio: Studio }) {
   // Ctrl+clic inizia una selezione e Maiusc+clic la allunga fino a lì. Gli appunti sono i pattern delle battute.
   const [selMode, setSelMode] = useState(false);
   const [sel, setSel] = useState<{ a: number; b: number } | null>(null);
-  const [copied, setCopied] = useState<(Slot | null)[] | null>(null);
+  // gli appunti: i pattern delle battute e, con "+ Automazioni" acceso quando hai copiato, i punti delle corsie
+  const [copied, setCopied] = useState<{ slots: (Slot | null)[]; auto?: AutoClip } | null>(null);
+  const [withAuto, setWithAuto] = useState(false);
+  useEffect(() => {
+    if (localStorage.getItem("ds-song-auto") === "1") setWithAuto(true);
+  }, []);
+  const toggleAuto = () => {
+    localStorage.setItem("ds-song-auto", withAuto ? "0" : "1");
+    setWithAuto(!withAuto);
+  };
   const selecting = useRef(false);
   const lo = sel ? Math.min(sel.a, sel.b) : -1;
   const hi = sel ? Math.max(sel.a, sel.b) : -1;
-  const picked = () => project.song.slice(lo, hi + 1);
+  const picked = () => ({ slots: project.song.slice(lo, hi + 1), auto: withAuto ? copyAuto(project, lo, hi) : undefined });
   const pasteAt = (at: number, what = copied) => {
     if (!what || at >= MAX_SONG_BARS) return;
-    songWrite(at, what);
-    setSel({ a: at, b: Math.min(MAX_SONG_BARS - 1, at + what.length - 1) });
+    songWrite(at, what.slots, what.auto);
+    setSel({ a: at, b: Math.min(MAX_SONG_BARS - 1, at + what.slots.length - 1) });
   };
   const copy = () => sel && setCopied(picked());
   const duplicate = () => {
@@ -108,7 +119,7 @@ export function SongView({ studio }: { studio: Studio }) {
     setCopied(what);
     pasteAt(hi + 1, what);
   };
-  const erase = () => sel && songClear(lo, hi);
+  const erase = () => sel && songClear(lo, hi, withAuto);
   const barDown = (e: React.PointerEvent, b: number) => {
     if (e.button !== 0) return;
     const ctrl = e.ctrlKey || e.metaKey;
@@ -216,6 +227,15 @@ export function SongView({ studio }: { studio: Studio }) {
           <span className="hw-btn-led" />
           ⬚ Seleziona
         </button>
+        <button
+          type="button"
+          className="hw-btn hw-btn--small"
+          aria-pressed={withAuto}
+          title="Copia, Incolla, Duplica e Svuota portano anche i punti di automazione (filtro, volume, send, plugin) di quelle battute"
+          onClick={toggleAuto}
+        >
+          <span className="hw-btn-led" />+ Automazioni
+        </button>
         <button type="button" className="hw-btn hw-btn--small" disabled={!sel} onClick={copy} title="Copia i pattern delle battute selezionate (Ctrl+C)">
           Copia
         </button>
@@ -237,7 +257,9 @@ export function SongView({ studio }: { studio: Studio }) {
         {sel && (
           <span className="hw-hint">
             {lo === hi ? `Battuta ${lo + 1}` : `Battute ${lo + 1}–${hi + 1}`}
-            {copied ? ` · in memoria ${copied.length} ${copied.length === 1 ? "battuta" : "battute"}` : ""}
+            {copied
+              ? ` · in memoria ${copied.slots.length} ${copied.slots.length === 1 ? "battuta" : "battute"}${copied.auto && Object.keys(copied.auto).length ? " con le automazioni" : ""}`
+              : ""}
           </span>
         )}
       </div>
@@ -364,7 +386,8 @@ export function SongView({ studio }: { studio: Studio }) {
         Con <strong>● Registra audio</strong> canti o suoni sopra la canzone (in cuffia): allo Stop diventa una clip.
         Con <strong>⬚ Seleziona</strong> (o Ctrl+clic, Maiusc+clic = fino a lì) scegli più battute: Ctrl+C copia, clic sulla
         battuta di arrivo e Ctrl+V incolla (la canzone si allunga se serve), Ctrl+D ripete subito dopo, Canc svuota, Esc
-        deseleziona. Copia i pattern, non le automazioni (quelle si copiano nella pagina Auto).
+        deseleziona. Con <strong>+ Automazioni</strong> acceso porta con sé anche filtro, volume, send e plugin di quelle battute
+        (un build copiato con il suo filtro); spento, solo i pattern.
       </p>
     </section>
   );

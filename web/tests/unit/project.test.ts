@@ -2,6 +2,9 @@
 import { describe, expect, it } from "vitest";
 import { defaultSlot } from "@/lib/daw/plugins";
 import {
+  clearAuto,
+  copyAuto,
+  pasteAuto,
   autoPos,
   laneValue,
   dropStalePlugAuto,
@@ -160,6 +163,41 @@ describe("automazioni per battito (16 dic)", () => {
     expect(laneValue(p.automation.master, 1.375, -0.2)).toBeCloseTo(0.2);
     expect(autoPos(5)).toBe("2.2");
     expect(autoPos(4)).toBe("2");
+  });
+});
+
+describe("copia delle automazioni nella Song (18 dic)", () => {
+  it("copia le corsie con punti nel tratto, incolla al posto dei punti di arrivo, svuota e toglie le corsie vuote", () => {
+    const p = normalize(starterProject());
+    p.inserts.lead[0] = defaultSlot("delay");
+    p.automation.master = Array(64).fill(null);
+    p.automation.master[16] = -0.8; // battuta 5
+    p.automation.master[31] = 0; // battuta 8, battito 4
+    p.volAuto = { lead: Array(64).fill(null) };
+    p.volAuto.lead![0] = 0.5; // battuta 1: fuori dal tratto, non si copia
+    p.plugAuto = { "lead:0:delay:mix": Array(64).fill(null) };
+    p.plugAuto["lead:0:delay:mix"]![20] = 1;
+    const clip = copyAuto(p, 4, 7);
+    expect(Object.keys(clip).sort()).toEqual(["automation", "plugAuto"]);
+    expect(clip.automation?.master).toHaveLength(16);
+    expect(clip.automation?.master?.[0]).toBe(-0.8);
+    expect(clip.automation?.master?.[15]).toBe(0);
+    // un punto dove arriva la copia viene sostituito (anche dai vuoti della copia)
+    p.automation.master[50] = 0.7; // battuta 13, battito 3
+    pasteAuto(p, 12, clip);
+    expect(p.automation.master[48]).toBe(-0.8);
+    expect(p.automation.master[50]).toBeNull();
+    expect(p.automation.master[63]).toBe(0);
+    expect(p.plugAuto["lead:0:delay:mix"]![52]).toBe(1);
+    // il plugin tolto dallo slot: la sua corsia non si incolla
+    p.inserts.lead[0] = null;
+    delete p.plugAuto;
+    pasteAuto(p, 0, clip);
+    expect(p.plugAuto).toBeUndefined();
+    // svuotare: via i punti del tratto, la corsia del volume ormai vuota sparisce
+    clearAuto(p, 0, 15);
+    expect(p.automation.master).toBeUndefined();
+    expect(p.volAuto?.lead).toBeUndefined();
   });
 });
 

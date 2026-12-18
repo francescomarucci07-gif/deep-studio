@@ -48,3 +48,44 @@ test("copia e incolla nella Song: Ctrl+clic e Maiusc+clic, Ctrl+C/V/D, Canc, Ctr
   expect((await slots())[0]).toBe("A");
   expect(err).toEqual([]);
 });
+
+test("+ Automazioni: il build del filtro viaggia con i pattern, Svuota lo toglie; spento resta dov'è", async ({ page }) => {
+  const err = errori(page);
+  await apri(page);
+  // un build del filtro del master sulle battute 2–4
+  await vista(page, "Auto");
+  const f = (b: number) => page.locator(".hw-auto-fader").nth(b);
+  await f(1).fill("-0.8");
+  await f(3).fill("0");
+  await vista(page, "Song");
+  const bar = (b: number) => page.locator(`.hw-bar-cell[data-bar="${b}"] .hw-bar`);
+  const slots = () => page.locator(".hw-bar-cell .hw-bar").evaluateAll((els) => els.map((e) => e.getAttribute("data-slot")));
+  await page.getByRole("button", { name: "+ Automazioni" }).click();
+  await bar(0).click({ modifiers: ["Control"] });
+  await bar(3).click({ modifiers: ["Shift"] });
+  await page.keyboard.press("Control+c");
+  await expect(page.locator(".hw-song-sel")).toContainText("con le automazioni");
+  await bar(8).click({ modifiers: ["Control"] });
+  await page.keyboard.press("Control+v");
+  expect((await slots()).slice(8, 12)).toEqual(["A", "A", "A", "A"]);
+  await vista(page, "Auto");
+  expect(Number(await f(9).inputValue())).toBe(-0.8);
+  expect(Number(await f(11).inputValue())).toBe(0);
+  await expect(page.locator(".hw-auto-bar[data-point='true']")).toHaveCount(4);
+  // Svuota con + Automazioni: via pattern e punti delle battute 9–12
+  await vista(page, "Song");
+  await page.getByRole("button", { name: "Svuota", exact: true }).click();
+  expect((await slots()).slice(8, 12)).toEqual(["none", "none", "none", "none"]);
+  await vista(page, "Auto");
+  await expect(page.locator(".hw-auto-bar[data-point='true']")).toHaveCount(2);
+  // spento: Svuota toglie solo i pattern, il build delle battute 2–4 resta
+  await vista(page, "Song");
+  await page.getByRole("button", { name: "+ Automazioni" }).click();
+  await bar(0).click({ modifiers: ["Control"] });
+  await bar(3).click({ modifiers: ["Shift"] });
+  await page.keyboard.press("Delete");
+  expect((await slots()).slice(0, 4)).toEqual(["none", "none", "none", "none"]);
+  await vista(page, "Auto");
+  await expect(page.locator(".hw-auto-bar[data-point='true']")).toHaveCount(2);
+  expect(err).toEqual([]);
+});

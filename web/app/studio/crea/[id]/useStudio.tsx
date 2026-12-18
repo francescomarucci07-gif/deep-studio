@@ -10,6 +10,8 @@ import { type Measures, measure, measureVoice } from "@/lib/daw/measure";
 import { INSERT_SLOTS, PLUGINS, pluginParams, type PluginSlot } from "@/lib/daw/plugins";
 import {
   AUTO_RES,
+  autoShape,
+  type AutoShapeId,
   AUTO_TARGETS,
   type AutoGroup,
   curveKey,
@@ -1601,6 +1603,25 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
       if (withAuto) clearAuto(p, lo, hi);
     });
   };
+  // una forma pronta sul filtro del master, dalle battute selezionate nella Song (gli stessi valori del menu Forma di Auto)
+  const songShape = (id: AutoShapeId, lo: number, hi: number) => {
+    lastEdit.current = 0;
+    update((p) => {
+      const from = lo * AUTO_RES;
+      const { v, c } = autoShape(id, (hi - lo + 1) * AUTO_RES, -0.84, 0);
+      const l = p.automation.master ?? Array(p.song.length * AUTO_RES).fill(null);
+      v.forEach((x, i) => {
+        if (from + i < l.length) l[from + i] = x;
+      });
+      p.automation.master = l;
+      const inner = ((p.curves ??= {})[curveKey("automation", "master")] ??= {});
+      v.forEach((_, i) => {
+        if (c[i]) inner[from + i] = c[i];
+        else delete inner[from + i];
+      });
+      normCurves(p.curves, p);
+    });
+  };
   const shown = visibleSlots(project, editing);
   // i pulsanti dei pattern: nel Beat e nel Roll (per cambiare pattern senza uscire dal Roll)
   const patternButtons = shown.map((s) => (
@@ -1753,6 +1774,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     paintBar,
     songWrite,
     songClear,
+    songShape,
     pat,
     patternButtons,
     play,

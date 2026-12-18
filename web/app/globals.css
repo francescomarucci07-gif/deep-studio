@@ -3526,6 +3526,13 @@ body:has(.ds-glow) {
 }
 .hw-song-sel .hw-hint {
   margin: 0 0 0 var(--ds-space-1);
+  /* prende lo spazio che resta e non manda mai a capo la barra (le battute non si spostano mentre trascini) */
+  flex: 1 1 0;
+  align-self: center;
+  min-width: 6em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hw-bar-cell[data-sel="true"] .hw-bar {
   outline: 2px solid var(--ds-accent);

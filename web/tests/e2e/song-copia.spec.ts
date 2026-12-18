@@ -89,3 +89,27 @@ test("+ Automazioni: il build del filtro viaggia con i pattern, Svuota lo toglie
   await expect(page.locator(".hw-auto-bar[data-point='true']")).toHaveCount(2);
   expect(err).toEqual([]);
 });
+
+test("forma del filtro dalla Song: Build sulle battute 5–8, poi in Auto c'è la salita con la curva; Ctrl+Z la toglie", async ({ page }) => {
+  const err = errori(page);
+  await apri(page);
+  await vista(page, "Song");
+  const bar = (b: number) => page.locator(`.hw-bar-cell[data-bar="${b}"] .hw-bar`);
+  const menu = page.getByRole("combobox", { name: "Forma del filtro del master sulle battute selezionate" });
+  await expect(menu).toBeDisabled(); // senza selezione
+  await bar(4).click({ modifiers: ["Control"] });
+  await bar(7).click({ modifiers: ["Shift"] });
+  await menu.selectOption("build");
+  await vista(page, "Auto");
+  const f = (b: number) => page.locator(".hw-auto-fader").nth(b);
+  expect(Number(await f(4).inputValue())).toBeCloseTo(-0.84, 2); // chiuso all'inizio del build
+  await expect(page.locator('.hw-auto-bar[data-point="true"]')).toHaveCount(2); // battuta 5 e battuta 8 (ultimo battito)
+  await page.getByRole("button", { name: "Seleziona la battuta 5", exact: true }).click();
+  await expect(page.getByRole("slider", { name: "Curva dei tratti selezionati" })).toHaveValue("0.6");
+  await page.keyboard.press("Escape");
+  await vista(page, "Song");
+  await page.keyboard.press("Control+z");
+  await vista(page, "Auto");
+  await expect(page.locator('.hw-auto-bar[data-point="true"]')).toHaveCount(0);
+  expect(err).toEqual([]);
+});

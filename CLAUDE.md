@@ -388,7 +388,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   `songClear` in `useStudio.tsx`: un passo di Annulla per comando. Le clip audio non si copiano. **+ Automazioni** (18 dic, `ds-song-auto`, di base spento): Copia prende anche i punti delle
   corsie di quelle battute (`copyAuto` in `project.ts`: solo le corsie con punti nel tratto, a battiti), Incolla e Duplica li
   scrivono al posto di quelli che c'erano (`pasteAuto`, salta le corsie di plugin non più nello slot), Svuota li toglie
-  (`clearAuto`); le corsie rimaste vuote spariscono. Coach `crea-v46`, `crea-v47`. Test `song-copia.spec.ts` e project.test.
+  (`clearAuto`); le corsie rimaste vuote spariscono. Coach `crea-v46`, `crea-v47`. Test `song-copia.spec.ts` e project.test. **Filtro…** (18 dic): con una selezione il menu della Song stende una forma pronta (Build, Discesa, Onda, Taglio; niente Pompa) sul filtro del master di quelle battute, con la sua curva (`songShape` in `useStudio.tsx`, stessi valori del menu Forma di Auto, un passo di Annulla). La scritta della selezione (`.hw-song-sel .hw-hint`) è sempre al suo posto e non va mai a capo: se la barra cambiasse altezza le battute scenderebbero mentre trascini.
 - **Sidechain regolabile** (15 dic): l'interruttore Sidechain in alto più **▾** (`Sidechain.tsx`, pannello `.hw-sc-panel`): Quanto
   (0–1, di quanto scendono), Durata (1–8 step, in quanto risalgono in linea retta), canali (`SC_TARGETS`: tutto tranne la batteria).
   `project.sc` = { depth, release, to } (`scOf`, `normSc`: uguale a `SC_DEFAULT` = 0,8 / 2,5 / bass+chords non si salva, i progetti di

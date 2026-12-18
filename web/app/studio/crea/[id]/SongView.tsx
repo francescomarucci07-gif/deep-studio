@@ -6,6 +6,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AUDIO_TRACKS,
+  AUTO_SHAPES,
+  type AutoShapeId,
   MAX_CLIPS,
   clipEndBar,
   MAX_SONG_BARS,
@@ -37,6 +39,7 @@ export function SongView({ studio }: { studio: Studio }) {
     paintBar,
     songWrite,
     songClear,
+    songShape,
     playing,
     project,
     removeBars,
@@ -106,6 +109,12 @@ export function SongView({ studio }: { studio: Studio }) {
   const selecting = useRef(false);
   const lo = sel ? Math.min(sel.a, sel.b) : -1;
   const hi = sel ? Math.max(sel.a, sel.b) : -1;
+  const hint = sel
+    ? (lo === hi ? `Battuta ${lo + 1}` : `Battute ${lo + 1}–${hi + 1}`) +
+      (copied
+        ? ` · in memoria ${copied.slots.length} ${copied.slots.length === 1 ? "battuta" : "battute"}${copied.auto && Object.keys(copied.auto).length ? " con le automazioni" : ""}`
+        : "")
+    : "";
   const picked = () => ({ slots: project.song.slice(lo, hi + 1), auto: withAuto ? copyAuto(project, lo, hi) : undefined });
   const pasteAt = (at: number, what = copied) => {
     if (!what || at >= MAX_SONG_BARS) return;
@@ -254,14 +263,25 @@ export function SongView({ studio }: { studio: Studio }) {
         <button type="button" className="hw-btn hw-btn--small" disabled={!sel} onClick={erase} title="Svuota le battute selezionate (Canc)">
           Svuota
         </button>
-        {sel && (
-          <span className="hw-hint">
-            {lo === hi ? `Battuta ${lo + 1}` : `Battute ${lo + 1}–${hi + 1}`}
-            {copied
-              ? ` · in memoria ${copied.slots.length} ${copied.slots.length === 1 ? "battuta" : "battute"}${copied.auto && Object.keys(copied.auto).length ? " con le automazioni" : ""}`
-              : ""}
-          </span>
-        )}
+        <select
+          className="hw-select hw-auto-forma"
+          value=""
+          disabled={!sel}
+          aria-label="Forma del filtro del master sulle battute selezionate"
+          title="Una forma pronta sul filtro del master nelle battute selezionate (la trovi poi in Auto, Filtro, Master)"
+          onChange={(e) => sel && e.target.value && songShape(e.target.value as AutoShapeId, lo, hi)}
+        >
+          <option value="">Filtro…</option>
+          {AUTO_SHAPES.filter((f) => f.id !== "pompa").map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.nome}: {f.info}
+            </option>
+          ))}
+        </select>
+        {/* sempre al suo posto: se comparisse con la selezione la barra andrebbe a capo e le battute scenderebbero mentre trascini */}
+        <span className="hw-hint" title={hint || undefined}>
+          {hint || "\u00a0"}
+        </span>
       </div>
       <div className="hw-brushes" role="group" aria-label="Pattern da mettere nella canzone">
         <span className="hw-label">Pennello</span>
@@ -387,7 +407,8 @@ export function SongView({ studio }: { studio: Studio }) {
         Con <strong>⬚ Seleziona</strong> (o Ctrl+clic, Maiusc+clic = fino a lì) scegli più battute: Ctrl+C copia, clic sulla
         battuta di arrivo e Ctrl+V incolla (la canzone si allunga se serve), Ctrl+D ripete subito dopo, Canc svuota, Esc
         deseleziona. Con <strong>+ Automazioni</strong> acceso porta con sé anche filtro, volume, send e plugin di quelle battute
-        (un build copiato con il suo filtro); spento, solo i pattern.
+        (un build copiato con il suo filtro); spento, solo i pattern. Il menu <strong>Filtro…</strong> mette una forma pronta sul filtro del
+        master delle battute selezionate: Build prima del drop, Discesa, Onda o Taglio sull&apos;ultimo battito (poi la ritocchi in Auto).
       </p>
     </section>
   );

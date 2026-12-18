@@ -139,6 +139,32 @@ describe("curve del coach", () => {
   });
 });
 
+describe("forme del coach (18 dic)", () => {
+  it("una forma build sulle battute 5–8 del filtro, insieme a un punto; pompa del volume con basso e alto; le forme allungano la canzone", () => {
+    const w = createStudioWriter(starterProject(), "A");
+    w.run("scrivi_effetti", {
+      automazioni: [
+        { bersaglio: "master", punti: [{ battuta: 9, valore: 0.3 }], forme: [{ forma: "build", da: 5, a: 8 }] },
+        { parametro: "volume", bersaglio: "bass", forme: [{ forma: "pompa", da: 2, a: 2, basso: 0.4, alto: 0.8 }] },
+        { bersaglio: "chords", forme: [{ forma: "onda", da: 17, a: 20 }] },
+      ],
+    });
+    const p = w.result().project;
+    const m = p.automation.master!;
+    expect(m[16]).toBe(-0.84); // battuta 5, primo battito
+    expect(m[31]).toBe(0); // ultimo battito della battuta 8
+    expect(m[32]).toBe(0.3); // il punto della battuta 9 resta
+    expect(m.filter((x) => x !== null)).toHaveLength(3);
+    expect(p.curves?.["automation|master"]).toEqual({ 16: 0.6 });
+    expect(p.volAuto?.bass?.slice(4, 8)).toEqual([0.52, 0.8, 0.52, 0.8]); // 0.8 - 0.4 × 0.7
+    expect(p.song.length).toBeGreaterThanOrEqual(20);
+    expect(p.automation.chords?.[16 * 4]).toBe(-0.84);
+    // senza punti né forme la corsia sparisce
+    w.run("scrivi_effetti", { automazioni: [{ bersaglio: "master" }] });
+    expect(w.result().project.automation.master).toBeUndefined();
+  });
+});
+
 describe("tom, shaker, Lead 2 e send", () => {
   it("il coach scrive tom, shaker e melodia_2 con il suo suono", () => {
     const w = createStudioWriter(starterProject(), "A");

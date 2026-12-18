@@ -358,7 +358,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   `5=-0.80~+0.7` (`crea-v48`). Test in project, coach-tool e `auto.spec.ts`. **Forme pronte** (18 dic): con una selezione il menu
   **Forma** (`AUTO_SHAPES`, `autoShape(id, battiti, basso, alto)` in `project.ts`: Build, Discesa, Onda, Pompa ogni due battiti,
   Taglio sull'ultimo battito) stende la forma al posto dei punti della selezione, un passo di Annulla; basso e alto per corsia
-  (`shapeRange` in `AutoView.tsx`: filtro -0,84 → 0, volume 0 → fader, send 0 → almeno 0,5, plugin 0 → 1). Coach `crea-v50`. **Curva trascinando** (18 dic): strumento
+  (`shapeRange` in `AutoView.tsx`: filtro -0,84 → 0, volume 0 → fader, send 0 → almeno 0,5, plugin 0 → 1). Coach `crea-v50`. Il coach le scrive (18 dic) con il campo `forme` della corsia in `scrivi_effetti` (`forma`, `da`, `a`, `basso`/`alto` facoltativi, stessi valori di base; sopra i punti, la fine allunga la canzone; `punti` non è più obbligatorio, né punti né forme = corsia cancellata; `crea-v52`). **Curva trascinando** (18 dic): strumento
   **◠ Curva** accanto a Matita e Gomma, o Alt + trascina senza strumento (come in FL): premi su un tratto e trascini su o giù, la riga
   si piega verso il puntatore (`segAt` dalla x, `bendStart`/`bendMove` sulla griglia in cattura, i numeri restano per la selezione;
   `setCurve(at, k, gesture)` = un passo di Annulla per gesto). Forma e Curva sono sempre nella barra (spente senza selezione): se
@@ -425,7 +425,8 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
 
 > **Promemoria per Francesco** (chiesto il 16 dic): mandare all'amico il messaggio della **seconda prova dell'export in FL**
 > (`docs/MESSAGGIO-AMICO-EXPORT.md`, sezione "Seconda prova"). Ricordarglielo a ogni ripresa e a fine giornata finché non
-> dice che l'ha mandato; poi togliere questa riga.
+> dice che l'ha mandato; poi togliere questa riga. Prima di mandarlo (chiesto il 18 dic): **aggiornarlo a fine sessione** con
+> le novità (curve, forme pronte, ◠ Curva) così l'amico prova tutto insieme.
 
 1. ~~Plugin~~ **fatto il 12 nov**: 8 slot di insert per canale e master (`web/lib/daw/plugins.ts`), 12 plugin
    (dal 10 dic 13 con il De-esser) (EQ, Compressore, Saturazione, Lo-fi, Chorus, Phaser, Auto filter, Tremolo, Auto-pan, Delay, Riverbero,

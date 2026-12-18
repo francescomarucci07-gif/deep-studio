@@ -16,6 +16,10 @@ import {
   plugKey,
   type PlugKey,
   AUTO_RES,
+  AUTO_SHAPES,
+  autoShape,
+  type AutoShapeId,
+  sendValue,
   AUTO_TARGETS,
   type Curves,
   curveKey,
@@ -280,7 +284,7 @@ const FX_TOOL: Anthropic.Beta.BetaTool = {
       automazioni: {
         type: "array",
         description:
-          "Automazioni del filtro. Ogni bersaglio riceve i punti (battuta 1–16 della canzone, e se serve battito 1–4 dentro la battuta; valore -1…1 come il filtro): tra due punti il valore scorre gradualmente; prima del primo punto vale la manopola Filter del bersaglio (di solito 0, aperto); dopo l'ultimo resta fermo sull'ultimo valore, quindi per riaprire il filtro dopo un build metti un punto a 0. Una corsia scritta sostituisce quella che c'era; punti vuoti = cancella la corsia.",
+          "Automazioni del filtro. Ogni bersaglio riceve i punti (battuta 1–16 della canzone, e se serve battito 1–4 dentro la battuta; valore -1…1 come il filtro): tra due punti il valore scorre gradualmente; prima del primo punto vale la manopola Filter del bersaglio (di solito 0, aperto); dopo l'ultimo resta fermo sull'ultimo valore, quindi per riaprire il filtro dopo un build metti un punto a 0. Una corsia scritta sostituisce quella che c'era (punti e forme insieme); né punti né forme = cancella la corsia.",
         items: {
           type: "object",
           properties: {
@@ -321,8 +325,26 @@ const FX_TOOL: Anthropic.Beta.BetaTool = {
                 required: ["battuta", "valore"],
               },
             },
+            forme: {
+              type: "array",
+              description:
+                "Forme pronte, come il menu Forma della pagina Auto: si stendono dalla battuta da alla battuta a (comprese) al posto dei punti che cadono lì, insieme ai punti della stessa corsia. " +
+                AUTO_SHAPES.map((f) => `${f.id} = ${f.info}`).join("; ") +
+                ". basso e alto di base: filtro da -0.84 (quasi chiuso) a 0 (spento), volume da 0 al fader, send da 0 alla manopola (almeno 0.5), plugin da 0 a 1; cambiali per un movimento più leggero (per esempio una pompa del volume da 0.5 a 0.8). Usale invece di tanti punti a mano: un build è una forma build sulle battute del build.",
+              items: {
+                type: "object",
+                properties: {
+                  forma: { type: "string", enum: AUTO_SHAPES.map((f) => f.id) },
+                  da: { type: "integer", minimum: 1, maximum: MAX_SONG_BARS },
+                  a: { type: "integer", minimum: 1, maximum: MAX_SONG_BARS },
+                  basso: { type: "number", minimum: -1, maximum: 1 },
+                  alto: { type: "number", minimum: -1, maximum: 1 },
+                },
+                required: ["forma", "da", "a"],
+              },
+            },
           },
-          required: ["bersaglio", "punti"],
+          required: ["bersaglio"],
         },
       },
       bus: {
@@ -580,11 +602,15 @@ export function createStudioWriter(current: Project, editing: Slot) {
       // un punto oltre la fine della canzone la allunga (fino al massimo), invece di andare perso
       let size = project.song.length;
       if (Array.isArray(raw.automazioni)) {
-        for (const a of raw.automazioni as { punti?: unknown }[]) {
-          if (!Array.isArray(a?.punti)) continue;
-          for (const pt of a.punti as { battuta?: unknown }[]) {
-            if (Number.isInteger(pt?.battuta)) size = Math.max(size, songSize(pt.battuta as number));
-          }
+        for (const a of raw.automazioni as { punti?: unknown; forme?: unknown }[]) {
+          if (Array.isArray(a?.punti))
+            for (const pt of a.punti as { battuta?: unknown }[]) {
+              if (Number.isInteger(pt?.battuta)) size = Math.max(size, songSize(pt.battuta as number));
+            }
+          if (Array.isArray(a?.forme))
+            for (const f of a.forme as { a?: unknown }[]) {
+              if (Number.isInteger(f?.a)) size = Math.max(size, songSize(Math.min(MAX_SONG_BARS, f.a as number)));
+            }
         }
         for (const a of raw.automazioni as { bersaglio?: unknown; punti?: unknown; parametro?: unknown; send?: unknown; slot?: unknown; manopola?: unknown }[]) {
           const plug = a?.parametro === "plugin";
@@ -612,6 +638,31 @@ export function createStudioWriter(current: Project, editing: Slot) {
                 lane[i] = pt.valore;
                 if (typeof pt.curva === "number" && Number.isFinite(pt.curva)) curve[i] = pt.curva;
               }
+            }
+          }
+          // le forme, sopra i punti: basso e alto di base come nella pagina Auto
+          if (Array.isArray((a as { forme?: unknown }).forme)) {
+            const base = plug
+              ? [0, 1]
+              : snd
+                ? [0, Math.max(sendValue(project, a.bersaglio as ChannelId, kind!), 0.5)]
+                : vol
+                  ? [0, a.bersaglio === "master" ? 1 : isBus(a.bersaglio) ? project.buses[a.bersaglio].volume : project.mixer[a.bersaglio as ChannelId].volume || 0.8]
+                  : [-0.84, 0];
+            const [min, max] = plug || snd || vol ? [0, 1] : [-1, 1];
+            const clamp = (x: unknown, d: number) => (typeof x === "number" && Number.isFinite(x) ? Math.max(min, Math.min(max, x)) : d);
+            for (const f of (a as { forme: { forma?: unknown; da?: unknown; a?: unknown; basso?: unknown; alto?: unknown }[] }).forme) {
+              if (!AUTO_SHAPES.some((x) => x.id === f?.forma) || !Number.isInteger(f.da) || !Number.isInteger(f.a)) continue;
+              const lo = Math.max(1, Math.min(f.da as number, f.a as number));
+              const hi = Math.min(size, Math.max(f.da as number, f.a as number));
+              if (lo > hi) continue;
+              const from = (lo - 1) * AUTO_RES;
+              const { v, c } = autoShape(f.forma as AutoShapeId, (hi - lo + 1) * AUTO_RES, clamp(f.basso, base[0]), clamp(f.alto, base[1]));
+              v.forEach((x, i) => {
+                lane[from + i] = x;
+                delete curve[from + i];
+                if (c[i] !== undefined) curve[from + i] = c[i];
+              });
             }
           }
           if (plug) plugLanes.push({ target: a.bersaglio as MixTarget, slot: (a.slot as number) - 1, param: a.manopola as string, lane, curve });

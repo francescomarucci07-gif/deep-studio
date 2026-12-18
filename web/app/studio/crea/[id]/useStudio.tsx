@@ -1543,6 +1543,19 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
         for (let i = b; i < b + n && i < p.song.length; i++) p.song[i] = brush;
       }
     });
+  // Copia e incolla nella Song (come nella Playlist di FL): scrive dei pattern (o battute vuote) a partire dalla battuta
+  // "at"; se non ci stanno, la canzone si allunga (fino a MAX_SONG_BARS). Ogni comando è un passo di Annulla a sé.
+  const songWrite = (at: number, slots: (Slot | null)[]) => {
+    lastEdit.current = 0;
+    update((p) => {
+      const need = Math.min(MAX_SONG_BARS, at + slots.length);
+      if (need > p.song.length) resizeSong(p, need);
+      slots.forEach((x, i) => {
+        if (at + i < p.song.length) p.song[at + i] = x;
+      });
+    });
+  };
+  const songClear = (lo: number, hi: number) => songWrite(lo, Array(hi - lo + 1).fill(null));
   const shown = visibleSlots(project, editing);
   // i pulsanti dei pattern: nel Beat e nel Roll (per cambiare pattern senza uscire dal Roll)
   const patternButtons = shown.map((s) => (
@@ -1693,6 +1706,8 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     openFx,
     openRoll,
     paintBar,
+    songWrite,
+    songClear,
     pat,
     patternButtons,
     play,

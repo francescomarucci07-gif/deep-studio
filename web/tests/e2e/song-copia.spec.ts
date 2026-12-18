@@ -1,0 +1,50 @@
+// Song: selezionare più battute e copiarle, incollarle, duplicarle, svuotarle (come nella Playlist di FL).
+import { expect, test } from "@playwright/test";
+import { apri, errori, vista } from "./aiuto";
+
+test("copia e incolla nella Song: Ctrl+clic e Maiusc+clic, Ctrl+C/V/D, Canc, Ctrl+Z, il modo Seleziona", async ({ page }) => {
+  const err = errori(page);
+  await apri(page); // il groove di partenza: A nelle battute 1–4, canzone di 16 battute
+  await vista(page, "Song");
+  const bar = (b: number) => page.locator(`.hw-bar-cell[data-bar="${b}"] .hw-bar`);
+  const slots = () => page.locator(".hw-bar-cell .hw-bar").evaluateAll((els) => els.map((e) => e.getAttribute("data-slot")));
+  await expect(page.locator(".hw-bar-cell")).toHaveCount(16);
+  // seleziono le battute 1–4 e le copio
+  await bar(0).click({ modifiers: ["Control"] });
+  await bar(3).click({ modifiers: ["Shift"] });
+  await expect(page.locator(".hw-bar-cell[data-sel='true']")).toHaveCount(4);
+  await page.keyboard.press("Control+c");
+  // incollo alla 15: non ci stanno, la canzone si allunga a 18 battute
+  await bar(14).click({ modifiers: ["Control"] });
+  await page.keyboard.press("Control+v");
+  await expect(page.locator(".hw-bar-cell")).toHaveCount(18);
+  expect((await slots()).slice(12)).toEqual(["none", "none", "A", "A", "A", "A"]);
+  // Ctrl+D ripete subito dopo: 22 battute
+  await page.keyboard.press("Control+d");
+  await expect(page.locator(".hw-bar-cell")).toHaveCount(22);
+  expect((await slots()).slice(18)).toEqual(["A", "A", "A", "A"]);
+  // Canc svuota la selezione (ora le battute 19–22), Ctrl+Z la rimette: un passo per comando
+  await page.keyboard.press("Delete");
+  expect((await slots()).slice(18)).toEqual(["none", "none", "none", "none"]);
+  await page.keyboard.press("Control+z");
+  expect((await slots()).slice(18)).toEqual(["A", "A", "A", "A"]);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".hw-bar-cell[data-sel='true']")).toHaveCount(0);
+  // con Seleziona acceso il clic non dipinge: trascino sulle battute 1–2 e le svuoto con il pulsante
+  await page.getByRole("button", { name: "⬚ Seleziona" }).click();
+  const a = (await bar(0).boundingBox())!;
+  const b = (await bar(1).boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.locator(".hw-bar-cell[data-sel='true']")).toHaveCount(2);
+  expect((await slots()).slice(0, 4)).toEqual(["A", "A", "A", "A"]);
+  await page.getByRole("button", { name: "Svuota", exact: true }).click();
+  expect((await slots()).slice(0, 4)).toEqual(["none", "none", "A", "A"]);
+  // spento Seleziona, il clic torna a dipingere
+  await page.getByRole("button", { name: "⬚ Seleziona" }).click();
+  await bar(0).click();
+  expect((await slots())[0]).toBe("A");
+  expect(err).toEqual([]);
+});

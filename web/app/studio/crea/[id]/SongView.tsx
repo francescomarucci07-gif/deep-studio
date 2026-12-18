@@ -1,7 +1,8 @@
 "use client";
 
 // La pagina Song: la canzone battuta per battuta, il pennello dei pattern e il marker di partenza. Sotto ogni battuta le
-// clip audio che suonano lì (tracce Audio 1–4, ClipAudio.tsx).
+// clip audio che suonano lì (tracce Audio 1–4, ClipAudio.tsx). Si selezionano più battute (modo Seleziona, o Ctrl/Maiusc+clic)
+// per copiarle, incollarle, duplicarle o svuotarle, come nella Playlist di FL.
 import { useRef, useState } from "react";
 import {
   AUDIO_TRACKS,
@@ -12,6 +13,7 @@ import {
   barOf,
   isEmptyPattern,
   patBars,
+  type Slot,
   slotColor,
   songLength,
   songSeconds,
@@ -31,6 +33,8 @@ export function SongView({ studio }: { studio: Studio }) {
     chooseStart,
     effStart,
     paintBar,
+    songWrite,
+    songClear,
     playing,
     project,
     removeBars,
@@ -83,10 +87,59 @@ export function SongView({ studio }: { studio: Studio }) {
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
   };
+  // Selezione di battute: con Seleziona acceso il clic (e il trascinamento) seleziona invece di dipingere; sempre,
+  // Ctrl+clic inizia una selezione e Maiusc+clic la allunga fino a lì. Gli appunti sono i pattern delle battute.
+  const [selMode, setSelMode] = useState(false);
+  const [sel, setSel] = useState<{ a: number; b: number } | null>(null);
+  const [copied, setCopied] = useState<(Slot | null)[] | null>(null);
+  const selecting = useRef(false);
+  const lo = sel ? Math.min(sel.a, sel.b) : -1;
+  const hi = sel ? Math.max(sel.a, sel.b) : -1;
+  const picked = () => project.song.slice(lo, hi + 1);
+  const pasteAt = (at: number, what = copied) => {
+    if (!what || at >= MAX_SONG_BARS) return;
+    songWrite(at, what);
+    setSel({ a: at, b: Math.min(MAX_SONG_BARS - 1, at + what.length - 1) });
+  };
+  const copy = () => sel && setCopied(picked());
+  const duplicate = () => {
+    if (!sel) return;
+    const what = picked();
+    setCopied(what);
+    pasteAt(hi + 1, what);
+  };
+  const erase = () => sel && songClear(lo, hi);
+  const barDown = (e: React.PointerEvent, b: number) => {
+    if (e.button !== 0) return;
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (!selMode && !ctrl && !e.shiftKey) return; // il clic normale dipinge (onClick)
+    // sul touch il dito resta "attaccato" al primo pulsante: lo stacco, così trascinando si selezionano anche le altre
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    selecting.current = true;
+    setSel(e.shiftKey && sel ? { a: sel.a, b } : { a: b, b });
+  };
+  const barClick = (e: React.MouseEvent, b: number) => {
+    if (selMode || e.ctrlKey || e.metaKey || e.shiftKey) return; // ha già selezionato in barDown
+    setSel(null);
+    paintBar(b);
+  };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (!sel) return;
+    const k = e.key.toLowerCase();
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (ctrl && k === "c") copy();
+    else if (ctrl && k === "v") pasteAt(lo);
+    else if (ctrl && k === "d") duplicate();
+    else if (!ctrl && (e.key === "Delete" || e.key === "Backspace")) erase();
+    else if (!ctrl && e.key === "Escape") setSel(null);
+    else return;
+    e.preventDefault();
+    e.stopPropagation(); // non arriva alla tastiera dello studio (pad, Play, scorciatoie del browser)
+  };
   // le righe delle tracce che hanno almeno una clip (le altre non occupano spazio)
   const tracks = AUDIO_TRACKS.filter((t) => clips.some((c) => c.track === t));
   return (
-    <section className="hw-panel hw-song" data-panel="song" aria-label="Arrangiamento">
+    <section className="hw-panel hw-song" data-panel="song" aria-label="Arrangiamento" onKeyDown={onKey}>
       <div className="hw-seq-head">
         <h2 className="hw-title">
           Song · {songLength(project)} battute · {clock(songSeconds(project))}
@@ -152,6 +205,42 @@ export function SongView({ studio }: { studio: Studio }) {
           </button>
         </div>
       </div>
+      <div className="hw-patterns hw-song-sel" role="group" aria-label="Battute selezionate">
+        <button
+          type="button"
+          className="hw-btn hw-btn--small"
+          aria-pressed={selMode}
+          title="Clic o trascina sulle battute per selezionarle (anche con Ctrl+clic, Maiusc+clic = fino a lì)"
+          onClick={() => setSelMode(!selMode)}
+        >
+          <span className="hw-btn-led" />
+          ⬚ Seleziona
+        </button>
+        <button type="button" className="hw-btn hw-btn--small" disabled={!sel} onClick={copy} title="Copia i pattern delle battute selezionate (Ctrl+C)">
+          Copia
+        </button>
+        <button
+          type="button"
+          className="hw-btn hw-btn--small"
+          disabled={!sel || !copied}
+          onClick={() => pasteAt(lo)}
+          title="Incolla dalla prima battuta selezionata (Ctrl+V)"
+        >
+          Incolla
+        </button>
+        <button type="button" className="hw-btn hw-btn--small" disabled={!sel} onClick={duplicate} title="Ripete le battute selezionate subito dopo (Ctrl+D)">
+          Duplica
+        </button>
+        <button type="button" className="hw-btn hw-btn--small" disabled={!sel} onClick={erase} title="Svuota le battute selezionate (Canc)">
+          Svuota
+        </button>
+        {sel && (
+          <span className="hw-hint">
+            {lo === hi ? `Battuta ${lo + 1}` : `Battute ${lo + 1}–${hi + 1}`}
+            {copied ? ` · in memoria ${copied.length} ${copied.length === 1 ? "battuta" : "battute"}` : ""}
+          </span>
+        )}
+      </div>
       <div className="hw-brushes" role="group" aria-label="Pattern da mettere nella canzone">
         <span className="hw-label">Pennello</span>
         {shown.map((s) => (
@@ -171,7 +260,7 @@ export function SongView({ studio }: { studio: Studio }) {
       </div>
       <div className="hw-song-bars">
         {project.song.map((s, b) => (
-          <div key={b} className="hw-bar-cell" data-start={b === effStart} data-bar={b}>
+          <div key={b} className="hw-bar-cell" data-start={b === effStart} data-bar={b} data-sel={b >= lo && b <= hi}>
             <button
               type="button"
               className="hw-bar-mark"
@@ -192,8 +281,14 @@ export function SongView({ studio }: { studio: Studio }) {
               data-slot={s ?? "none"}
               data-c={s ? slotColor(s) : undefined}
               data-now={songMode && playing && b === bar}
-              aria-label={`Battuta ${b + 1}: ${s ? `pattern ${s}` : "vuota"}. Clic: ${s === brush ? "svuota" : `metti ${brush}`}`}
-              onClick={() => paintBar(b)}
+              data-sel-mode={selMode || undefined}
+              aria-label={`Battuta ${b + 1}: ${s ? `pattern ${s}` : "vuota"}. Clic: ${selMode ? "seleziona" : s === brush ? "svuota" : `metti ${brush}`}`}
+              onPointerDown={(e) => barDown(e, b)}
+              onPointerEnter={(e) => {
+                if (selecting.current && e.buttons & 1) setSel((x) => (x ? { a: x.a, b } : { a: b, b }));
+              }}
+              onPointerUp={() => (selecting.current = false)}
+              onClick={(e) => barClick(e, b)}
             >
               <span className="hw-bar-slot">
                 {s ?? "–"}
@@ -267,6 +362,9 @@ export function SongView({ studio }: { studio: Studio }) {
         Con <strong>+ Audio</strong> metti una registrazione (una voce, un giro di chitarra) che parte dal marker ▶ e suona
         tutta: la vedi sotto le battute; trascinala per spostarla, clic per tagliarla, metterla a tempo, sfumarla o cambiarne il volume. Le clip suonano solo in Song.
         Con <strong>● Registra audio</strong> canti o suoni sopra la canzone (in cuffia): allo Stop diventa una clip.
+        Con <strong>⬚ Seleziona</strong> (o Ctrl+clic, Maiusc+clic = fino a lì) scegli più battute: Ctrl+C copia, clic sulla
+        battuta di arrivo e Ctrl+V incolla (la canzone si allunga se serve), Ctrl+D ripete subito dopo, Canc svuota, Esc
+        deseleziona. Copia i pattern, non le automazioni (quelle si copiano nella pagina Auto).
       </p>
     </section>
   );

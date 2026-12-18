@@ -3493,3 +3493,19 @@ body:has(.ds-glow) {
   padding-left: 10px;
   border-left: 2px solid var(--ds-accent);
 }
+/* Song: battute selezionate per copia e incolla */
+.hw-song-sel {
+  margin-bottom: var(--ds-space-2);
+}
+.hw-song-sel .hw-hint {
+  margin: 0 0 0 var(--ds-space-1);
+}
+.hw-bar-cell[data-sel="true"] .hw-bar {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 1px;
+}
+.hw-bar[data-sel-mode] {
+  user-select: none;
+  cursor: cell;
+  touch-action: none;
+}

@@ -368,6 +368,12 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   Cambiare o togliere il plugin toglie le sue corsie (`dropStalePlugAuto`; `normalize` con `cleanPlugAuto`), spostarlo le porta con
   sé (`swapPlugAuto`). Coach: `parametro` send (campo `send`) e plugin (campi `slot`, `manopola`, valori 0–1) in `scrivi_effetti`
   (`crea-v39`); `describe()` le elenca. Test in project, coach-tool e `send.spec.ts`.
+- **Copia e incolla nella Song** (18 dic, come la Playlist di FL): **⬚ Seleziona** (con il modo acceso clic e trascinamento sulle
+  battute selezionano invece di dipingere; sempre Ctrl+clic inizia e Maiusc+clic allunga), `data-sel` sulle `.hw-bar-cell`; Copia/Ctrl+C
+  tiene i pattern delle battute, Incolla/Ctrl+V dalla prima selezionata (la canzone si allunga se non ci stanno, fino a 256),
+  Duplica/Ctrl+D subito dopo, Svuota/Canc, Esc deseleziona; i tasti li prende la sezione (`onKey` in `SongView.tsx`). `songWrite`/
+  `songClear` in `useStudio.tsx`: un passo di Annulla per comando. Copia i pattern, non le automazioni né le clip. Coach `crea-v46`.
+  Test `song-copia.spec.ts`.
 - **Sidechain regolabile** (15 dic): l'interruttore Sidechain in alto più **▾** (`Sidechain.tsx`, pannello `.hw-sc-panel`): Quanto
   (0–1, di quanto scendono), Durata (1–8 step, in quanto risalgono in linea retta), canali (`SC_TARGETS`: tutto tranne la batteria).
   `project.sc` = { depth, release, to } (`scOf`, `normSc`: uguale a `SC_DEFAULT` = 0,8 / 2,5 / bass+chords non si salva, i progetti di

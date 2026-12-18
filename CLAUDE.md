@@ -130,7 +130,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   10 lezioni (Il primo groove, La bassline, Accordi e melodia, Costruisci la canzone, Build drop e mix, Il mixer e i bus,
   Il low end: kick e basso, Il tuo primo sample, Registra la tua voce (9 dic: ● Registra audio, Filter HP, EQ, Compressore,
   Delay o Riverbero sulla traccia Audio con la clip, poi Parere in Song), Le automazioni (11 dic: filtro del master che si
-  apre con la Matita, dal 15 dic copiato più avanti con Ctrl+C/Ctrl+V (`risings` ≥ 2), dal 16 dic il taglio sull'ultimo battito con la griglia Battiti (un punto del filtro del master non sul primo battito), send che sale prima del drop, Auto filter sugli accordi con il Cutoff automatizzato, Play in Song: 7 passi; coach `crea-v40`, `crea-v42` con Matita e copia, `crea-v45` con i Battiti);
+  apre con la Matita, dal 18 dic curvato con la Curva verso destra (`curves["automation|master"]` ≥ 0,2), dal 15 dic copiato più avanti con Ctrl+C/Ctrl+V (`risings` ≥ 2), dal 16 dic il taglio sull'ultimo battito con la griglia Battiti (un punto del filtro del master non sul primo battito), send che sale prima del drop, Auto filter sugli accordi con il Cutoff automatizzato, Play in Song: 8 passi; coach `crea-v40`, `crea-v42` con Matita e copia, `crea-v45` con i Battiti, `crea-v49` con la Curva);
   la sesta del 23 nov, dopo la segnalazione "non trovo il bus": mute e fader del bus Drums, + Nuovo bus, Chords e Lead dentro,
   un plugin sul bus, il Send del clap; la settima dell'1 dic: Sub, Filter passa-alto su Chords e Lead, Compressore sul Bass, kick
   sopra il basso, dal 16 dic il sidechain regolato con ▾ (Quanto ≥ 90%, Durata ≥ 3,5 step, Bass e Chords), poi il Play; coach `crea-v33`); ogni passo ha

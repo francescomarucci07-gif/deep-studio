@@ -153,8 +153,9 @@ describe("lezione 9: registra la tua voce", () => {
 });
 
 describe("lezione 10: le automazioni", () => {
-  it("filtro del master che si apre, copiato più avanti, il taglio su un battito, send che sale, Auto filter con il cutoff automatizzato, poi Play in Song", () => {
-    const steps = LESSONS[9].steps;
+  it("filtro del master che si apre, con la curva, copiato più avanti, il taglio su un battito, send che sale, Auto filter con il cutoff automatizzato, poi Play in Song", () => {
+    const steps = [...LESSONS[9].steps];
+    expect(steps).toHaveLength(8);
     const p = starterProject();
     const c = (extra: Partial<LessonCtx> = {}): LessonCtx => ({ project: p, editing: "A", playing: false, songMode: false, exported: false, ...extra });
     expect(steps.some((s) => s.done(c()))).toBe(false);
@@ -164,6 +165,12 @@ describe("lezione 10: le automazioni", () => {
     expect(steps[0].done(c())).toBe(false); // non ancora aperto
     p.automation.master[28] = 0;
     expect(steps[0].done(c())).toBe(true);
+    expect(steps[1].done(c())).toBe(false); // ancora dritto
+    p.curves = { "automation|master": { 16: -0.5 } }; // veloce, poi si assesta: non è la curva del build
+    expect(steps[1].done(c())).toBe(false);
+    p.curves = { "automation|master": { 16: 0.6 } };
+    expect(steps[1].done(c())).toBe(true);
+    steps.splice(1, 1); // da qui gli indici di prima
     expect(steps[1].done(c())).toBe(false); // un build solo
     const _ = null;
     p.automation.master = bars([_, _, _, _, -0.8, _, _, 0, 0.5, _, _, -0.9]); // poi scende: non è un secondo build

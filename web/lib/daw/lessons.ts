@@ -442,15 +442,21 @@ export const LESSONS: Lesson[] = [
     id: "automazioni",
     title: "Le automazioni",
     intro:
-      "Un'automazione è una mano che gira una manopola al posto tuo, battuta dopo battuta: come il DJ che apre piano il filtro prima del drop. Facciamo le tre più usate nella house: il filtro del build, l'eco che riempie il buco prima del drop e un effetto che si apre da solo.",
+      "Un'automazione è una mano che gira una manopola al posto tuo, battuta dopo battuta: come il DJ che apre piano il filtro prima del drop. Facciamo le tre più usate nella house: il filtro del build (con la sua curva), l'eco che riempie il buco prima del drop e un effetto che si apre da solo.",
     outro:
-      "Ora sai far muovere il mix nel tempo: filtro, send e manopole dei plugin, disegnati con la Matita, ricopiati dove serve e precisi fino al battito. In FL Studio è lo stesso con le automation clip (clic destro su una manopola, Create automation clip). Ricorda: le automazioni suonano in Song, non nel loop del pattern.",
+      "Ora sai far muovere il mix nel tempo: filtro, send e manopole dei plugin, disegnati con la Matita, curvati, ricopiati dove serve e precisi fino al battito. In FL Studio è lo stesso con le automation clip (clic destro su una manopola, Create automation clip). Ricorda: le automazioni suonano in Song, non nel loop del pattern.",
     steps: [
       {
         text: "Nella pagina Auto scegli Filtro e Master. Disegna un build: un punto in basso (filtro chiuso) su una battuta e, qualche battuta dopo, un punto al centro (aperto).",
         hint: "Premi ✎ Matita e trascina sulla griglia dal basso della battuta 5 fino al centro della 8: le battute in mezzo si riempiono da sole. Oppure muovi a mano i cursori. È la tensione che il drop ripaga.",
         view: "auto",
         done: (c) => rises(c.project.automation.master, -0.4, -0.1),
+      },
+      {
+        text: "Ora dai forma al build: clic sul numero della prima battuta del build per selezionarla e sposta la Curva verso destra (\"lenta, poi sale di colpo\").",
+        hint: "Guarda la riga viola: il filtro resta chiuso più a lungo e si apre quasi tutto alla fine, così la tensione cresce fino al drop. In FL è la tensione dell'automation clip (trascini il pallino a metà del tratto). Doppio clic sulla Curva = di nuovo dritta.",
+        view: "auto",
+        done: (c) => Object.values(c.project.curves?.["automation|master"] ?? {}).some((k) => k >= 0.2),
       },
       {
         text: "Lo stesso build serve prima del secondo drop: trascina sui numeri delle battute del build per selezionarle, Ctrl+C (o Copia), poi clic sul numero di una battuta più avanti e Ctrl+V (o Incolla).",

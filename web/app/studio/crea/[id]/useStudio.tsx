@@ -1313,10 +1313,12 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
   // la curva dei tratti che partono dai battiti "at" (Annulla: i movimenti della manopola diventano un passo solo)
   // la Curva è un passo di Annulla a sé: il trascinamento del cursore sì, i punti scritti appena prima no
   const curving = useRef(0);
-  const setCurve = (at: number[], k: number) => {
+  // gesture: il trascinamento sulla riga della pagina Auto (start = passo nuovo, move = stesso passo anche se ti fermi)
+  const setCurve = (at: number[], k: number, gesture?: "start" | "move") => {
     if (isPlug && !plugLaneKey) return;
     const now = performance.now();
-    if (now - curving.current > 450) lastEdit.current = 0;
+    if (gesture === "start" || (!gesture && now - curving.current > 450)) lastEdit.current = 0;
+    else if (gesture === "move") lastEdit.current = now;
     curving.current = now;
     update((p) => {
       writeCurves(p, at.map((i) => [i, k]));

@@ -129,7 +129,7 @@ test("curva tra i punti: il tratto selezionato parte lento e sale di colpo, Ctrl
   await f(0).fill("-0.8");
   await f(4).fill("0");
   const curva = page.getByRole("slider", { name: "Curva dei tratti selezionati" });
-  await expect(curva).toHaveCount(0); // compare solo con una selezione
+  await expect(curva).toBeDisabled(); // spenta senza selezione
   // a metà del tratto dritto il filtro è a metà strada
   expect(Number(await f(2).inputValue())).toBeCloseTo(-0.4, 1);
   await page.getByRole("button", { name: "Seleziona la battuta 1", exact: true }).click();
@@ -152,7 +152,7 @@ test("forme pronte: un build sulle battute selezionate, una pompa sul volume, un
   const f = (b: number) => page.locator(".hw-auto-fader").nth(b);
   const num = (b: number) => page.getByRole("button", { name: `Seleziona la battuta ${b + 1}`, exact: true });
   const forma = page.getByRole("combobox", { name: "Forma sulle battute selezionate" });
-  await expect(forma).toHaveCount(0); // compare solo con una selezione
+  await expect(forma).toBeDisabled(); // spenta senza selezione
   await num(4).click();
   await num(7).click({ modifiers: ["Shift"] });
   await forma.selectOption("build");
@@ -175,5 +175,41 @@ test("forme pronte: un build sulle battute selezionate, una pompa sul volume, un
   await forma.selectOption("pompa");
   const v = await Promise.all([0, 1, 2, 3].map(async (i) => Number(await f(i).inputValue())));
   expect(v).toEqual([0.3, 1, 0.3, 1]);
+  expect(err).toEqual([]);
+});
+
+test("curva trascinando: ◠ Curva piega il tratto sotto il puntatore, Alt + trascina senza strumento, un Ctrl+Z per gesto", async ({ page }) => {
+  const err = errori(page);
+  await apri(page);
+  await vista(page, "Auto");
+  const f = (b: number) => page.locator(".hw-auto-fader").nth(b);
+  await f(0).fill("-0.8");
+  await f(4).fill("0");
+  const mezzo = async () => Number(await f(2).inputValue());
+  expect(await mezzo()).toBeCloseTo(-0.4, 1);
+  const r = (await f(2).boundingBox())!;
+  const x = r.x + r.width / 2;
+  const y = r.y + r.height / 2;
+  const trascina = async (dy: number) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + dy / 2);
+    await page.mouse.move(x, y + dy);
+    await page.mouse.up();
+  };
+  // lo strumento: in giù = la riga scende sotto la linea retta (lenta, poi sale di colpo)
+  await page.getByRole("button", { name: "◠ Curva" }).click();
+  await trascina(80);
+  await expect.poll(mezzo).toBeLessThan(-0.6);
+  expect(Number(await f(0).inputValue())).toBe(-0.8); // i punti restano dove sono
+  await page.keyboard.press("Control+z");
+  await expect.poll(mezzo).toBeCloseTo(-0.4, 1);
+  // senza strumento, Alt + trascina in su: la riga sale sopra la linea retta e il cursore sotto non si muove
+  await page.getByRole("button", { name: "◠ Curva" }).click();
+  await page.keyboard.down("Alt");
+  await trascina(-80);
+  await page.keyboard.up("Alt");
+  await expect.poll(mezzo).toBeGreaterThan(-0.2);
+  await expect(page.locator(".hw-auto-bar[data-point='true']")).toHaveCount(2);
   expect(err).toEqual([]);
 });

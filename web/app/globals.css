@@ -1852,6 +1852,9 @@ ol.ds-led-row {
   border-radius: 6px;
   box-shadow: 0 0 0 1px var(--ds-accent) inset;
 }
+.hw-auto-draw[data-tool="bend"] {
+  cursor: ns-resize;
+}
 .hw-auto-draw[data-tool="erase"] {
   cursor: cell;
   box-shadow: 0 0 0 1px var(--hw-print-faint) inset;
@@ -3511,7 +3514,7 @@ body:has(.ds-glow) {
 }
 /* Auto: le forme pronte (il menu mostra solo il nome finché è chiuso) */
 .hw-auto-forma {
-  max-width: 9em;
+  max-width: 7.5em;
 }
 /* Auto: la curva dei tratti selezionati */
 .hw-auto-curva {
@@ -3520,10 +3523,10 @@ body:has(.ds-glow) {
   gap: 6px;
 }
 .hw-auto-curva input {
-  width: 110px;
+  width: 72px;
   accent-color: var(--ds-accent);
 }
 .hw-auto-curva .hw-value {
-  min-width: 11em;
+  min-width: 4.5em;
   font-size: 10px;
 }

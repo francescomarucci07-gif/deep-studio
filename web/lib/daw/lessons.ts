@@ -454,7 +454,7 @@ export const LESSONS: Lesson[] = [
       },
       {
         text: "Ora dai forma al build: clic sul numero della prima battuta del build per selezionarla e sposta la Curva verso destra (\"lenta, poi sale di colpo\").",
-        hint: "Guarda la riga viola: il filtro resta chiuso più a lungo e si apre quasi tutto alla fine, così la tensione cresce fino al drop. In FL è la tensione dell'automation clip (trascini il pallino a metà del tratto). Doppio clic sulla Curva = di nuovo dritta.",
+        hint: "Guarda la riga viola: il filtro resta chiuso più a lungo e si apre quasi tutto alla fine, così la tensione cresce fino al drop. In FL è la tensione dell'automation clip (trascini il pallino a metà del tratto). Oppure accendi ◠ Curva (accanto alla Gomma) e trascina in giù sulla riga del build, o tieni Alt e trascina. Doppio clic sul cursore Curva = di nuovo dritta.",
         view: "auto",
         done: (c) => Object.values(c.project.curves?.["automation|master"] ?? {}).some((k) => k >= 0.2),
       },

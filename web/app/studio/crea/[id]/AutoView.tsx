@@ -80,7 +80,7 @@ export function AutoView({ studio }: { studio: Studio }) {
     return grain === "bar" ? `battuta ${b}` : `battuta ${b}, battito ${(i % AUTO_RES) + 1}`;
   };
   // Matita e Gomma (come le automation clip di FL): premi e trascini sopra le battute
-  const [tool, setTool] = useState<"" | "pen" | "erase">("");
+  const [tool, setTool] = useState<"" | "pen" | "erase" | "bend">("");
   const grid = useRef<HTMLDivElement>(null);
   const last = useRef<{ b: number; v: number } | null>(null);
   // dal puntatore alla battuta (la colonna sotto) e al valore (l'altezza sul cursore di quella colonna)
@@ -110,6 +110,41 @@ export function AutoView({ studio }: { studio: Studio }) {
     }
     setPoints(pts, gesture);
     last.current = at;
+  };
+
+  // Curva trascinando (lo strumento ◠ Curva, o Alt + trascina come in FL): premi su un tratto tra due punti e trascini su o
+  // giù, la riga si piega verso il puntatore. La posizione lungo la riga viene dalla x (ogni battito sta al centro della
+  // sua colonna, come nel disegno della curva).
+  const bend = useRef<{ p: number; k0: number; y0: number; sign: number } | null>(null);
+  const segAt = (x: number) => {
+    const bars = [...(grid.current?.querySelectorAll<HTMLElement>(".hw-auto-bar") ?? [])];
+    if (!bars.length || !lane) return null;
+    let b = bars.findIndex((el) => x < el.getBoundingClientRect().right + 2.5);
+    if (b < 0) b = bars.length - 1;
+    const r = bars[b].getBoundingClientRect();
+    const pos = (b + Math.max(0, Math.min(1, (x - r.left) / r.width)) - 0.5) * span;
+    let p = -1;
+    for (let i = 0; i < lane.length && i <= pos; i++) if (lane[i] != null) p = i;
+    const next = p < 0 ? -1 : lane.findIndex((v, i) => i > p && v != null);
+    if (p < 0 || next < 0) return null;
+    // in un tratto che sale la riga va su con una curva negativa (veloce, poi si assesta); in uno che scende, positiva
+    return { p, sign: (lane[next] as number) >= (lane[p] as number) ? -1 : 1 };
+  };
+  const bendStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!(tool === "bend" || (e.altKey && !tool)) || (e.target as HTMLElement).closest(".hw-auto-num")) return; // i numeri selezionano
+    e.preventDefault();
+    e.stopPropagation();
+    const seg = segAt(e.clientX);
+    if (!seg) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    bend.current = { ...seg, k0: curve?.[seg.p] ?? 0, y0: e.clientY };
+    setCurve([seg.p], bend.current.k0, "start");
+  };
+  const bendMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const g = bend.current;
+    if (!g) return;
+    const k = Math.max(-1, Math.min(1, g.k0 + ((g.y0 - e.clientY) / 100) * g.sign));
+    setCurve([g.p], Math.round(k * 20) / 20, "move");
   };
 
   // Selezione di colonne (sui numeri) e copia/incolla, come nella playlist di FL. Gli appunti tengono la forma in 0–1 (dal
@@ -164,6 +199,7 @@ export function AutoView({ studio }: { studio: Studio }) {
       v.map((_, i) => [from + i, c[i] ?? null]),
     );
   };
+  const curveShort = (k: number) => (Math.abs(k) < 0.01 ? "dritta" : k > 0 ? "lenta" : "veloce");
   const curveWord = (k: number) => (Math.abs(k) < 0.01 ? "dritta" : k > 0 ? "lenta, poi sale di colpo" : "veloce, poi si assesta");
   const duplicate = () => {
     if (!sel) return;
@@ -304,11 +340,15 @@ export function AutoView({ studio }: { studio: Studio }) {
               </button>
             ))}
           </div>
+          <button type="button" className="hw-btn hw-btn--small" disabled={!lane} onClick={clearLane}>
+            Cancella
+          </button>
           <div className="hw-seg" role="group" aria-label="Disegna">
             {(
               [
                 ["pen", "✎ Matita", "Matita: premi e trascina sopra le battute per disegnare la curva"],
                 ["erase", "⌫ Gomma", "Gomma: trascina sopra le battute per togliere i punti"],
+                ["bend", "◠ Curva", "Curva: premi su un tratto tra due punti e trascina su o giù per piegarlo (anche Alt + trascina, senza strumento)"],
               ] as const
             ).map(([k, txt, tip]) => (
               <button
@@ -341,52 +381,57 @@ export function AutoView({ studio }: { studio: Studio }) {
               Duplica
             </button>
           </div>
-          {sel && (
-            <select
-              className="hw-select hw-auto-forma"
-              aria-label="Forma sulle battute selezionate"
-              title="Stende una forma già fatta sulle battute selezionate, al posto dei punti che c'erano (un Ctrl+Z la toglie)"
-              value=""
-              onChange={(e) => e.target.value && applyShape(e.target.value as AutoShapeId)}
-            >
-              <option value="">Forma…</option>
-              {AUTO_SHAPES.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.nome}: {f.info}
-                </option>
-              ))}
-            </select>
-          )}
-          {sel && (
-            <label className="hw-auto-curva" title="La forma del tratto tra un punto e il successivo, come la tensione nelle automation clip di FL. Doppio clic: dritta">
-              <span className="hw-label">Curva</span>
-              <input
-                type="range"
-                min={-1}
-                max={1}
-                step={0.05}
-                value={segCurve}
-                disabled={!segs.length}
-                aria-label="Curva dei tratti selezionati"
-                aria-valuetext={curveWord(segCurve)}
-                onChange={(e) => setCurve(segs, Number(e.target.value))}
-                onDoubleClick={() => setCurve(segs, 0)}
-              />
-              <span className="hw-value">{segs.length ? curveWord(segCurve) : "nessun tratto"}</span>
-            </label>
-          )}
-          <button type="button" className="hw-btn hw-btn--small" disabled={!lane} onClick={clearLane}>
-            Cancella
-          </button>
+          {/* Forma e Curva restano sempre al loro posto (spente senza selezione): se comparissero, la barra andrebbe a capo e la
+              griglia scenderebbe mentre trascini sui numeri */}
+          <select
+            className="hw-select hw-auto-forma"
+            disabled={!sel}
+            aria-label="Forma sulle battute selezionate"
+            title="Stende una forma già fatta sulle battute selezionate, al posto dei punti che c'erano (un Ctrl+Z la toglie)"
+            value=""
+            onChange={(e) => e.target.value && applyShape(e.target.value as AutoShapeId)}
+          >
+            <option value="">Forma…</option>
+            {AUTO_SHAPES.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.nome}: {f.info}
+              </option>
+            ))}
+          </select>
+          <label className="hw-auto-curva" title="La forma dei tratti che partono dalle battute selezionate, come la tensione nelle automation clip di FL: lenta = parte piano e arriva di colpo, veloce = arriva subito e si assesta. Doppio clic: dritta">
+            <span className="hw-label">Curva</span>
+            <input
+              type="range"
+              min={-1}
+              max={1}
+              step={0.05}
+              value={segCurve}
+              disabled={!segs.length}
+              aria-label="Curva dei tratti selezionati"
+              aria-valuetext={curveWord(segCurve)}
+              onChange={(e) => setCurve(segs, Number(e.target.value))}
+              onDoubleClick={() => setCurve(segs, 0)}
+            />
+            <span className="hw-value">{segs.length ? curveShort(segCurve) : "—"}</span>
+          </label>
         </div>
       </div>
       <div className="hw-auto-scroll" ref={autoScroll}>
-      <div className="hw-auto-grid" ref={grid} data-grain={grain} style={{ "--bars": units } as React.CSSProperties}>
+      <div
+        className="hw-auto-grid"
+        ref={grid}
+        data-grain={grain}
+        style={{ "--bars": units } as React.CSSProperties}
+        onPointerDownCapture={bendStart}
+        onPointerMove={bendMove}
+        onPointerUp={() => (bend.current = null)}
+        onPointerCancel={() => (bend.current = null)}
+      >
         {tool && (
           <div
             className="hw-auto-draw"
             data-tool={tool}
-            aria-label={tool === "pen" ? "Disegna l'automazione" : "Cancella i punti"}
+            aria-label={tool === "pen" ? "Disegna l'automazione" : tool === "bend" ? "Piega la curva" : "Cancella i punti"}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               draw(e.clientX, e.clientY, "start");

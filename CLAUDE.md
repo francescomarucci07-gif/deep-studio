@@ -425,8 +425,8 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
 
 > **Promemoria per Francesco** (chiesto il 16 dic): mandare all'amico il messaggio della **seconda prova dell'export in FL**
 > (`docs/MESSAGGIO-AMICO-EXPORT.md`, sezione "Seconda prova"). Ricordarglielo a ogni ripresa e a fine giornata finché non
-> dice che l'ha mandato; poi togliere questa riga. Prima di mandarlo (chiesto il 18 dic): **aggiornarlo a fine sessione** con
-> le novità (curve, forme pronte, ◠ Curva) così l'amico prova tutto insieme.
+> dice che l'ha mandato; poi togliere questa riga. Il messaggio è aggiornato al 18 dic (curve, forme
+> pronte, ◠ Curva, Filtro… nella Song, Pompa, coach, dito sul telefono): si può mandare così.
 
 1. ~~Plugin~~ **fatto il 12 nov**: 8 slot di insert per canale e master (`web/lib/daw/plugins.ts`), 12 plugin
    (dal 10 dic 13 con il De-esser) (EQ, Compressore, Saturazione, Lo-fi, Chorus, Phaser, Auto filter, Tremolo, Auto-pan, Delay, Riverbero,
@@ -497,8 +497,8 @@ ripristini sono sempre un passo a sé. Non si salva tra una visita e l'altra. ~~
 - Controllo generale (23–24 nov): fatti i punti 1–6, 8 e il link di ascolto del 7; ~~il resto del 7 (Mix WAV, Stem e MIDI in
   FL Studio)~~ **provato da un amico di Francesco il 6 dic** (`docs/MESSAGGIO-AMICO-EXPORT.md`): il Mix WAV suona uguale al
   browser, gli stem e i MIDI vanno bene in FL. Unico appunto: le tracce MIDI vuote (Bass, Lead 2) → dal 9 dic il MIDI ha solo
-  gli strumenti che suonano. **Seconda prova** (messaggio pronto il 16 dic, stesso file): tracce MIDI dei sample, Mix MP3, sidechain
-  regolabile, automazioni con Matita e copia; da mandare all'amico.
+  gli strumenti che suonano. **Seconda prova** (messaggio pronto il 16 dic, aggiornato il 18 dic, stesso file): tracce MIDI dei sample, Mix MP3, sidechain
+  regolabile, automazioni con Matita, copia, curve, forme pronte e Filtro… nella Song, coach, dito sul telefono; da mandare all'amico.
 - **Controllo generale del 18 dic** (foto di ogni vista a 390 px, 1366×650 e 1920×1080 più misure automatiche di cosa esce dallo
   schermo o dal suo riquadro): nessun errore in console; sistemati "● Registra" che usciva dal pulsante, "Limiter a riposo" tagliato nel
   Master (ora va a capo), "Open hat" attaccato a S nel Beat, mixer del telefono a tre strisce per riga (era a due, ~1000 px più lungo).

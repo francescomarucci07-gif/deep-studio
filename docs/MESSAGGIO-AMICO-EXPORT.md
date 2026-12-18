@@ -1,14 +1,14 @@
 # Messaggio per l'amico che prova l'export in FL Studio
 
-## Seconda prova (16 dic 2026)
+## Seconda prova (16 dic 2026, aggiornata il 18 dic)
 
 Da copiare su WhatsApp. La prima prova (6 dic, sotto) è andata bene; da allora sono cambiate cose che le prove automatiche
 controllano solo come file, non a orecchio dentro FL: le tracce MIDI dei sample, il Mix MP3, il sidechain regolabile e le
-automazioni disegnate con la Matita.
+automazioni (Matita, copia e incolla, e dal 18 dic curve, forme pronte, il menu Filtro della Song e il coach che le scrive).
 
 ---
 
-**Ciao! Mi rifai la prova dell'export in FL Studio? Ci sono 4 cose nuove, 15 minuti.**
+**Ciao! Mi rifai la prova dell'export in FL Studio? Ci sono un po' di cose nuove, una ventina di minuti.**
 
 1. Vai su **https://deep-studio-azure.vercel.app**, accedi e premi **Nuovo progetto → Deep house**.
 2. **Un tuo sample**: dalla pagina Il tuo studio apri **I miei sample** e carica un colpo breve (un vocal chop, uno stab, un
@@ -16,18 +16,31 @@ automazioni disegnate con la Matita.
    Nel pannello del sample porta **Tono** a −5.
 3. **Sidechain**: in alto, accanto all'interruttore **Sidechain**, premi **▾**. Metti **Quanto** al 100%, **Durata** a 4 step
    e accendi anche **Lead**. Premi Play: basso, accordi e lead devono "respirare" a ogni kick.
-4. **Automazione**: vai nella pagina **Auto**, scegli Filtro e Master, premi **✎ Matita** e trascina dal basso della
-   battuta 5 al centro della battuta 8 (il filtro si apre piano). Poi seleziona le battute 5–8 trascinando sui loro numeri,
-   **Ctrl+C**, clic sul numero 13 e **Ctrl+V**: lo stesso build prima della seconda metà.
+4. **Automazioni** (come le automation clip di FL):
+   - **Build dalla Song**: nella pagina **Song** premi **⬚ Seleziona**, trascina sulle battute 5–8 e nel menu **Filtro…**
+     scegli **Build**. Il filtro del master si apre piano e di colpo alla fine, come prima di un drop.
+   - **Curva**: vai nella pagina **Auto** (Filtro, Master): vedi il build. Premi **◠ Curva** e trascina in giù sulla riga tra
+     la battuta 5 e la 8: la riga si piega ancora di più (anche **Alt + trascina** senza strumento, come in FL).
+   - **Copia**: seleziona le battute 5–8 trascinando sui loro numeri, **Ctrl+C**, clic sul numero 13 e **Ctrl+V**: lo stesso
+     build, con la sua curva, prima della seconda metà.
+   - **Pompa**: sempre in Auto scegli **Volume** e **Chords**, seleziona le battute 9–10 e nel menu **Forma…** scegli
+     **Pompa**: gli accordi scendono e risalgono due volte per battuta.
+   - Con **✎ Matita** puoi anche disegnare a mano trascinando sulla griglia (per esempio un fade-in nelle prime battute).
 5. In alto premi **Pat/Song** finché si illumina **Song**, poi apri **⤓ Export** e scarica:
-   - **Mix WAV** e **Mix MP3**: trascinali in FL. Suonano uguali al browser? Si sentono il pompaggio del sidechain e
-     il filtro che si apre alle battute 5–8 e 13–16? L'MP3 è uguale al WAV (solo un po' meno definito)?
+   - **Mix WAV** e **Mix MP3**: trascinali in FL. Suonano uguali al browser? Si sente il pompaggio del sidechain? Il filtro
+     nelle battute 5–8 e 13–16 resta chiuso a lungo e si apre di colpo alla fine (non in modo dritto)? Gli accordi pompano
+     nelle battute 9–10? L'MP3 è uguale al WAV (solo un po' meno definito)?
    - **MIDI**: trascinalo in un progetto vuoto. Ci deve essere una traccia **col nome del tuo sample**. Carica il tuo
      sample in un canale **Sampler**, dagli quella traccia e attiva **Cut itself**: i colpi cadono negli stessi punti del
      Beat? Suona all'altezza giusta (abbassato di 5 semitoni)? Ci sono **solo** le tracce degli strumenti che suonano
      (niente tracce vuote)?
-   - **Stem**: c'è un WAV col nome del tuo sample? Il basso negli stem pompa anche lui?
-6. Scrivimi cosa non va (anche "il filtro parte troppo tardi" va benissimo), oppure usa **Segnala** dentro lo studio.
+   - **Stem**: c'è un WAV col nome del tuo sample? Il basso negli stem pompa anche lui? Lo stem degli accordi pompa
+     nelle battute 9–10?
+6. **Facoltativo, il coach**: apri **Coach** e scrivi "fammi un build del filtro prima del drop". Deve metterlo lui nella
+   pagina Auto: ti sembra al posto giusto?
+7. **Facoltativo, sul telefono**: apri lo stesso progetto dal telefono e prova a selezionare più battute trascinando col
+   dito (nella Song con ⬚ Seleziona, o sui numeri in Auto). Se ne seleziona solo una, dimmelo.
+8. Scrivimi cosa non va (anche "il filtro parte troppo tardi" va benissimo), oppure usa **Segnala** dentro lo studio.
 
 ---
 

@@ -60,6 +60,16 @@ const risings = (l: (number | null)[] | undefined, low: number, high: number) =>
   }
   return n;
 };
+// quante "buche": un punto più basso dei punti dei battiti subito prima e subito dopo (la Pompa del menu Forma)
+const dips = (l: (number | null)[] | undefined) => {
+  const a = l ?? [];
+  let n = 0;
+  for (let i = 1; i < a.length - 1; i++) {
+    const [p, v, q] = [a[i - 1], a[i], a[i + 1]];
+    if (p !== null && v !== null && q !== null && v < p - 0.1 && v < q - 0.1) n++;
+  }
+  return n;
+};
 const hasAutofilter = (c: LessonCtx) => MIX_TARGETS.some((t) => c.project.inserts[t].some((x) => !!x?.on && x.type === "autofilter"));
 
 export const LESSONS: Lesson[] = [
@@ -442,9 +452,9 @@ export const LESSONS: Lesson[] = [
     id: "automazioni",
     title: "Le automazioni",
     intro:
-      "Un'automazione è una mano che gira una manopola al posto tuo, battuta dopo battuta: come il DJ che apre piano il filtro prima del drop. Facciamo le tre più usate nella house: il filtro del build (con la sua curva), l'eco che riempie il buco prima del drop e un effetto che si apre da solo.",
+      "Un'automazione è una mano che gira una manopola al posto tuo, battuta dopo battuta: come il DJ che apre piano il filtro prima del drop. Facciamo le più usate nella house: il filtro del build (con la sua curva), una pompa sul volume, l'eco che riempie il buco prima del drop e un effetto che si apre da solo.",
     outro:
-      "Ora sai far muovere il mix nel tempo: filtro, send e manopole dei plugin, disegnati con la Matita, curvati, ricopiati dove serve e precisi fino al battito. In FL Studio è lo stesso con le automation clip (clic destro su una manopola, Create automation clip). Ricorda: le automazioni suonano in Song, non nel loop del pattern.",
+      "Ora sai far muovere il mix nel tempo: filtro, send e manopole dei plugin, disegnati con la Matita o presi dalle forme pronte, curvati, ricopiati dove serve e precisi fino al battito. In FL Studio è lo stesso con le automation clip (clic destro su una manopola, Create automation clip). Ricorda: le automazioni suonano in Song, non nel loop del pattern.",
     steps: [
       {
         text: "Nella pagina Auto scegli Filtro e Master. Disegna un build: un punto in basso (filtro chiuso) su una battuta e, qualche battuta dopo, un punto al centro (aperto).",
@@ -470,6 +480,12 @@ export const LESSONS: Lesson[] = [
         view: "auto",
         // un punto del filtro del master che non sta sul primo battito di una battuta
         done: (c) => !!c.project.automation.master?.some((v, i) => v !== null && i % AUTO_RES !== 0),
+      },
+      {
+        text: "Le forme pronte: scegli Volume e il canale Chords, seleziona due battute dai numeri (clic sulla prima, Maiusc+clic sulla seconda) e nel menu Forma scegli Pompa.",
+        hint: "Il volume scende sul battito e risale subito: è il pompaggio del sidechain disegnato a mano, utile quando vuoi far respirare un canale anche senza kick (in un break). Nel menu ci sono anche Build, Discesa, Onda e Taglio: provale, ogni scelta si annulla con Ctrl+Z.",
+        view: "auto",
+        done: (c) => Object.values(c.project.volAuto ?? {}).some((l) => dips(l) >= 2),
       },
       {
         text: "Ora scegli Send, il canale Lead e Delay. Fai salire l'eco nell'ultima battuta prima del drop: un punto basso, poi uno sopra il 50%.",

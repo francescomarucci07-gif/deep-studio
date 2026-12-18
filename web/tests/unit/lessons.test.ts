@@ -155,7 +155,7 @@ describe("lezione 9: registra la tua voce", () => {
 describe("lezione 10: le automazioni", () => {
   it("filtro del master che si apre, con la curva, copiato più avanti, il taglio su un battito, send che sale, Auto filter con il cutoff automatizzato, poi Play in Song", () => {
     const steps = [...LESSONS[9].steps];
-    expect(steps).toHaveLength(8);
+    expect(steps).toHaveLength(9);
     const p = starterProject();
     const c = (extra: Partial<LessonCtx> = {}): LessonCtx => ({ project: p, editing: "A", playing: false, songMode: false, exported: false, ...extra });
     expect(steps.some((s) => s.done(c()))).toBe(false);
@@ -182,6 +182,13 @@ describe("lezione 10: le automazioni", () => {
     p.automation.master[16] = -0.8;
     p.automation.master[31] = -1; // battuta 8, battito 4
     expect(steps[2].done(c())).toBe(true);
+    // la pompa sul volume (Forma → Pompa su due battute): almeno due buche
+    const pompa = steps.splice(3, 1)[0];
+    expect(pompa.done(c())).toBe(false);
+    p.volAuto = { chords: [0.24, 0.8, 0.24, 0.8, null, null, null, null] }; // una battuta sola: una buca
+    expect(pompa.done(c())).toBe(false);
+    p.volAuto = { chords: [0.24, 0.8, 0.24, 0.8, 0.24, 0.8, 0.24, 0.8] };
+    expect(pompa.done(c())).toBe(true);
     p.sendAuto = { "lead.dly": [null, null, null, null, null, null, 0.7, 0] }; // scende: non è una coda che sale
     expect(steps[3].done(c())).toBe(false);
     p.sendAuto["lead.dly"] = [null, null, null, null, null, null, 0, 0.7];

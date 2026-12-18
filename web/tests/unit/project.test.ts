@@ -2,6 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { defaultSlot } from "@/lib/daw/plugins";
 import {
+  autoShape,
+  AUTO_SHAPES,
   curveShape,
   normCurves,
   clearAuto,
@@ -200,6 +202,37 @@ describe("copia delle automazioni nella Song (18 dic)", () => {
     clearAuto(p, 0, 15);
     expect(p.automation.master).toBeUndefined();
     expect(p.volAuto?.lead).toBeUndefined();
+  });
+});
+
+describe("forme pronte delle automazioni (18 dic)", () => {
+  it("build e discesa: due punti agli estremi con la curva giusta; ogni forma resta tra basso e alto", () => {
+    const b = autoShape("build", 16, -0.85, 0);
+    expect(b.v[0]).toBe(-0.85);
+    expect(b.v[15]).toBe(0);
+    expect(b.v.filter((x) => x !== null)).toHaveLength(2);
+    expect(b.c).toEqual({ 0: 0.6 });
+    // lenta, poi sale di colpo: a metà è ancora sotto la linea retta
+    expect(laneValue(b.v, 2, 0, b.c)).toBeLessThan(-0.85 / 2);
+    expect(autoShape("discesa", 16, -0.85, 0).c).toEqual({ 0: -0.6 });
+    for (const { id } of AUTO_SHAPES)
+      for (const n of [1, 2, 4, 32]) {
+        const { v, c } = autoShape(id, n, 0, 0.8);
+        expect(v).toHaveLength(n);
+        expect(v.every((x) => x === null || (x >= 0 && x <= 0.8))).toBe(true);
+        expect(Object.keys(c).every((k) => Number(k) < n - 1 && v[Number(k)] !== null)).toBe(true); // una curva solo dove parte un tratto
+      }
+  });
+  it("pompa ogni due battiti, onda su e giù, taglio sull'ultimo battito", () => {
+    const p = autoShape("pompa", 8, 0, 1);
+    expect(p.v).toEqual([0.3, 1, 0.3, 1, 0.3, 1, 0.3, 1]);
+    const o = autoShape("onda", 9, 0, 1);
+    expect([o.v[0], o.v[4], o.v[8]]).toEqual([0, 1, 0]);
+    const t = autoShape("taglio", 8, -0.85, 0);
+    expect([t.v[0], t.v[6], t.v[7]]).toEqual([0, 0, -0.85]);
+    expect(t.c).toEqual({ 6: 1 });
+    expect(laneValue(t.v, 1.6, 0, t.c)).toBeGreaterThan(-0.1); // fino quasi all'ultimo battito resta aperto
+    expect(autoShape("taglio", 1, -0.85, 0).v).toEqual([0]);
   });
 });
 

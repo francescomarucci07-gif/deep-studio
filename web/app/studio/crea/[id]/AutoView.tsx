@@ -5,6 +5,9 @@
 // la griglia Battiti una colonna per battito, per i movimenti dentro la battuta.
 import {
   AUTO_RES,
+  AUTO_SHAPES,
+  autoShape,
+  type AutoShapeId,
   AUTO_TARGETS,
   type AutoTarget,
   CHANNEL_IDS,
@@ -147,6 +150,20 @@ export function AutoView({ studio }: { studio: Studio }) {
       )
     : [];
   const segCurve = segs.length ? (curve?.[segs[0]] ?? 0) : 0;
+  // Forme pronte: si stendono sulle colonne selezionate al posto dei punti che c'erano, tra un basso e un alto che hanno
+  // senso per la corsia (il filtro da quasi chiuso a spento, il volume fino al fader, il send almeno a metà)
+  const shapeRange: [number, number] = isPlug ? [0, 1] : isSend ? [0, Math.max(autoBase, 0.5)] : isVol ? [0, autoBase > 0 ? autoBase : 0.8] : [-0.84, 0];
+  const applyShape = (id: AutoShapeId) => {
+    if (!sel) return;
+    const n = (hi - lo + 1) * span;
+    const { v, c } = autoShape(id, n, ...shapeRange);
+    const from = lo * span;
+    setPoints(
+      v.map((x, i) => [from + i, x]),
+      "start",
+      v.map((_, i) => [from + i, c[i] ?? null]),
+    );
+  };
   const curveWord = (k: number) => (Math.abs(k) < 0.01 ? "dritta" : k > 0 ? "lenta, poi sale di colpo" : "veloce, poi si assesta");
   const duplicate = () => {
     if (!sel) return;
@@ -325,6 +342,22 @@ export function AutoView({ studio }: { studio: Studio }) {
             </button>
           </div>
           {sel && (
+            <select
+              className="hw-select hw-auto-forma"
+              aria-label="Forma sulle battute selezionate"
+              title="Stende una forma già fatta sulle battute selezionate, al posto dei punti che c'erano (un Ctrl+Z la toglie)"
+              value=""
+              onChange={(e) => e.target.value && applyShape(e.target.value as AutoShapeId)}
+            >
+              <option value="">Forma…</option>
+              {AUTO_SHAPES.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.nome}: {f.info}
+                </option>
+              ))}
+            </select>
+          )}
+          {sel && (
             <label className="hw-auto-curva" title="La forma del tratto tra un punto e il successivo, come la tensione nelle automation clip di FL. Doppio clic: dritta">
               <span className="hw-label">Curva</span>
               <input
@@ -435,7 +468,7 @@ export function AutoView({ studio }: { studio: Studio }) {
         {sel && (
           <>
             {lo === hi ? `Selezionata la ${colName(lo)}` : `Selezionato dalla ${colName(lo)} alla ${colName(hi)}`}: Ctrl+C copia, poi
-            clic sul punto di arrivo e Ctrl+V; Ctrl+D ripete subito dopo, Canc toglie i punti, Esc deseleziona; Curva cambia la forma dei tratti che partono da qui.{" "}
+            clic sul punto di arrivo e Ctrl+V; Ctrl+D ripete subito dopo, Canc toglie i punti, Esc deseleziona; Forma stende un build, una pompa o un taglio già fatti, Curva cambia la forma dei tratti che partono da qui.{" "}
           </>
         )}
         {tool && (

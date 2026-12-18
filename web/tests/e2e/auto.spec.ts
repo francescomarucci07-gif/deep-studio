@@ -144,3 +144,36 @@ test("curva tra i punti: il tratto selezionato parte lento e sale di colpo, Ctrl
   await expect.poll(async () => Number(await f(2).inputValue())).toBeCloseTo(-0.4, 1);
   expect(err).toEqual([]);
 });
+
+test("forme pronte: un build sulle battute selezionate, una pompa sul volume, un Ctrl+Z", async ({ page }) => {
+  const err = errori(page);
+  await apri(page);
+  await vista(page, "Auto");
+  const f = (b: number) => page.locator(".hw-auto-fader").nth(b);
+  const num = (b: number) => page.getByRole("button", { name: `Seleziona la battuta ${b + 1}`, exact: true });
+  const forma = page.getByRole("combobox", { name: "Forma sulle battute selezionate" });
+  await expect(forma).toHaveCount(0); // compare solo con una selezione
+  await num(4).click();
+  await num(7).click({ modifiers: ["Shift"] });
+  await forma.selectOption("build");
+  // dalla battuta 5 (quasi chiuso) all'ultimo battito della 8 (spento), lento all'inizio
+  expect(Number(await f(4).inputValue())).toBe(-0.84);
+  expect(Number(await f(8).inputValue())).toBe(0);
+  expect(Number(await f(5).inputValue())).toBeLessThan(-0.7);
+  await expect(page.locator(".hw-auto-bar[data-point='true']")).toHaveCount(2); // battuta 5 e battuta 8 (il suo 4° battito)
+  await expect(forma).toHaveValue(""); // il menu torna su Forma… per la prossima
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+z");
+  await expect(page.locator(".hw-auto-bar[data-point='true']")).toHaveCount(0);
+  // la pompa sul volume del master, con la griglia Battiti: giù sull'1 e sul 3, su sul 2 e sul 4
+  const pannello = page.locator('[data-panel="auto"]');
+  await pannello.locator(".hw-btn", { hasText: "Volume" }).click();
+  await page.getByRole("button", { name: "Battiti", exact: true }).click();
+  const beat = (q: number) => page.getByRole("button", { name: `Seleziona la battuta 1, battito ${q}`, exact: true });
+  await beat(1).click();
+  await beat(4).click({ modifiers: ["Shift"] });
+  await forma.selectOption("pompa");
+  const v = await Promise.all([0, 1, 2, 3].map(async (i) => Number(await f(i).inputValue())));
+  expect(v).toEqual([0.3, 1, 0.3, 1]);
+  expect(err).toEqual([]);
+});

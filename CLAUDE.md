@@ -355,7 +355,10 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   assesta); `laneValue(..., curve)`; in `graph.ts` `rampBar` fa 16 rampe per battuta (`RAMP_POINTS`), i plugin 16 punti (`PLUG_POINTS`).
   Pagina Auto: cursore **Curva** quando c'è una selezione (i tratti che partono da lì; doppio clic = dritta; un passo di Annulla a sé,
   `setCurve`); copia, incolla, Song + Automazioni e Svuota portano le curve. Coach: campo `curva` nei punti, `describe()` scrive
-  `5=-0.80~+0.7` (`crea-v48`). Test in project, coach-tool e `auto.spec.ts`. **Matita e Gomma** (14 dic, `AutoView.tsx`): uno strato `.hw-auto-draw` sopra la griglia;
+  `5=-0.80~+0.7` (`crea-v48`). Test in project, coach-tool e `auto.spec.ts`. **Forme pronte** (18 dic): con una selezione il menu
+  **Forma** (`AUTO_SHAPES`, `autoShape(id, battiti, basso, alto)` in `project.ts`: Build, Discesa, Onda, Pompa ogni due battiti,
+  Taglio sull'ultimo battito) stende la forma al posto dei punti della selezione, un passo di Annulla; basso e alto per corsia
+  (`shapeRange` in `AutoView.tsx`: filtro -0,84 → 0, volume 0 → fader, send 0 → almeno 0,5, plugin 0 → 1). Coach `crea-v50`. **Matita e Gomma** (14 dic, `AutoView.tsx`): uno strato `.hw-auto-draw` sopra la griglia;
   premi e trascini, la battuta viene dalla colonna sotto il puntatore e il valore dall'altezza sul suo cursore (`pointAt`), le
   battute saltate si riempiono in linea retta, il filtro si aggancia a 0 vicino al centro; `setPoints(pts, gesture)` in
   `useStudio.tsx` tiene tutto il gesto in un passo di Annulla (`lastEdit`). **Copia e incolla** (15 dic): clic o trascinamento sui

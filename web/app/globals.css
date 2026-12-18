@@ -3509,6 +3509,10 @@ body:has(.ds-glow) {
   cursor: cell;
   touch-action: none;
 }
+/* Auto: le forme pronte (il menu mostra solo il nome finché è chiuso) */
+.hw-auto-forma {
+  max-width: 9em;
+}
 /* Auto: la curva dei tratti selezionati */
 .hw-auto-curva {
   display: inline-flex;

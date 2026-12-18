@@ -288,6 +288,51 @@ export const curveKey = (g: AutoGroup, k: string) => `${g}|${k}`;
 // t da 0 a 1 lungo il tratto → quanto del salto è già fatto
 export const curveShape = (t: number, k: number) => (k ? t ** (2 ** (k * 2.5)) : t);
 
+// Forme pronte per la pagina Auto: si stendono sulle battute selezionate (beats = battiti selezionati) tra un valore basso
+// e uno alto della corsia. v = un valore per battito (null = niente punto), c = le curve dei tratti (battito dall'inizio).
+export const AUTO_SHAPES = [
+  { id: "build", nome: "Build", info: "sale piano e si apre tutto alla fine, come prima di un drop" },
+  { id: "discesa", nome: "Discesa", info: "scende subito e si assesta: chiude una sezione" },
+  { id: "onda", nome: "Onda", info: "sale fino a metà e riscende: un filtro che respira" },
+  { id: "pompa", nome: "Pompa", info: "giù sull'1 e sul 3, su sul 2 e sul 4: pompa ogni due battiti" },
+  { id: "taglio", nome: "Taglio", info: "resta su e si chiude di colpo sull'ultimo battito" },
+] as const;
+export type AutoShapeId = (typeof AUTO_SHAPES)[number]["id"];
+
+export function autoShape(id: AutoShapeId, beats: number, lo: number, hi: number) {
+  const n = Math.max(1, Math.floor(beats));
+  const v: (number | null)[] = Array(n).fill(null);
+  const c: Record<number, number> = {};
+  const r = (x: number) => Math.round(x * 100) / 100;
+  const last = n - 1;
+  if (id === "build" || id === "discesa") {
+    v[0] = id === "build" ? lo : hi;
+    if (last > 0) {
+      v[last] = id === "build" ? hi : lo;
+      c[0] = id === "build" ? 0.6 : -0.6;
+    }
+  } else if (id === "onda") {
+    const mid = Math.round(last / 2);
+    v[0] = lo;
+    if (mid > 0) v[mid] = hi;
+    if (last > mid) v[last] = lo;
+  } else if (id === "pompa") {
+    const down = r(hi - (hi - lo) * 0.7); // non fino in fondo: un respiro, non un buco
+    for (let i = 0; i < n; i++) {
+      v[i] = i % 2 ? hi : down;
+      if (i < last) c[i] = i % 2 ? 0.7 : -0.6; // risale subito, poi resta su e ricade sul battito
+    }
+  } else {
+    v[0] = hi;
+    if (last > 0) {
+      v[last] = lo;
+      if (last > 1) v[last - 1] = hi;
+      c[Math.max(0, last - 1)] = 1;
+    }
+  }
+  return { v: v.map((x) => (x === null ? null : r(x))), c };
+}
+
 // Automazioni dei send (10 dic): una corsia per canale e per send, 0–1 come la manopola. Chiave "canale.send":
 // "clap.rev" (send di riverbero), "lead.dly" (send di delay), "chords.bus2" (send verso un bus).
 export const SEND_KINDS = ["rev", "dly", ...BUS_IDS] as const;

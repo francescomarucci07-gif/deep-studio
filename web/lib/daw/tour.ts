@@ -91,7 +91,7 @@ export const TOUR: TourStep[] = [
   },
   {
     title: "Le automazioni",
-    text: "In Auto disegni come cambiano il filtro o il volume lungo la canzone. Per esempio, un filtro che si apre piano piano nel build-up prima del drop, o un fade-in nell'intro.",
+    text: "In Auto disegni come cambiano filtro, volume, send e plugin lungo la canzone, come le automation clip di FL. Con la Matita trascini sulla griglia; con Battiti metti un punto per battito, per esempio un taglio sull'ultimo battito prima del drop. Seleziona qualche battuta dai numeri: Forma ti dà un build, una discesa o una pompa già pronti, e Curva piega la riga, così il filtro parte piano e si apre di colpo. Le automazioni suonano in Song.",
     target: '[data-panel="auto"]',
     view: "auto",
   },

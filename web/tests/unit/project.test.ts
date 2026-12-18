@@ -2,6 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { defaultSlot } from "@/lib/daw/plugins";
 import {
+  curveShape,
+  normCurves,
   clearAuto,
   copyAuto,
   pasteAuto,
@@ -198,6 +200,45 @@ describe("copia delle automazioni nella Song (18 dic)", () => {
     clearAuto(p, 0, 15);
     expect(p.automation.master).toBeUndefined();
     expect(p.volAuto?.lead).toBeUndefined();
+  });
+});
+
+describe("curve tra i punti (18 dic)", () => {
+  it("0 = dritto; + resta basso e sale alla fine; - sale subito; gli estremi non cambiano", () => {
+    expect(curveShape(0.5, 0)).toBe(0.5);
+    expect(curveShape(0.5, 0.8)).toBeLessThan(0.2);
+    expect(curveShape(0.5, -0.8)).toBeGreaterThan(0.8);
+    for (const k of [-1, -0.3, 0.4, 1]) {
+      expect(curveShape(0, k)).toBe(0);
+      expect(curveShape(1, k)).toBe(1);
+    }
+  });
+  it("laneValue segue la curva del tratto; normalize tiene solo le curve con un tratto e le salva arrotondate", () => {
+    const p = normalize(starterProject());
+    p.automation.master = Array(64).fill(null);
+    p.automation.master[16] = -0.8;
+    p.automation.master[32] = 0;
+    const raw = { ...p, curves: { "automation|master": { 16: 0.666, 32: 1, 3: 1 }, "automation|lead": { 0: 1 }, "nessuno|x": { 0: 1 } } };
+    const q = normalize(JSON.parse(JSON.stringify(raw)));
+    expect(q.curves).toEqual({ "automation|master": { 16: 0.67 } }); // 32 non ha un punto dopo, 3 non è un punto
+    expect(laneValue(q.automation.master, 6, 0)).toBeCloseTo(-0.4); // dritto: a metà del tratto è a metà
+    expect(laneValue(q.automation.master, 6, 0, q.curves?.["automation|master"])).toBeLessThan(-0.6); // curvo: ancora quasi chiuso
+    expect(laneValue(q.automation.master, 8, 0, q.curves?.["automation|master"])).toBe(0); // e arriva comunque al punto
+    // togliere il punto d'arrivo toglie la curva
+    q.automation.master![32] = null;
+    normCurves(q.curves, q);
+    expect(q.curves).toBeUndefined();
+  });
+  it("copia e incolla nella Song portano la curva", () => {
+    const p = normalize(starterProject());
+    p.automation.master = Array(64).fill(null);
+    p.automation.master[16] = -0.8;
+    p.automation.master[31] = 0;
+    p.curves = { "automation|master": { 16: 0.7 } };
+    pasteAuto(p, 12, copyAuto(p, 4, 7));
+    expect(p.curves?.["automation|master"]).toEqual({ 16: 0.7, 48: 0.7 });
+    clearAuto(p, 4, 7);
+    expect(p.curves?.["automation|master"]).toEqual({ 48: 0.7 });
   });
 });
 

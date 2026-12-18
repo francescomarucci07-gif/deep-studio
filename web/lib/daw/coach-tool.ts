@@ -17,6 +17,8 @@ import {
   type PlugKey,
   AUTO_RES,
   AUTO_TARGETS,
+  type Curves,
+  curveKey,
   BUS_IDS,
   BUS_UNITY,
   MIX_TARGETS,
@@ -309,6 +311,12 @@ const FX_TOOL: Anthropic.Beta.BetaTool = {
                     description: "Il battito della battuta (1–4, default 1 = inizio battuta). Solo per i movimenti dentro la battuta: un filtro che si apre e chiude in un battito, un volume che pompa, un taglio sull'ultimo battito prima del drop.",
                   },
                   valore: { type: "number", minimum: -1, maximum: 1 },
+                  curva: {
+                    type: "number",
+                    minimum: -1,
+                    maximum: 1,
+                    description: "La forma del tratto da questo punto al punto dopo (default 0 = dritto). 0.5–1 = parte lento e sale di colpo alla fine (il build che esplode sul drop); -0.5…-1 = veloce all'inizio, poi si assesta (un fade-out naturale, un filtro che si chiude e resta lì).",
+                  },
                 },
                 required: ["battuta", "valore"],
               },
@@ -566,7 +574,9 @@ export function createStudioWriter(current: Project, editing: Slot) {
       }
       let lanes = 0;
       // le corsie dei plugin le chiudo dopo i plugin: la chiave porta il tipo di plugin nello slot
-      const plugLanes: { target: MixTarget; slot: number; param: string; lane: (number | null)[] }[] = [];
+      const plugLanes: { target: MixTarget; slot: number; param: string; lane: (number | null)[]; curve: Record<number, number> }[] = [];
+      // le curve: una corsia riscritta prende quelle dei suoi punti (e perde le vecchie); normalize toglie quelle senza tratto
+      const curves: Curves = structuredClone(project.curves ?? {});
       // un punto oltre la fine della canzone la allunga (fino al massimo), invece di andare perso
       let size = project.song.length;
       if (Array.isArray(raw.automazioni)) {
@@ -588,8 +598,9 @@ export function createStudioWriter(current: Project, editing: Slot) {
           } else if (vol ? !MIX_TARGETS.includes(a?.bersaglio as MixTarget) : !AUTO_TARGETS.includes(a?.bersaglio as (typeof AUTO_TARGETS)[number])) continue;
           // un punto per battito: la battuta 3 senza battito = indice 8, battuta 3 battito 2 = indice 9
           const lane: (number | null)[] = Array(size * AUTO_RES).fill(null);
+          const curve: Record<number, number> = {};
           if (Array.isArray(a.punti)) {
-            for (const pt of a.punti as { battuta?: unknown; battito?: unknown; valore?: unknown }[]) {
+            for (const pt of a.punti as { battuta?: unknown; battito?: unknown; valore?: unknown; curva?: unknown }[]) {
               const b = pt?.battuta;
               const q = pt?.battito === undefined ? 1 : pt.battito;
               if (
@@ -597,14 +608,24 @@ export function createStudioWriter(current: Project, editing: Slot) {
                 Number.isInteger(q) && (q as number) >= 1 && (q as number) <= AUTO_RES &&
                 typeof pt.valore === "number"
               ) {
-                lane[((b as number) - 1) * AUTO_RES + (q as number) - 1] = pt.valore;
+                const i = ((b as number) - 1) * AUTO_RES + (q as number) - 1;
+                lane[i] = pt.valore;
+                if (typeof pt.curva === "number" && Number.isFinite(pt.curva)) curve[i] = pt.curva;
               }
             }
           }
-          if (plug) plugLanes.push({ target: a.bersaglio as MixTarget, slot: (a.slot as number) - 1, param: a.manopola as string, lane });
-          else if (snd) sendAuto[sendKey(a.bersaglio as ChannelId, kind!)] = lane;
-          else if (vol) volAuto[a.bersaglio as MixTarget] = lane;
-          else automation[a.bersaglio as (typeof AUTO_TARGETS)[number]] = lane; // normalize toglie le corsie vuote
+          if (plug) plugLanes.push({ target: a.bersaglio as MixTarget, slot: (a.slot as number) - 1, param: a.manopola as string, lane, curve });
+          else if (snd) {
+            const k = sendKey(a.bersaglio as ChannelId, kind!);
+            sendAuto[k] = lane;
+            curves[curveKey("sendAuto", k)] = curve;
+          } else if (vol) {
+            volAuto[a.bersaglio as MixTarget] = lane;
+            curves[curveKey("volAuto", a.bersaglio as string)] = curve;
+          } else {
+            automation[a.bersaglio as (typeof AUTO_TARGETS)[number]] = lane; // normalize toglie le corsie vuote
+            curves[curveKey("automation", a.bersaglio as string)] = curve;
+          }
           lanes++;
         }
       }
@@ -630,7 +651,9 @@ export function createStudioWriter(current: Project, editing: Slot) {
           lanes--;
           continue;
         }
-        plugAuto[plugKey(x.target, x.slot, slot.type, x.param)] = x.lane; // normalize scarta le manopole che non esistono
+        const pk = plugKey(x.target, x.slot, slot.type, x.param);
+        plugAuto[pk] = x.lane; // normalize scarta le manopole che non esistono
+        curves[curveKey("plugAuto", pk)] = x.curve;
       }
       // bus: nome, volume e canali che ci entrano (un bus che riceve canali si vede nel mixer)
       const buses = structuredClone(project.buses);
@@ -665,7 +688,7 @@ export function createStudioWriter(current: Project, editing: Slot) {
           }
         }
       }
-      project = normalize({ ...project, song, fx, mixer, masterFilter, automation, volAuto, sendAuto, plugAuto, inserts, buses });
+      project = normalize({ ...project, song, fx, mixer, masterFilter, automation, volAuto, sendAuto, plugAuto, inserts, buses, curves });
       names.push(label(raw.nome, "effetti"));
       return `Effetti scritti${lanes ? ` (${lanes} automazion${lanes === 1 ? "e" : "i"})` : ""}${plugins ? ` (${plugins} plugin)` : ""}${routed ? ` (${routed} canali instradati)` : ""}: ${label(raw.nome, "effetti")}`;
     }

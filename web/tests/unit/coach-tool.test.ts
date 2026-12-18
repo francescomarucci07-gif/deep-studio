@@ -125,6 +125,20 @@ describe("automazioni per battito", () => {
   });
 });
 
+describe("curve del coach", () => {
+  it("il campo curva dà la forma al tratto; riscrivere la corsia toglie le curve di prima", () => {
+    const w = createStudioWriter(starterProject(), "A");
+    w.run("scrivi_effetti", {
+      automazioni: [{ bersaglio: "master", punti: [{ battuta: 5, valore: -0.8, curva: 0.7 }, { battuta: 9, valore: 0 }] }],
+    });
+    const p = w.result().project;
+    expect(p.curves).toEqual({ "automation|master": { 16: 0.7 } });
+    expect(describeProject(p, "t", "A")).toContain("master: 5=-0.80~+0.7 9=0.00");
+    w.run("scrivi_effetti", { automazioni: [{ bersaglio: "master", punti: [{ battuta: 5, valore: -0.8 }, { battuta: 9, valore: 0 }] }] });
+    expect(w.result().project.curves).toBeUndefined();
+  });
+});
+
 describe("tom, shaker, Lead 2 e send", () => {
   it("il coach scrive tom, shaker e melodia_2 con il suo suono", () => {
     const w = createStudioWriter(starterProject(), "A");

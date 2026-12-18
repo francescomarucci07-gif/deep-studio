@@ -349,7 +349,13 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   battuta (con la virgola); `rampBar` in `graph.ts` fa una rampa fino a ogni battito. Pagina Auto: griglia **Battute | Battiti**
   (`ds-auto-griglia`; con le Battute si scrive il primo battito, `data-point` se la battuta ha un punto qualsiasi; colonne con
   `data-b` = indice del battito); copia e incolla tengono i battiti. Coach: campo `battito` nei punti, `describe()` scrive
-  `8.4` (`autoPos`, `crea-v44`). Test in project, coach-tool e `auto.spec.ts`. **Matita e Gomma** (14 dic, `AutoView.tsx`): uno strato `.hw-auto-draw` sopra la griglia;
+  `8.4` (`autoPos`, `crea-v44`). Test in project, coach-tool e `auto.spec.ts`. **Curve tra i punti** (18 dic, come la tensione delle
+  automation clip di FL): `project.curves` = { `gruppo|corsia`: { indice del battito: -1..1 } } (`curveKey`, `laneCurve`; 0 = dritta e
+  non si salva; `normCurves` tiene solo i tratti con un punto dopo), `curveShape` (+ = lenta, poi sale di colpo; − = veloce, poi si
+  assesta); `laneValue(..., curve)`; in `graph.ts` `rampBar` fa 16 rampe per battuta (`RAMP_POINTS`), i plugin 16 punti (`PLUG_POINTS`).
+  Pagina Auto: cursore **Curva** quando c'è una selezione (i tratti che partono da lì; doppio clic = dritta; un passo di Annulla a sé,
+  `setCurve`); copia, incolla, Song + Automazioni e Svuota portano le curve. Coach: campo `curva` nei punti, `describe()` scrive
+  `5=-0.80~+0.7` (`crea-v48`). Test in project, coach-tool e `auto.spec.ts`. **Matita e Gomma** (14 dic, `AutoView.tsx`): uno strato `.hw-auto-draw` sopra la griglia;
   premi e trascini, la battuta viene dalla colonna sotto il puntatore e il valore dall'altezza sul suo cursore (`pointAt`), le
   battute saltate si riempiono in linea retta, il filtro si aggancia a 0 vicino al centro; `setPoints(pts, gesture)` in
   `useStudio.tsx` tiene tutto il gesto in un passo di Annulla (`lastEdit`). **Copia e incolla** (15 dic): clic o trascinamento sui
@@ -362,7 +368,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   `bersaglio:slot:plugin:manopola` (slot da 0, `plugKey`/`parsePlugKey`; la corsia 0–1 = dal minimo al massimo, `toUnit`/`fromUnit`
   in `plugins.ts`; dal 14 dic le frequenze con `log: true` (Cutoff, Freq, Tono, Mid Hz) vanno in ottave, anche le manopole del rack:
   il valore salvato resta in Hz; coach `crea-v41`);
-  `automateBar` programma 8 punti per battuta con rampe dritte (`PluginInstance.set(..., at)`, `PluginAt`); mentre automatizza,
+  `automateBar` programma 16 punti per battuta (con la curva) (`PluginInstance.set(..., at)`, `PluginAt`); mentre automatizza,
   `applyInserts` non tocca gli slot con corsie e uscendo dalla Song le manopole tornano subito al loro valore. Non si automatizzano
   le manopole con `auto: false` (Bit, Drive, Durata del riverbero, Tempo del delay, Soglia e Max del De-esser: ricalcolano curve).
   Cambiare o togliere il plugin toglie le sue corsie (`dropStalePlugAuto`; `normalize` con `cleanPlugAuto`), spostarlo le porta con

@@ -3509,3 +3509,17 @@ body:has(.ds-glow) {
   cursor: cell;
   touch-action: none;
 }
+/* Auto: la curva dei tratti selezionati */
+.hw-auto-curva {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hw-auto-curva input {
+  width: 110px;
+  accent-color: var(--ds-accent);
+}
+.hw-auto-curva .hw-value {
+  min-width: 11em;
+  font-size: 10px;
+}

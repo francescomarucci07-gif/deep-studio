@@ -40,6 +40,8 @@ export function AutoView({ studio }: { studio: Studio }) {
     setAutoTarget,
     setPoint,
     setPoints,
+    curve,
+    setCurve,
     setVolTarget,
     songMode,
     volTarget,
@@ -111,23 +113,41 @@ export function AutoView({ studio }: { studio: Studio }) {
   // basso all'alto della corsia), così un build del filtro si incolla anche sul volume o su un send; sono sempre a
   // battiti, quindi si copia con una griglia e si incolla con l'altra. sel è in colonne.
   const [sel, setSel] = useState<{ a: number; b: number } | null>(null);
-  const [clip, setClip] = useState<(number | null)[] | null>(null);
+  // u = i valori in 0–1 battito per battito, c = le curve dei tratti (battiti dall'inizio del tratto copiato)
+  const [clip, setClip] = useState<{ u: (number | null)[]; c: Record<number, number> } | null>(null);
   const selecting = useRef(false);
   const lo = sel ? Math.min(sel.a, sel.b) : -1;
   const hi = sel ? Math.max(sel.a, sel.b) : -1;
   const toU = (v: number) => (v - autoMin) / (1 - autoMin);
   const fromU = (u: number) => Math.round((autoMin + u * (1 - autoMin)) * 100) / 100;
-  const selected = () =>
-    Array.from({ length: (hi - lo + 1) * span }, (_, i) => {
+  const selected = () => {
+    const u = Array.from({ length: (hi - lo + 1) * span }, (_, i) => {
       const v = lane?.[lo * span + i] ?? null;
       return v === null ? null : toU(v);
     });
+    const c: Record<number, number> = {};
+    u.forEach((_, i) => curve?.[lo * span + i] !== undefined && (c[i] = curve[lo * span + i]));
+    return { u, c };
+  };
   const copy = () => sel && setClip(selected());
   const pasteAt = (at: number, what = clip) => {
     if (!what || at >= units) return;
-    setPoints(what.map((u, i) => [at * span + i, u === null ? null : fromU(u)]), "start");
-    setSel({ a: at, b: Math.min(units - 1, at + Math.ceil(what.length / span) - 1) });
+    const from = at * span;
+    setPoints(
+      what.u.map((u, i) => [from + i, u === null ? null : fromU(u)]),
+      "start",
+      what.u.map((_, i) => [from + i, what.c[i] ?? null]),
+    );
+    setSel({ a: at, b: Math.min(units - 1, at + Math.ceil(what.u.length / span) - 1) });
   };
+  // Curva: i tratti che partono da un punto delle colonne selezionate (e hanno un punto dopo)
+  const segs = sel
+    ? Array.from({ length: (hi - lo + 1) * span }, (_, i) => lo * span + i).filter(
+        (i) => lane?.[i] != null && !!lane?.slice(i + 1).some((x) => x !== null),
+      )
+    : [];
+  const segCurve = segs.length ? (curve?.[segs[0]] ?? 0) : 0;
+  const curveWord = (k: number) => (Math.abs(k) < 0.01 ? "dritta" : k > 0 ? "lenta, poi sale di colpo" : "veloce, poi si assesta");
   const duplicate = () => {
     if (!sel) return;
     const what = selected();
@@ -304,6 +324,24 @@ export function AutoView({ studio }: { studio: Studio }) {
               Duplica
             </button>
           </div>
+          {sel && (
+            <label className="hw-auto-curva" title="La forma del tratto tra un punto e il successivo, come la tensione nelle automation clip di FL. Doppio clic: dritta">
+              <span className="hw-label">Curva</span>
+              <input
+                type="range"
+                min={-1}
+                max={1}
+                step={0.05}
+                value={segCurve}
+                disabled={!segs.length}
+                aria-label="Curva dei tratti selezionati"
+                aria-valuetext={curveWord(segCurve)}
+                onChange={(e) => setCurve(segs, Number(e.target.value))}
+                onDoubleClick={() => setCurve(segs, 0)}
+              />
+              <span className="hw-value">{segs.length ? curveWord(segCurve) : "nessun tratto"}</span>
+            </label>
+          )}
           <button type="button" className="hw-btn hw-btn--small" disabled={!lane} onClick={clearLane}>
             Cancella
           </button>
@@ -333,10 +371,11 @@ export function AutoView({ studio }: { studio: Studio }) {
           {lane && (
             <polyline
               // ogni battito al centro della sua colonna (con le Battute il primo battito sta al centro della battuta)
-              points={Array.from({ length: beats + 2 }, (_, k) => {
-                const i = Math.max(0, Math.min(beats - 1, k - 1));
-                const v = laneValue(lane, i / AUTO_RES, autoBase);
-                const x = k === 0 ? 0 : k === beats + 1 ? beats : Math.min(beats, i + span / 2);
+              // quattro campioni per battito, così si vede la curva
+              points={Array.from({ length: beats * 4 + 2 }, (_, k) => {
+                const i = Math.max(0, Math.min(beats - 1, (k - 1) / 4));
+                const v = laneValue(lane, i / AUTO_RES, autoBase, curve);
+                const x = k === 0 ? 0 : k === beats * 4 + 1 ? beats : Math.min(beats, i + span / 2);
                 return `${x},${full ? 2 - 2 * v : 1 - v}`;
               }).join(" ")}
             />
@@ -365,7 +404,7 @@ export function AutoView({ studio }: { studio: Studio }) {
                 min={autoMin}
                 max={1}
                 step={full ? 0.01 : 0.02}
-                value={v ?? laneValue(lane, i / AUTO_RES, autoBase)}
+                value={v ?? laneValue(lane, i / AUTO_RES, autoBase, curve)}
                 aria-label={`${name[0].toUpperCase()}${name.slice(1)}: ${what} ${v === null ? "senza punto" : autoLabel(v)}`}
                 onChange={(e) => setPoint(i, Number(e.target.value))}
                 onDoubleClick={() => setPoints(Array.from({ length: span }, (_, j) => [i + j, null]))}
@@ -396,7 +435,7 @@ export function AutoView({ studio }: { studio: Studio }) {
         {sel && (
           <>
             {lo === hi ? `Selezionata la ${colName(lo)}` : `Selezionato dalla ${colName(lo)} alla ${colName(hi)}`}: Ctrl+C copia, poi
-            clic sul punto di arrivo e Ctrl+V; Ctrl+D ripete subito dopo, Canc toglie i punti, Esc deseleziona.{" "}
+            clic sul punto di arrivo e Ctrl+V; Ctrl+D ripete subito dopo, Canc toglie i punti, Esc deseleziona; Curva cambia la forma dei tratti che partono da qui.{" "}
           </>
         )}
         {tool && (

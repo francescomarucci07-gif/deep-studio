@@ -120,3 +120,27 @@ test("griglia Battiti: un punto dentro la battuta, si vede anche con le Battute,
   await expect(page.getByRole("button", { name: "Battiti", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect(err).toEqual([]);
 });
+
+test("curva tra i punti: il tratto selezionato parte lento e sale di colpo, Ctrl+Z lo rimette dritto", async ({ page }) => {
+  const err = errori(page);
+  await apri(page);
+  await vista(page, "Auto");
+  const f = (b: number) => page.locator(".hw-auto-fader").nth(b);
+  await f(0).fill("-0.8");
+  await f(4).fill("0");
+  const curva = page.getByRole("slider", { name: "Curva dei tratti selezionati" });
+  await expect(curva).toHaveCount(0); // compare solo con una selezione
+  // a metà del tratto dritto il filtro è a metà strada
+  expect(Number(await f(2).inputValue())).toBeCloseTo(-0.4, 1);
+  await page.getByRole("button", { name: "Seleziona la battuta 1", exact: true }).click();
+  await curva.fill("0.7");
+  await expect(curva).toHaveAttribute("aria-valuetext", "lenta, poi sale di colpo");
+  await expect.poll(async () => Number(await f(2).inputValue())).toBeLessThan(-0.6);
+  // i punti non si muovono: cambia solo la strada tra l'uno e l'altro
+  expect(Number(await f(0).inputValue())).toBe(-0.8);
+  expect(Number(await f(4).inputValue())).toBe(0);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+z");
+  await expect.poll(async () => Number(await f(2).inputValue())).toBeCloseTo(-0.4, 1);
+  expect(err).toEqual([]);
+});

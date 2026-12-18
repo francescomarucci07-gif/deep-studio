@@ -276,6 +276,17 @@ export const AUTO_TARGETS: AutoTarget[] = ["master", ...CHANNEL_IDS];
 export const MIX_TARGETS: MixTarget[] = [...AUTO_TARGETS, ...BUS_IDS];
 export type Lane = (number | null)[];
 export const AUTO_RES = 4; // punti per battuta: uno per battito
+// i quattro gruppi di corsie del progetto (filtro, volume, send, plugin)
+export const AUTO_GROUPS = ["automation", "volAuto", "sendAuto", "plugAuto"] as const;
+export type AutoGroup = (typeof AUTO_GROUPS)[number];
+// Curve (18 dic): la forma del tratto tra un punto e il successivo, da -1 (veloce all'inizio, poi si assesta) a 1 (lento
+// all'inizio, esplode alla fine); 0 = dritto e non si salva. Chiave "gruppo|corsia" (es. "automation|master"), dentro
+// { battito del punto da cui parte il tratto: curva }.
+export type Curves = Record<string, Record<number, number>>;
+export type LaneCurve = Record<number, number>;
+export const curveKey = (g: AutoGroup, k: string) => `${g}|${k}`;
+// t da 0 a 1 lungo il tratto → quanto del salto è già fatto
+export const curveShape = (t: number, k: number) => (k ? t ** (2 ** (k * 2.5)) : t);
 
 // Automazioni dei send (10 dic): una corsia per canale e per send, 0–1 come la manopola. Chiave "canale.send":
 // "clap.rev" (send di riverbero), "lead.dly" (send di delay), "chords.bus2" (send verso un bus).
@@ -498,6 +509,7 @@ export type Project = {
   sidechain: boolean; // il kick abbassa basso e accordi (o i canali di `sc`)
   sc?: Sidechain; // come abbassa il sidechain; manca = SC_DEFAULT (com'era prima del 15 dic)
   autoRes?: number; // punti di automazione per battuta: 4 (dal 16 dic, uno per battito); manca = 1, i progetti di prima
+  curves?: Curves; // la forma dei tratti tra i punti delle automazioni; manca = tutti dritti
   key?: Key; // la tonalità (scale.ts): illumina le note nel Roll e la usa il coach; manca = nessuna
   samples?: Partial<Record<SampleCh, SampleSlot>>; // i sample dei canali Sample (manca = canale vuoto)
   clips?: Clip[]; // le clip audio della Song (tracce Audio 1–4); manca = nessuna
@@ -611,12 +623,17 @@ export const isEmptyPattern = (p: Pattern) =>
   !Object.values(p.smp ?? {}).some((row) => row?.some(Boolean));
 
 // La posizione di un punto per chi legge: "5" = battuta 5 (primo battito), "5.3" = battuta 5, terzo battito
+// la curva del tratto che parte da quel punto, per chi legge: "~0.6" (dritto = niente)
+const curveTag = (p: Project, g: AutoGroup, k: string, i: number) => {
+  const c = laneCurve(p, g, k)?.[i];
+  return c ? `~${c > 0 ? "+" : ""}${c.toFixed(1)}` : "";
+};
 export const autoPos = (i: number) => (i % AUTO_RES ? `${Math.floor(i / AUTO_RES) + 1}.${(i % AUTO_RES) + 1}` : `${i / AUTO_RES + 1}`);
 
 // Valore di una corsia di automazione alla battuta "at" (anche con la virgola: 4.5 = metà della quinta).
 // Prima del primo punto vale "base", cioè la manopola del filtro: un build che parte alla battuta 9
 // non deve chiudere anche le battute 1–8. Tra due punti il valore scorre; dopo l'ultimo resta fermo.
-export function laneValue(lane: Lane | undefined, at: number, base: number): number {
+export function laneValue(lane: Lane | undefined, at: number, base: number, curve?: LaneCurve): number {
   if (!lane) return base;
   const bar = at * AUTO_RES; // la corsia ha un punto per battito
   let prev = -1;
@@ -630,8 +647,10 @@ export function laneValue(lane: Lane | undefined, at: number, base: number): num
   if (next < 0 || next === prev) return lane[prev] as number;
   const a = lane[prev] as number;
   const b = lane[next] as number;
-  return a + ((b - a) * (bar - prev)) / (next - prev);
+  return a + (b - a) * curveShape((bar - prev) / (next - prev), curve?.[prev] ?? 0);
 }
+// la curva di una corsia (undefined = tutti i tratti dritti)
+export const laneCurve = (p: Project, g: AutoGroup, k: string): LaneCurve | undefined => p.curves?.[curveKey(g, k)];
 
 // Il filtro DJ in frequenze: passa-basso da 20 kHz (aperto) a 200 Hz, passa-alto da 10 Hz a 4 kHz
 export function filterFreqs(v: number) {
@@ -668,9 +687,7 @@ export function songSize(n: number) {
 
 // Le automazioni di un tratto della canzone (copia e incolla nella Song con "+ Automazioni"): per ogni gruppo di corsie
 // (filtro, volume, send, plugin) le corsie che hanno almeno un punto nelle battute lo…hi, tagliate a quei battiti.
-const AUTO_GROUPS = ["automation", "volAuto", "sendAuto", "plugAuto"] as const;
-type AutoGroup = (typeof AUTO_GROUPS)[number];
-export type AutoClip = Partial<Record<AutoGroup, Record<string, Lane>>>;
+export type AutoClip = Partial<Record<AutoGroup, Record<string, Lane>>> & { curves?: Curves }; // curve: battiti dall'inizio del tratto
 const groupOf = (p: Project, g: AutoGroup) => p[g] as Record<string, Lane | undefined> | undefined;
 export function copyAuto(p: Project, lo: number, hi: number): AutoClip {
   const out: AutoClip = {};
@@ -678,10 +695,22 @@ export function copyAuto(p: Project, lo: number, hi: number): AutoClip {
     for (const [k, lane] of Object.entries(groupOf(p, g) ?? {})) {
       const part = (lane ?? []).slice(lo * AUTO_RES, (hi + 1) * AUTO_RES);
       while (part.length < (hi - lo + 1) * AUTO_RES) part.push(null);
-      if (part.some((v) => v !== null)) (out[g] ??= {})[k] = part;
+      if (!part.some((v) => v !== null)) continue;
+      (out[g] ??= {})[k] = part;
+      for (const [i, c] of Object.entries(laneCurve(p, g, k) ?? {})) {
+        const at = Number(i) - lo * AUTO_RES;
+        if (at >= 0 && at < part.length) ((out.curves ??= {})[curveKey(g, k)] ??= {})[at] = c;
+      }
     }
   }
   return out;
+}
+// toglie le curve dei battiti from…to-1 (di una corsia, o di tutte senza key)
+function dropCurves(p: Project, from: number, to: number, key?: string) {
+  for (const [ck, inner] of Object.entries(p.curves ?? {})) {
+    if (key && ck !== key) continue;
+    for (const i of Object.keys(inner)) if (Number(i) >= from && Number(i) < to) delete inner[Number(i)];
+  }
 }
 // Scrive le corsie copiate dalla battuta "at" (al posto dei punti che c'erano, anche dove la copia è vuota); le altre
 // corsie restano com'erano. La canzone deve essere già lunga abbastanza (resizeSong).
@@ -700,6 +729,9 @@ export function pasteAuto(p: Project, at: number, clip: AutoClip) {
         if (at * AUTO_RES + i < lane.length) lane[at * AUTO_RES + i] = v;
       });
       lanes[k] = lane;
+      const ck = curveKey(g, k);
+      dropCurves(p, at * AUTO_RES, at * AUTO_RES + part.length, ck);
+      for (const [i, c] of Object.entries(clip.curves?.[ck] ?? {})) ((p.curves ??= {})[ck] ??= {})[at * AUTO_RES + Number(i)] = c;
     }
   }
   dropEmptyLanes(p);
@@ -711,6 +743,7 @@ export function clearAuto(p: Project, lo: number, hi: number) {
       for (let i = lo * AUTO_RES; i < (hi + 1) * AUTO_RES && lane && i < lane.length; i++) lane[i] = null;
     }
   }
+  dropCurves(p, lo * AUTO_RES, (hi + 1) * AUTO_RES);
   dropEmptyLanes(p);
 }
 function dropEmptyLanes(p: Project) {
@@ -720,6 +753,7 @@ function dropEmptyLanes(p: Project) {
     for (const k of Object.keys(lanes)) if (!lanes[k]?.some((v) => v !== null)) delete lanes[k];
     if (g !== "automation" && g !== "volAuto" && !Object.keys(lanes).length) delete p[g];
   }
+  normCurves(p.curves, p); // via le curve rimaste senza tratto
 }
 
 // Allunga o accorcia la fila della canzone (e le corsie di automazione con lei)
@@ -997,7 +1031,7 @@ export function normalize(raw: unknown): Project {
   const inserts = Object.fromEntries(
     MIX_TARGETS.map((t) => [t, Array.from({ length: INSERT_SLOTS }, (_, i) => normalizeSlot(r.inserts?.[t]?.[i]))]),
   ) as Project["inserts"];
-  return fixBusRouting({
+  return normCurves(r.curves, fixBusRouting({
     version: 2,
     bpm: clamp(r.bpm, 60, 200, d.bpm),
     swing: clamp(r.swing, 0, 0.5, d.swing),
@@ -1061,7 +1095,28 @@ export function normalize(raw: unknown): Project {
         return [b, { name, volume: clamp(raw?.volume, 0, 1, def.volume), muted: raw?.muted === true, shown: raw?.shown === true || used, ...out }];
       }),
     ) as Project["buses"],
-  });
+  }));
+}
+
+// Le curve valgono solo su un punto che ha un punto dopo di sé nella stessa corsia (gli altri tratti non ci sono più)
+export function normCurves(raw: unknown, p: Project): Project {
+  delete p.curves;
+  if (!raw || typeof raw !== "object") return p;
+  const out: Curves = {};
+  for (const [key, inner] of Object.entries(raw as Record<string, unknown>)) {
+    const [g, k] = key.split("|");
+    if (!AUTO_GROUPS.includes(g as AutoGroup) || !k || !inner || typeof inner !== "object") continue;
+    const lane = (p[g as AutoGroup] as Record<string, Lane | undefined> | undefined)?.[k];
+    if (!lane) continue;
+    for (const [i, v] of Object.entries(inner as Record<string, unknown>)) {
+      const at = Number(i);
+      if (!Number.isInteger(at) || lane[at] == null || !lane.slice(at + 1).some((x) => x !== null)) continue;
+      if (typeof v !== "number" || !Number.isFinite(v) || Math.abs(v) < 0.01) continue;
+      (out[key] ??= {})[at] = Math.round(Math.max(-1, Math.min(1, v)) * 100) / 100;
+    }
+  }
+  if (Object.keys(out).length) p.curves = out;
+  return p;
 }
 
 // il bus finale in cui finisce b seguendo le uscite (null = c'è un giro chiuso)
@@ -1206,11 +1261,11 @@ export function describe(p: Project, title: string, editing: Slot) {
   const lanes = AUTO_TARGETS.filter((t) => p.automation[t]);
   lines.push(
     lanes.length
-      ? `Automazioni del filtro (solo i punti, battuta=valore, battuta.battito=valore se non è sul primo battito; tra due punti il valore scorre): ${lanes
+      ? `Automazioni del filtro (solo i punti, battuta=valore, battuta.battito=valore se non è sul primo battito; tra due punti il valore scorre dritto, o con la curva ~N scritta dopo il punto: ~+ lento poi di colpo, ~- veloce poi si assesta): ${lanes
           .map(
             (t) =>
               `${t}: ${(p.automation[t] as Lane)
-                .flatMap((v, i) => (v === null ? [] : [`${autoPos(i)}=${v.toFixed(2)}`]))
+                .flatMap((v, i) => (v === null ? [] : [`${autoPos(i)}=${v.toFixed(2)}${curveTag(p, "automation", t, i)}`]))
                 .join(" ")}`,
           )
           .join("; ")}`
@@ -1220,7 +1275,7 @@ export function describe(p: Project, title: string, editing: Slot) {
   lines.push(
     vols.length
       ? `Automazioni del volume (fader 0–1; bus: ${BUS_UNITY} = invariato; master: 1 = normale): ${vols
-          .map((t) => `${t}: ${(p.volAuto?.[t] as Lane).flatMap((v, i) => (v === null ? [] : [`${autoPos(i)}=${v.toFixed(2)}`])).join(" ")}`)
+          .map((t) => `${t}: ${(p.volAuto?.[t] as Lane).flatMap((v, i) => (v === null ? [] : [`${autoPos(i)}=${v.toFixed(2)}${curveTag(p, "volAuto", t, i)}`])).join(" ")}`)
           .join("; ")}`
       : "Automazioni del volume: nessuna.",
   );
@@ -1228,7 +1283,7 @@ export function describe(p: Project, title: string, editing: Slot) {
   if (sends.length)
     lines.push(
       `Automazioni dei send (0–1 come la manopola; canale.rev = send di riverbero, canale.dly = delay, canale.busN = send al bus): ${sends
-        .map((k) => `${k}: ${(p.sendAuto?.[k] as Lane).flatMap((v, i) => (v === null ? [] : [`${autoPos(i)}=${v.toFixed(2)}`])).join(" ")}`)
+        .map((k) => `${k}: ${(p.sendAuto?.[k] as Lane).flatMap((v, i) => (v === null ? [] : [`${autoPos(i)}=${v.toFixed(2)}${curveTag(p, "sendAuto", k, i)}`])).join(" ")}`)
         .join("; ")}`,
     );
   const plugs = (Object.keys(p.plugAuto ?? {}) as PlugKey[]).filter((k) => p.plugAuto?.[k] && parsePlugKey(k));
@@ -1237,7 +1292,7 @@ export function describe(p: Project, title: string, editing: Slot) {
       `Automazioni dei plugin (bersaglio:slot da 0:plugin:manopola; valori nell'unità della manopola): ${plugs
         .map((k) => {
           const q = parsePlugKey(k)!.param;
-          return `${k}: ${(p.plugAuto?.[k] as Lane).flatMap((v, i) => (v === null ? [] : [`${autoPos(i)}=${q.format(fromUnit(q, v))}`])).join(" ")}`;
+          return `${k}: ${(p.plugAuto?.[k] as Lane).flatMap((v, i) => (v === null ? [] : [`${autoPos(i)}=${q.format(fromUnit(q, v))}${curveTag(p, "plugAuto", k, i)}`])).join(" ")}`;
         })
         .join("; ")}`,
     );

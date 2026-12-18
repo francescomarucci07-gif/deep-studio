@@ -14,6 +14,7 @@ import {
   chordNotes,
   filterFreqs,
   laneValue,
+  laneCurve,
   AUTO_RES,
   parsePlugKey,
   plugAutomated,
@@ -72,7 +73,7 @@ const mtof = (m: number) => 440 * 2 ** ((m - 69) / 12);
 // Posizione nello stereo di ogni canale
 const PAN: Record<ChannelId, number> = { kick: 0, clap: 0, hat: 0.18, openhat: -0.15, perc: -0.28, tom: 0.22, shaker: 0.3, bass: 0, chords: 0, lead: 0.05, lead2: -0.12, smp1: 0, smp2: 0, smp3: 0, smp4: 0, aud1: 0, aud2: 0, aud3: 0, aud4: 0 };
 const DELAY_MAX = 0.6; // send del delay al massimo della manopola: oltre, l'eco copre il canale
-const PLUG_POINTS = 8; // punti per battuta nelle automazioni delle manopole dei plugin
+const PLUG_POINTS = 16; // punti per battuta nelle automazioni delle manopole dei plugin
 
 // Il filtro DJ: un passa-basso e un passa-alto in fila, mossi insieme da un solo valore -1…1
 type DjFilter = { lp: BiquadFilterNode; hp: BiquadFilterNode };
@@ -81,18 +82,22 @@ type DjFilter = { lp: BiquadFilterNode; hp: BiquadFilterNode };
 const HAT_FREQS = [205.3, 304.4, 369.6, 522.7, 540, 800];
 
 // Una battuta di automazione: dal valore di inizio battuta, una rampa dritta (o esponenziale, per le frequenze)
-// fino a ogni battito, perché la corsia ha un punto per battito (AUTO_RES). L'ultima rampa finisce 1 ms prima
+// fino a ogni sedicesimo (RAMP_POINTS): i punti sono sui battiti, ma con una curva il tratto non è dritto e va seguito
+// più fitto. L'ultima rampa finisce 1 ms prima
 // della battuta dopo: se finisse "esattamente" lì, per un arrotondamento a volte cadrebbe un soffio dopo, la
 // cancelScheduledValues della battuta dopo la cancellerebbe e il valore resterebbe fermo per tutta la battuta,
 // per poi saltare al cambio di pattern. Dopo l'ultima battuta della canzone il valore resta fermo.
+const RAMP_POINTS = 16;
 function rampBar(param: AudioParam, value: (bar: number) => number, bar: number, t: number, barDur: number, lastBar: number, exp: boolean) {
   param.cancelScheduledValues(t);
   param.setValueAtTime(value(bar), t);
   const end = bar + 1 <= lastBar;
-  for (let q = 1; q <= AUTO_RES; q++) {
-    const last = q === AUTO_RES;
-    const v = value(last ? (end ? bar + 0.999 : bar + (AUTO_RES - 1) / AUTO_RES) : bar + q / AUTO_RES);
-    const at = t + (q * barDur) / AUTO_RES - (last ? 0.001 : 0);
+  // nell'ultima battuta della canzone non si va verso un punto della battuta dopo: ci si ferma sull'ultimo battito
+  const stop = end ? bar + 0.999 : bar + (AUTO_RES - 1) / AUTO_RES;
+  for (let q = 1; q <= RAMP_POINTS; q++) {
+    const last = q === RAMP_POINTS;
+    const v = value(Math.min(stop, bar + q / RAMP_POINTS));
+    const at = t + (q * barDur) / RAMP_POINTS - (last ? 0.001 : 0);
     if (exp) param.exponentialRampToValueAtTime(v, at);
     else param.linearRampToValueAtTime(v, at);
   }
@@ -467,7 +472,8 @@ export class Graph {
         param = this.channels[target].gain;
         base = c.volume;
       }
-      rampBar(param, (x) => laneValue(lane, x, base) * scale, bar, t, barDur, lastBar, false);
+      const curve = laneCurve(p, "volAuto", target);
+      rampBar(param, (x) => laneValue(lane, x, base, curve) * scale, bar, t, barDur, lastBar, false);
     }
     // manopole dei plugin: 8 punti per battuta, uniti da rampe dritte (il plugin non sa fare curve programmate)
     for (const [key, lane] of Object.entries(p.plugAuto ?? {})) {
@@ -476,9 +482,10 @@ export class Graph {
       const inst = k && this.inserts[k.target]?.[k.slot];
       if (!k || !lane || !slot || slot.type !== k.type || !inst) continue;
       const base = toUnit(k.param, slot.params[k.param.id]);
+      const curve = laneCurve(p, "plugAuto", key);
       for (let j = 0; j <= PLUG_POINTS; j++) {
         const pos = j === PLUG_POINTS ? (bar + 1 <= lastBar ? bar + 0.999 : bar) : bar + j / PLUG_POINTS;
-        const v = fromUnit(k.param, laneValue(lane, pos, base));
+        const v = fromUnit(k.param, laneValue(lane, pos, base, curve));
         const at = { t: t + (j * barDur) / PLUG_POINTS - (j === PLUG_POINTS ? 0.001 : 0), jump: j === 0 };
         inst.set({ ...slot.params, [k.param.id]: v }, false, { bpm: p.bpm }, at);
       }
@@ -491,14 +498,16 @@ export class Graph {
         k.kind === "rev" ? this.sends[k.ch].reverb.gain : k.kind === "dly" ? this.sends[k.ch].delay.gain : this.busSend(k.ch, k.kind).gain;
       const scale = k.kind === "dly" ? DELAY_MAX : 1;
       const base = sendValue(p, k.ch, k.kind);
-      rampBar(param, (x) => laneValue(lane, x, base) * scale, bar, t, barDur, lastBar, false);
+      const curve = laneCurve(p, "sendAuto", key);
+      rampBar(param, (x) => laneValue(lane, x, base, curve) * scale, bar, t, barDur, lastBar, false);
     }
     for (const target of AUTO_TARGETS) {
       const lane = p.automation[target];
       if (!lane) continue;
       const base = target === "master" ? p.masterFilter : p.fx[target].filter;
       const f = this.filters[target];
-      const at = (x: number) => filterFreqs(laneValue(lane, x, base));
+      const curve = laneCurve(p, "automation", target);
+      const at = (x: number) => filterFreqs(laneValue(lane, x, base, curve));
       rampBar(f.lp.frequency, (x) => at(x).lowpass, bar, t, barDur, lastBar, true);
       rampBar(f.hp.frequency, (x) => at(x).highpass, bar, t, barDur, lastBar, true);
     }

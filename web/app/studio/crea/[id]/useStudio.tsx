@@ -11,6 +11,10 @@ import { INSERT_SLOTS, PLUGINS, pluginParams, type PluginSlot } from "@/lib/daw/
 import {
   AUTO_RES,
   AUTO_TARGETS,
+  type AutoGroup,
+  curveKey,
+  laneCurve,
+  normCurves,
   type AutoTarget,
   BASS_LOW,
   BEATS,
@@ -1275,20 +1279,48 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
   const setPoint = (b: number, v: number | null) => setPoints([[b, v]]);
   // b = il battito dall'inizio della canzone (battuta × AUTO_RES + battito). Più punti insieme (la matita). gesture: "start" = un passo di Annulla nuovo, "move" = resta nello stesso passo
   // anche se il trascinamento si ferma un momento: tutto il gesto si annulla con un Ctrl+Z
-  const setPoints = (pts: [number, number | null][], gesture?: "start" | "move") => {
+  // il gruppo e la chiave della corsia aperta (per le curve, che stanno in project.curves)
+  const laneGroup: AutoGroup = isPlug ? "plugAuto" : isSend ? "sendAuto" : isVol ? "volAuto" : "automation";
+  const laneId: string = isPlug ? (plugLaneKey ?? "") : isSend ? sendLaneKey : isVol ? volTarget : autoTarget;
+  const curve = laneCurve(project, laneGroup, laneId);
+  // curves: le curve da scrivere insieme ai punti (incolla nella pagina Auto), null = dritto
+  const setPoints = (pts: [number, number | null][], gesture?: "start" | "move", curves?: [number, number | null][]) => {
     if (isPlug && !plugLaneKey) return;
     if (gesture) lastEdit.current = gesture === "start" ? 0 : performance.now();
     update((p) => {
       const lanes = (isPlug ? (p.plugAuto ??= {}) : isSend ? (p.sendAuto ??= {}) : isVol ? (p.volAuto ??= {}) : p.automation) as Partial<
         Record<string, (number | null)[]>
       >;
-      const key = isPlug ? plugLaneKey! : isSend ? sendLaneKey : isVol ? volTarget : autoTarget;
+      const key = laneId;
       const l = lanes[key] ?? Array(p.song.length * AUTO_RES).fill(null); // un punto per battito
       for (const [b, v] of pts) if (b >= 0 && b < l.length) l[b] = v;
       if (l.some((x) => x !== null)) lanes[key] = l;
       else delete lanes[key];
       if (p.sendAuto && !Object.keys(p.sendAuto).length) delete p.sendAuto;
       if (p.plugAuto && !Object.keys(p.plugAuto).length) delete p.plugAuto;
+      if (curves) writeCurves(p, curves);
+      normCurves(p.curves, p); // le curve dei tratti che non ci sono più se ne vanno
+    });
+  };
+  const writeCurves = (p: Project, curves: [number, number | null][]) => {
+    const ck = curveKey(laneGroup, laneId);
+    const inner = ((p.curves ??= {})[ck] ??= {});
+    for (const [i, k] of curves) {
+      if (k === null || Math.abs(k) < 0.01) delete inner[i];
+      else inner[i] = Math.max(-1, Math.min(1, k));
+    }
+  };
+  // la curva dei tratti che partono dai battiti "at" (Annulla: i movimenti della manopola diventano un passo solo)
+  // la Curva è un passo di Annulla a sé: il trascinamento del cursore sì, i punti scritti appena prima no
+  const curving = useRef(0);
+  const setCurve = (at: number[], k: number) => {
+    if (isPlug && !plugLaneKey) return;
+    const now = performance.now();
+    if (now - curving.current > 450) lastEdit.current = 0;
+    curving.current = now;
+    update((p) => {
+      writeCurves(p, at.map((i) => [i, k]));
+      normCurves(p.curves, p);
     });
   };
   // durante il play la striscia dell'automazione segue la battuta che suona (solo in orizzontale)
@@ -1761,6 +1793,8 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     setNote,
     setPoint,
     setPoints,
+    curve,
+    setCurve,
     setProject,
     setReporting,
     setRoll,

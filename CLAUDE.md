@@ -498,6 +498,9 @@ ripristini sono sempre un passo a sé. Non si salva tra una visita e l'altra. ~~
   browser, gli stem e i MIDI vanno bene in FL. Unico appunto: le tracce MIDI vuote (Bass, Lead 2) → dal 9 dic il MIDI ha solo
   gli strumenti che suonano. **Seconda prova** (messaggio pronto il 16 dic, stesso file): tracce MIDI dei sample, Mix MP3, sidechain
   regolabile, automazioni con Matita e copia; da mandare all'amico.
+- **Controllo generale del 18 dic** (foto di ogni vista a 390 px, 1366×650 e 1920×1080 più misure automatiche di cosa esce dallo
+  schermo o dal suo riquadro): nessun errore in console; sistemati "● Registra" che usciva dal pulsante, "Limiter a riposo" tagliato nel
+  Master (ora va a capo), "Open hat" attaccato a S nel Beat, mixer del telefono a tre strisce per riga (era a due, ~1000 px più lungo).
 - Prodotto: ~~pagina delle segnalazioni nel sito~~ **fatta il 19 nov** (/studio/segnalazioni); ~~link di ascolto pubblico~~ **fatto il 20 nov**; ~~email di accesso con
   SMTP~~ **fatta il 25 nov** (Gmail dedicato deepstudio.app, password per le app solo in Supabase; guida in
   `docs/EMAIL-ACCESSO.md`; le prime email finiscono nello spam: "Non è spam"; più avanti dominio nostro + Resend); controllo generale dello studio (dal 14 nov).

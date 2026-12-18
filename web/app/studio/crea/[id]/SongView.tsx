@@ -137,6 +137,22 @@ export function SongView({ studio }: { studio: Studio }) {
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     selecting.current = true;
     setSel(e.shiftKey && sel ? { a: sel.a, b } : { a: b, b });
+    // la battuta sotto il dito (o il mouse) mentre si muove: non dipende da chi riceve gli eventi
+    const move = (ev: PointerEvent) => {
+      const cell = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>(".hw-bar-cell[data-bar]");
+      if (!selecting.current || !cell) return;
+      const to = Number(cell.dataset.bar);
+      setSel((x) => (x ? (x.b === to ? x : { a: x.a, b: to }) : { a: to, b: to }));
+    };
+    const up = () => {
+      selecting.current = false;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   };
   const barClick = (e: React.MouseEvent, b: number) => {
     if (selMode || e.ctrlKey || e.metaKey || e.shiftKey) return; // ha già selezionato in barDown

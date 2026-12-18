@@ -493,6 +493,8 @@ export function AutoView({ studio }: { studio: Studio }) {
                 aria-pressed={b >= lo && b <= hi}
                 aria-label={`Seleziona la ${name}`}
                 onPointerDown={(e) => {
+                  // col dito il browser tiene il tocco sul primo numero: lo libero, così gli altri sentono il dito che passa
+                  if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
                   selecting.current = true;
                   setSel(e.shiftKey && sel ? { a: sel.a, b } : { a: b, b });
                 }}

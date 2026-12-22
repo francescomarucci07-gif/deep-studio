@@ -1297,6 +1297,15 @@ ol.ds-led-row {
   border-radius: 3px;
   background: linear-gradient(180deg, var(--hw-knob-top) 0 45%, var(--ds-accent-strong) 45% 55%, var(--hw-knob-top) 55%);
 }
+/* frasi solo per gli schermi touch (come si fa col dito) */
+.hw-touch-only {
+  display: none;
+}
+@media (pointer: coarse) {
+  .hw-touch-only {
+    display: inline;
+  }
+}
 /* il fader e, solo sugli schermi touch, lo strato che lo rende relativo (components/hw/Fader.tsx) */
 .hw-fader-box {
   position: relative;

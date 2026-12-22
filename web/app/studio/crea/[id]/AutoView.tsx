@@ -570,6 +570,11 @@ export function AutoView({ studio }: { studio: Studio }) {
           </>
         )}{" "}
         Suona in <strong>Song</strong> e nell&apos;export.
+        <span className="hw-touch-only">
+          {" "}
+          Col dito: un tocco su una colonna mette il punto (scorrendo non cambi niente), con la <strong>Matita</strong> trascini, con
+          la <strong>Gomma</strong> togli.
+        </span>
       </p>
     </section>
   );

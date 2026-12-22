@@ -1,6 +1,7 @@
 "use client";
 
 // La pagina Mixer: canali, bus, master, routing e il rack dei plugin (insert).
+import { Fader } from "@/components/hw/Fader";
 import { Knob } from "@/components/hw/Knob";
 import {
   INSERT_SLOTS,
@@ -64,16 +65,7 @@ export function MixerView({ studio }: { studio: Studio }) {
               data-hit={hitNow(c) && !project.mixer[c].muted && (solo.length === 0 || solo.includes(c))}
               aria-hidden="true"
             />
-            <input
-              className="hw-fader"
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={project.mixer[c].volume}
-              aria-label={`Volume ${label}`}
-              onChange={(e) => setChannel(c, { volume: Number(e.target.value) })}
-            />
+            <Fader value={project.mixer[c].volume} label={`Volume ${label}`} onChange={(v) => setChannel(c, { volume: v })} />
             <span className="hw-value">{pct(project.mixer[c].volume)}</span>
             <div className="hw-strip-btns">
               <button
@@ -184,17 +176,12 @@ export function MixerView({ studio }: { studio: Studio }) {
                 data-hit={!bus.muted && [...inside, ...senders].some((c) => hitNow(c.id) && !project.mixer[c.id].muted)}
                 aria-hidden="true"
               />
-              <input
-                className="hw-fader"
-                type="range"
-                min={0}
-                max={1}
-                step={0.01}
+              <Fader
                 value={bus.volume}
-                aria-label={`Volume del bus ${bus.name}`}
+                label={`Volume del bus ${bus.name}`}
                 title="Doppio clic: volume invariato (0 dB)"
-                onDoubleClick={() => setBus(b, { volume: BUS_UNITY })}
-                onChange={(e) => setBus(b, { volume: Number(e.target.value) })}
+                onReset={() => setBus(b, { volume: BUS_UNITY })}
+                onChange={(v) => setBus(b, { volume: v })}
               />
               <span className="hw-value">{bus.volume <= 0.001 ? "−∞" : `${db > 0.05 ? "+" : ""}${db.toFixed(1)} dB`}</span>
               <div className="hw-strip-btns">

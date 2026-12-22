@@ -50,3 +50,32 @@ test("Song col dito: con ⬚ Seleziona il dito seleziona le battute e Filtro… 
   await expect(page.locator(".hw-auto-fader").nth(0)).toHaveValue("-0.84");
   expect(err).toEqual([]);
 });
+
+test("Auto senza strumento col dito: una strisciata scorre e non mette punti, un tocco sì; i cursori tornano com'erano se scorri", async ({ page }) => {
+  await apri(page);
+  const { trascina, tocca } = await dito(page);
+  await page.locator('[data-panel="auto"]').scrollIntoViewIfNeeded();
+  const punti = page.locator(".hw-auto-bar[data-point='true']");
+  const n0 = await punti.count();
+  const f = page.locator(".hw-auto-fader").nth(2);
+  let b = (await f.boundingBox())!;
+  const y0 = await page.evaluate(() => scrollY);
+  await trascina(b.x + b.width / 2, b.y + b.height - 6, b.x + b.width / 2, b.y + b.height - 156);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(y0 + 50);
+  expect(await punti.count()).toBe(n0);
+  // un tocco in alto sulla colonna: punto quasi al massimo
+  await f.scrollIntoViewIfNeeded();
+  b = (await f.boundingBox())!;
+  await tocca(b.x + b.width / 2, b.y + 6);
+  await expect(punti).toHaveCount(n0 + 1);
+  expect(Number(await f.inputValue())).toBeGreaterThan(0.8);
+  // un cursore orizzontale (la Curva del tratto): la strisciata verticale che parte da lì non lo cambia
+  await page.locator(".hw-auto-fader").nth(6).fill("0.5");
+  await page.getByRole("button", { name: "Seleziona la battuta 3", exact: true }).click();
+  const c = page.getByRole("slider", { name: "Curva dei tratti selezionati" });
+  await c.scrollIntoViewIfNeeded();
+  const k = (await c.boundingBox())!;
+  await trascina(k.x + k.width * 0.9, k.y + k.height / 2, k.x + k.width * 0.9, k.y + k.height / 2 - 150);
+  await page.waitForTimeout(200);
+  expect(Number(await c.inputValue())).toBe(0);
+});

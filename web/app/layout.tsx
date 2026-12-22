@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Chakra_Petch, Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
+import { CursoriDito } from "@/components/CursoriDito";
 import "./globals.css";
 
 // Font ospitati dal sito (next/font li scarica alla build), licenza OFL:
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="it" className={`${geist.variable} ${geistMono.variable} ${chakra.variable}`}>
       <body>
+        <CursoriDito />
         <div className="ds-shell">
           <header className="ds-header">
             <Link href="/" className="ds-brand">

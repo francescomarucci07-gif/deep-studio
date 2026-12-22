@@ -96,6 +96,7 @@ export function AutoView({ studio }: { studio: Studio }) {
     if (!full && Math.abs(v) < 0.05) v = 0; // il filtro si aggancia al centro (spento): così un build si riapre davvero
     return { b, v: Math.round(v * 100) / 100 };
   };
+  const tap = useRef<{ x: number; y: number } | null>(null);
   const draw = (x: number, y: number, gesture: "start" | "move") => {
     const at = pointAt(x, y);
     if (!at) return;
@@ -427,6 +428,23 @@ export function AutoView({ studio }: { studio: Studio }) {
         onPointerUp={() => (bend.current = null)}
         onPointerCancel={() => (bend.current = null)}
       >
+        {!tool && (
+          // col dito, senza strumento: un tocco mette il punto, una strisciata scorre la pagina (lo strato c'è solo sugli
+          // schermi touch, sopra i cursori; prima scorrendo la pagina Auto il dito metteva punti)
+          <div
+            className="hw-auto-tap"
+            aria-hidden="true"
+            onPointerDown={(e) => (tap.current = { x: e.clientX, y: e.clientY })}
+            onPointerUp={(e) => {
+              const t = tap.current;
+              tap.current = null;
+              if (!t || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) return;
+              draw(e.clientX, e.clientY, "start");
+              last.current = null;
+            }}
+            onPointerCancel={() => (tap.current = null)}
+          />
+        )}
         {tool && (
           <div
             className="hw-auto-draw"

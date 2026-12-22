@@ -31,6 +31,9 @@ export function Tour({
   const [rect, setRect] = useState<Rect | null>(null);
   const [voiceOn, setVoiceOn] = useState(true);
   const step = TOUR[i];
+  // "tappa N di M" conta solo le tappe di questo schermo (sul telefono niente pagine, sul computer niente dito)
+  const visible = typeof window === "undefined" ? TOUR : TOUR.filter(shown);
+  const count = { pos: Math.max(1, visible.indexOf(step) + 1), total: visible.length };
   const last = i === TOUR.length - 1;
 
   // la vista giusta per la tappa, poi la parte da evidenziare portata sullo schermo
@@ -102,7 +105,7 @@ export function Tour({
       )}
       <div className="ds-tour-card" role="dialog" aria-modal="false" aria-labelledby="ds-tour-title" style={cardPlace(rect)}>
         <div className="ds-tour-head">
-          <span className="ds-tour-who">Coach · tappa {i + 1} di {TOUR.length}</span>
+          <span className="ds-tour-who">Coach · tappa {count.pos} di {count.total}</span>
           <button type="button" className="ds-tour-x" aria-label="Chiudi il tour" onClick={close}>
             ✕
           </button>
@@ -112,8 +115,8 @@ export function Tour({
         </h2>
         <p className="ds-tour-text">{step.text}</p>
         <div className="ds-tour-dots" aria-hidden="true">
-          {TOUR.map((_, n) => (
-            <span key={n} data-on={n === i} />
+          {visible.map((t) => (
+            <span key={t.title} data-on={t === step} />
           ))}
         </div>
         <div className="ds-tour-actions">
@@ -152,7 +155,8 @@ export function Tour({
 
 // la tappa vale su questo schermo? (stessa soglia della console a pagine)
 function shown(s: Step) {
-  return !s.wide || window.matchMedia("(min-width: 1000px)").matches;
+  const wide = window.matchMedia("(min-width: 1000px)").matches;
+  return s.wide ? wide : s.narrow ? !wide : true;
 }
 
 // la voce scelta per il coach (stessa scelta della chat), se c'è

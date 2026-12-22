@@ -123,7 +123,9 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   Beat, Roll, Song, Mixer, Auto (`Daw.tsx`).
 - **Tour guidato** (`web/app/studio/crea/[id]/Tour.tsx`): 18 tappe (dal 2 dic anche "I tuoi suoni", dal 16 dic "Il sidechain" sul pannello ▾, `.hw-sc`; dal 18 dic "Le automazioni" racconta Matita, Battiti, Forma e Curva) scritte a mano (`TOUR`; aggiornate il 24 nov con Pat/Song,
   tom/shaker, Lead 2, La scala, + Nuovo bus e Send, Link di ascolto, Ti ascolto mentre suoni, Segnala), evidenzia la parte
-  dello studio e apre la vista giusta; parte da solo la prima volta (`user_metadata.tour_done` nell'account,
+  dello studio e apre la vista giusta; dal 22 dic 19 tappe nella lista, 18 per schermo: "Lo studio è a pagine" solo sul computer (`wide`),
+  **"Lo studio col dito"** solo sul telefono (`narrow`: scorrere sulle griglie, tocco nel Roll, fader dal cappuccio, tocco e Matita in Auto);
+  "tappa N di M" e i puntini contano solo le tappe di quello schermo; parte da solo la prima volta (`user_metadata.tour_done` nell'account,
   più `ds-tour-visto` nel browser), pulsante Tutorial per rivederlo; voce del coach se accesa. Su telefono salta
   le tappe `wide`. Il pulsante si chiama **Impara** (ex Tutorial): apre il tour e le lezioni.
 - **Lezioni guidate** (`lib/daw/lessons.ts` = testi e controlli, `Lezioni.tsx` = menu Impara e scheda in basso):

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { TOUR } from "../../lib/daw/tour";
 import { apri, errori } from "./aiuto";
 
-for (const [w, h, tappe] of [[1366, 650, 18], [390, 844, 17]] as const) {
+for (const [w, h, tappe] of [[1366, 650, 18], [390, 844, 18]] as const) {
   test(`tour a ${w}x${h}: parte da solo, ${tappe} tappe dentro lo schermo, poi non riparte`, async ({ page }) => {
     const err = errori(page);
     await page.setViewportSize({ width: w, height: h });
@@ -18,7 +18,11 @@ for (const [w, h, tappe] of [[1366, 650, 18], [390, 844, 17]] as const) {
       const chi = card.locator(".ds-tour-who");
       await expect(chi).not.toHaveText(prima);
       prima = ((await chi.textContent()) ?? "").trim();
-      const k = Number(/tappa (\d+)/i.exec(prima)![1]) - 1;
+      expect(prima).toContain(`tappa ${n + 1} di ${tappe}`);
+      const titolo = ((await card.locator(".ds-tour-title").textContent()) ?? "").trim();
+      const k = TOUR.findIndex((t) => t.title === titolo);
+      expect(!!TOUR[k].wide && w < 1000, `${titolo}: solo sul computer`).toBe(false);
+      expect(!!TOUR[k].narrow && w >= 1000, `${titolo}: solo sul telefono`).toBe(false);
       if (TOUR[k].view) await expect(stage).toHaveAttribute("data-view", TOUR[k].view!);
       const b = (await card.boundingBox())!;
       expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= w + 1 && b.y + b.height <= h + 1, `tappa ${n + 1} dentro lo schermo`).toBe(true);

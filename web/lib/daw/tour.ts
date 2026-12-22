@@ -9,6 +9,7 @@ export type TourStep = {
   view?: TourView; // la vista da aprire prima di mostrare la tappa
   coach?: boolean; // apre il pannello del coach
   wide?: boolean; // solo sul computer (le pagine non ci sono sul telefono)
+  narrow?: boolean; // solo sul telefono (come si usa lo studio col dito)
 };
 
 export const TOUR: TourStep[] = [
@@ -28,6 +29,11 @@ export const TOUR: TourStep[] = [
     target: ".hw-views-tabs",
     view: "beat",
     wide: true,
+  },
+  {
+    title: "Lo studio col dito",
+    text: "Sul telefono le pagine sono una sotto l'altra: Beat, Roll, Song, Mixer e Auto. Scorri pure con il dito anche sopra le griglie, non cambi niente per sbaglio. Nel Roll un tocco mette o toglie una nota, e trascinando di lato la allunghi. I fader del Mixer si prendono dal cappuccio e salgono di quanto muovi il dito. In Auto un tocco mette un punto; per disegnare trascinando scegli la Matita.",
+    narrow: true,
   },
   {
     title: "Il beat",

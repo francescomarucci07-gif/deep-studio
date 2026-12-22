@@ -59,7 +59,7 @@ export function BeatView({ studio }: { studio: Studio }) {
           {barControls}
           <button
             type="button"
-            className="hw-btn hw-btn--small"
+            className="hw-btn hw-btn--small hw-vel-btn"
             aria-pressed={velMode}
             title="Velocity: la forza di ogni colpo e nota. Acceso: trascina su e giù sui colpi (80% = normale, 100% = accento)"
             onClick={() => {

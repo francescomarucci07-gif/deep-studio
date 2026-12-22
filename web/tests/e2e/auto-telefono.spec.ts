@@ -1,25 +1,14 @@
 // Il dito sul telefono (eventi touch veri di Chromium): Matita, ◠ Curva e selezione sui numeri in Auto, selezione nella Song.
 // La pagina non deve scorrere mentre disegni, e il dito che passa sui numeri deve allungare la selezione come il mouse.
-import { expect, test, type Page } from "@playwright/test";
-import { apri, errori } from "./aiuto";
+import { expect, test } from "@playwright/test";
+import { apri, centro, dito, errori } from "./aiuto";
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
-
-async function dito(page: Page) {
-  const cdp = await page.context().newCDPSession(page);
-  return async (x0: number, y0: number, x1: number, y1: number) => {
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x0, y: y0 }] });
-    for (let i = 1; i <= 8; i++)
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0 + ((x1 - x0) * i) / 8, y: y0 + ((y1 - y0) * i) / 8 }] });
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  };
-}
-const centro = (b: { x: number; y: number; width: number; height: number }) => [b.x + b.width / 2, b.y + b.height / 2] as const;
 
 test("Auto col dito: la Matita disegna, ◠ Curva piega, i numeri si selezionano trascinando; la pagina resta ferma", async ({ page }) => {
   const err = errori(page);
   await apri(page);
-  const trascina = await dito(page);
+  const { trascina } = await dito(page);
   await page.locator('[data-panel="auto"]').scrollIntoViewIfNeeded();
   const f = (b: number) => page.locator(".hw-auto-fader").nth(b);
   const box = async (b: number) => (await f(b).boundingBox())!;
@@ -51,7 +40,7 @@ test("Auto col dito: la Matita disegna, ◠ Curva piega, i numeri si selezionano
 test("Song col dito: con ⬚ Seleziona il dito seleziona le battute e Filtro… mette il build", async ({ page }) => {
   const err = errori(page);
   await apri(page);
-  const trascina = await dito(page);
+  const { trascina } = await dito(page);
   await page.locator('[data-panel="song"]').scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: "⬚ Seleziona" }).click();
   const bar = (b: number) => page.locator(`.hw-bar-cell[data-bar="${b}"] .hw-bar`);

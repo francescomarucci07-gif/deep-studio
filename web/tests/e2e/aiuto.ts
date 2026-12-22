@@ -128,3 +128,21 @@ export function attacco(b: Buffer) {
   for (let k = i + 8, n = 0; k + 2 < b.length; k += 3 * ch, n++) if (Math.abs(b.readIntLE(k, 3)) > 0.05 * 0x7fffff) return n;
   return -1;
 }
+
+// il dito sul telefono: eventi touch veri di Chromium (servono hasTouch e isMobile nel test). trascina(da, a) in 8 passi;
+// tocca(x, y) = appoggia e alza.
+export async function dito(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  const trascina = async (x0: number, y0: number, x1: number, y1: number) => {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x0, y: y0 }] });
+    for (let i = 1; i <= 8; i++)
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0 + ((x1 - x0) * i) / 8, y: y0 + ((y1 - y0) * i) / 8 }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  const tocca = async (x: number, y: number) => {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  return { trascina, tocca };
+}
+export const centro = (b: { x: number; y: number; width: number; height: number }) => [b.x + b.width / 2, b.y + b.height / 2] as const;

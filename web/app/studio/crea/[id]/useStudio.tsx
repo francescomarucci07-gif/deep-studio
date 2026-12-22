@@ -1038,14 +1038,16 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
   // premi su una nota e trascini = la allunghi o accorci; un clic senza trascinare su una nota = la togli.
   // La nota nuova prende la lunghezza dell'ultima che hai disegnato (il "pennello").
   const brushLen = useRef(1);
-  const drag = useRef<{ r: RollId; note: number; start: number; len: number; existed: boolean; moved: boolean } | null>(null);
+  const drag = useRef<{ r: RollId; note: number; start: number; len: number; existed: boolean; moved: boolean; touch?: boolean } | null>(null);
   // Selezione nel Roll (come FL): Ctrl o Shift + trascina = riquadro; poi frecce, Canc, Ctrl+C/X/V/D (vedi rollKey).
   // Le note selezionate sono "step:nota" (lo step dall'inizio del pattern).
   const [sel, setSel] = useState<Set<string>>(new Set());
   const box = useRef<{ s0: number; n0: number } | null>(null);
+  // col dito: la nota nuova nasce solo quando il gesto è chiaro (alzi il dito o trascini di lato), non se stai scorrendo la pagina
+  const pending = useRef<{ r: RollId; note: number; start: number } | null>(null);
   const clip = useRef<{ r: RollId; items: { s: number; n: number; len: number; vel?: number }[] } | null>(null);
   useEffect(() => setSel(new Set()), [editing, roll]);
-  const rollDown = (r: RollId, i: number, note: number, e?: { ctrlKey: boolean; shiftKey: boolean; metaKey: boolean }) => {
+  const rollDown = (r: RollId, i: number, note: number, e?: { ctrlKey: boolean; shiftKey: boolean; metaKey: boolean; pointerType?: string }) => {
     if (e && (e.ctrlKey || e.shiftKey || e.metaKey)) {
       box.current = { s0: i, n0: note };
       setSel(boxSel(r, i, note, i, note));
@@ -1054,11 +1056,19 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     if (sel.size) setSel(new Set()); // un clic normale toglie la selezione, come in FL
     const at = noteAt(r, i, note);
     if (at >= 0) {
-      drag.current = { r, note, start: at, len: noteLen(pat, r, at, note), existed: true, moved: false };
+      drag.current = { r, note, start: at, len: noteLen(pat, r, at, note), existed: true, moved: false, touch: e?.pointerType === "touch" };
       return;
     }
     if (isLeadInst(r) && pat[r][i].length >= LEAD_VOICES) return;
-    const len = Math.min(brushLen.current, maxLen(pat, r, i, note));
+    if (e?.pointerType === "touch") {
+      pending.current = { r, note, start: i };
+      return;
+    }
+    startNote(r, i, note);
+  };
+  const startNote = (r: RollId, i: number, note: number) => {
+    const cur = projectRef.current.patterns[playbackRef.current.editing];
+    const len = Math.min(brushLen.current, maxLen(cur, r, i, note));
     update((p) => putNote(p, r, i, note, len));
     if (!playing) void engine().preview(r, { note });
     drag.current = { r, note, start: i, len, existed: false, moved: false };
@@ -1083,10 +1093,21 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
         if (cell && r !== "chords") setSel(boxSel(r, box.current.s0, box.current.n0, Number(cell.dataset.step), Number(cell.dataset.note)));
         return;
       }
+      const w = pending.current;
+      if (w) {
+        // il dito si è spostato di lato su un altro step: è un disegno, la nota nasce e si allunga
+        const at = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>(".daw-roll [data-step]");
+        if (!at || Number(at.dataset.step) === w.start) return;
+        pending.current = null;
+        startNote(w.r, w.start, w.note);
+      }
       const d = drag.current;
       if (!d) return;
       const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>(".daw-roll [data-step]");
       if (!cell) return;
+      // col dito, finché non hai trascinato di lato, conta solo la riga della nota: salendo per scorrere la pagina il dito
+      // passa sulle celle della stessa colonna e la nota si accorcerebbe prima che il browser annulli il tocco
+      if (d.touch && !d.moved && cell.dataset.note !== String(d.note)) return;
       const col = Number(cell.dataset.step);
       const cur = projectRef.current.patterns[playbackRef.current.editing];
       const len = Math.max(1, Math.min(col - d.start + 1, maxLen(cur, d.r, d.start, d.note)));
@@ -1097,21 +1118,30 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     };
     const up = () => {
       box.current = null;
+      const w = pending.current;
+      pending.current = null;
+      if (w) startNote(w.r, w.start, w.note); // un tocco senza scorrere: la nota
       const d = drag.current;
       drag.current = null;
       if (!d) return;
       if (d.existed && !d.moved) update((p) => dropNote(p, d.r, d.start, d.note));
       else brushLen.current = d.len;
     };
+    // il browser annulla il tocco quando il dito scorre la pagina: niente nota nuova e niente nota tolta
+    const cancel = () => {
+      box.current = null;
+      pending.current = null;
+      drag.current = null;
+    };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
+    window.addEventListener("pointercancel", cancel);
     return () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
+      window.removeEventListener("pointercancel", cancel);
     };
-  }, [update]);
+  });
 
   // Le operazioni sulla selezione del Roll. Le note si tolgono e si rimettono nel posto nuovo: prima tutte le note,
   // poi le lunghezze (così una nota lunga non copre per sbaglio quella dopo). La velocity segue lo step.

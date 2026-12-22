@@ -2666,6 +2666,11 @@ ol.ds-led-row {
   background: color-mix(in srgb, var(--ds-text) 70%, transparent);
   pointer-events: none;
 }
+/* largo da subito quanto "Vel 100%": se si allargasse al primo tocco la fila andrebbe a capo e i colpi scenderebbero sotto il dito */
+.hw-vel-btn {
+  min-width: 8.6em;
+  justify-content: center;
+}
 .hw-key[data-velkey] {
   cursor: ns-resize;
   touch-action: none; /* sul telefono il dito trascina la barra, non la pagina */

@@ -1,14 +1,17 @@
 # Messaggio per l'amico che prova l'export in FL Studio
 
-## Seconda prova (16 dic 2026, aggiornata il 18 dic)
+## Seconda prova (16 dic 2026, aggiornata il 18 e il 25 dic)
 
 Da copiare su WhatsApp. La prima prova (6 dic, sotto) è andata bene; da allora sono cambiate cose che le prove automatiche
 controllano solo come file, non a orecchio dentro FL: le tracce MIDI dei sample, il Mix MP3, il sidechain regolabile e le
 automazioni (Matita, copia e incolla, e dal 18 dic curve, forme pronte, il menu Filtro della Song e il coach che le scrive).
+Dal 22 dic lo studio si usa meglio col dito: scorrere sul telefono non cambia più note, volumi o automazioni per sbaglio
+(punto 7).
 
 ---
 
-**Ciao! Mi rifai la prova dell'export in FL Studio? Ci sono un po' di cose nuove, una ventina di minuti.**
+**Ciao! Mi rifai la prova dell'export in FL Studio? Ci sono un po' di cose nuove, una ventina di minuti (più cinque sul
+telefono, se ti va).**
 
 1. Vai su **https://deep-studio-azure.vercel.app**, accedi e premi **Nuovo progetto → Deep house**.
 2. **Un tuo sample**: dalla pagina Il tuo studio apri **I miei sample** e carica un colpo breve (un vocal chop, uno stab, un
@@ -37,9 +40,17 @@ automazioni (Matita, copia e incolla, e dal 18 dic curve, forme pronte, il menu 
    - **Stem**: c'è un WAV col nome del tuo sample? Il basso negli stem pompa anche lui? Lo stem degli accordi pompa
      nelle battute 9–10?
 6. **Facoltativo, il coach**: apri **Coach** e scrivi "fammi un build del filtro prima del drop". Deve metterlo lui nella
-   pagina Auto: ti sembra al posto giusto?
-7. **Facoltativo, sul telefono**: apri lo stesso progetto dal telefono e prova a selezionare più battute trascinando col
-   dito (nella Song con ⬚ Seleziona, o sui numeri in Auto). Se ne seleziona solo una, dimmelo.
+   pagina Auto e dirti anche come farlo da solo (Seleziona + Filtro… nella Song): ti sembra al posto giusto?
+7. **Facoltativo, sul telefono** (apri lo stesso progetto dal telefono; la prima volta il tour ha una tappa "Lo studio col
+   dito"):
+   - **Scorri** tutta la pagina dall'alto in basso passando col dito sopra Beat, Roll, Mixer e Auto: non deve cambiare
+     niente (nessuna nota nuova, nessun volume che salta, nessun punto di automazione).
+   - **Roll**: un tocco mette una nota, un altro tocco la toglie, trascinando di lato la allunghi.
+   - **Beat**: premi **Vel** e trascina su e giù su un colpo del kick: cambia la forza senza che la griglia si sposti.
+   - **Mixer**: un fader si muove solo se lo prendi dal cappuccio (la tacchetta), e sale di quanto muovi il dito.
+   - **Auto**: un tocco su una colonna mette un punto; con **✎ Matita** disegni trascinando.
+   - **Song** con ⬚ Seleziona e i numeri in Auto: trascinando col dito si selezionano più battute.
+   Se qualcosa salta o non risponde, dimmelo.
 8. Scrivimi cosa non va (anche "il filtro parte troppo tardi" va benissimo), oppure usa **Segnala** dentro lo studio.
 
 ---

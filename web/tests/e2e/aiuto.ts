@@ -135,8 +135,13 @@ export async function dito(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   const trascina = async (x0: number, y0: number, x1: number, y1: number) => {
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x0, y: y0 }] });
-    for (let i = 1; i <= 8; i++)
+    // alla velocità di un dito (un movimento per fotogramma, una pausa prima di alzarlo): un trascinamento istantaneo per il
+    // browser è una spinta velocissima, e il tocco subito dopo serve solo a fermarla (niente clic), come sui telefoni veri
+    for (let i = 1; i <= 8; i++) {
+      await page.waitForTimeout(16);
       await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0 + ((x1 - x0) * i) / 8, y: y0 + ((y1 - y0) * i) / 8 }] });
+    }
+    await page.waitForTimeout(60);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   };
   const tocca = async (x: number, y: number) => {

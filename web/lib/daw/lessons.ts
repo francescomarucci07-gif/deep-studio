@@ -482,7 +482,7 @@ export const LESSONS: Lesson[] = [
         done: (c) => !!c.project.automation.master?.some((v, i) => v !== null && i % AUTO_RES !== 0),
       },
       {
-        text: "Le forme pronte: scegli Volume e il canale Chords, seleziona due battute dai numeri (clic sulla prima, Maiusc+clic sulla seconda) e nel menu Forma scegli Pompa.",
+        text: "Le forme pronte: scegli Volume e il canale Chords, seleziona due battute dai numeri (trascina dalla prima alla seconda, o clic sulla prima e Maiusc+clic sulla seconda) e nel menu Forma scegli Pompa.",
         hint: "Il volume scende sul battito e risale subito: è il pompaggio del sidechain disegnato a mano, utile quando vuoi far respirare un canale anche senza kick (in un break). Nel menu ci sono anche Build, Discesa, Onda e Taglio: provale, ogni scelta si annulla con Ctrl+Z.",
         view: "auto",
         done: (c) => Object.values(c.project.volAuto ?? {}).some((l) => dips(l) >= 2),

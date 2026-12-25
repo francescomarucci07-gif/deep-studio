@@ -137,7 +137,11 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   un plugin sul bus, il Send del clap; la settima dell'1 dic: Sub, Filter passa-alto su Chords e Lead, Compressore sul Bass, kick
   sopra il basso, dal 16 dic il sidechain regolato con ▾ (Quanto ≥ 90%, Durata ≥ 3,5 step, Bass e Chords), poi il Play; coach `crea-v33`); ogni passo ha
   (se `top: true`, la scheda sale in alto per non coprire i synth sotto il Roll: `data-top`)
-  istruzione, suggerimento e `done(ctx)` che guarda il progetto: quando è vero la lezione va avanti da sola. La prima
+  istruzione, suggerimento e `done(ctx)` che guarda il progetto: quando è vero la lezione va avanti da sola. **Col dito** (25 dic, `lezioni-telefono.spec.ts`: la lezione 10 tutta con eventi touch veri): sul telefono, quando un passo
+  cambia vista, la vista sale in cima allo schermo (`scrollIntoView` in `Lezioni.tsx`, sotto i 1000 px), sopra la scheda della lezione
+  (prima la griglia di Auto restava sotto la scheda e il dito toccava la scheda); il passo della Pompa dice anche "trascina dalla prima
+  alla seconda" (Maiusc sul telefono non c'è). `trascina` in `aiuto.ts` va alla velocità di un dito: un tocco entro ~0,15 s dalla fine
+  di un trascinamento Chrome non lo fa diventare clic (succede anche sui telefoni veri). La prima
   parte da un pattern vuoto. "Chiedi al coach" manda il passo nella chat. Lezioni finite in `ds-lezioni` (browser).
   Al primo login (`auth/callback`), se l'account non ha progetti e non ha visto il tour, si crea un progetto
   (`lib/daw/new-project.ts`) e si apre subito: il tour parte senza passare dalla pagina "Il tuo studio".

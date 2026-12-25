@@ -67,16 +67,26 @@ export function Lezioni({
 
   // a ogni passo: apro la pagina giusta e, se la voce è accesa, lo leggo
   const lastSpoken = useRef("");
+  const lastView = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!lesson || !active) {
       // chiusa la lezione: se il coach stava leggendo un passo, si ferma
       if (lastSpoken.current) stopSpeaking();
       lastSpoken.current = "";
+      lastView.current = undefined;
       return;
     }
     const text = finished ? lesson.outro : step?.text;
     if (step?.view) onView(step.view);
     if (step?.roll) onRoll(step.roll);
+    // sul telefono le viste sono una sotto l'altra: la vista del passo sale in cima allo schermo, sopra questa scheda
+    // (altrimenti restava sotto la scheda o fuori dallo schermo); solo quando il passo cambia vista
+    const where = step?.view && `${active.lesson}|${step.view}`;
+    if (step?.view && where !== lastView.current && !window.matchMedia("(min-width: 1000px)").matches) {
+      const v = step.view;
+      setTimeout(() => document.querySelector(`[data-panel="${v}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
+    }
+    if (where) lastView.current = where;
     if (text && voiceOn() && lastSpoken.current !== text) {
       lastSpoken.current = text;
       void speak(text, voiceId());

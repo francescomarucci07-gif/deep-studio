@@ -1,8 +1,9 @@
-// La lezione 10 (Le automazioni) tutta col dito, al telefono, con eventi touch veri: nessuna scorciatoia da tastiera, niente
+// Le lezioni col dito (il 26 dic le 10 lezioni sono state provate tutte così; qui le tre con gesti che le altre prove col
+// dito non coprono). La lezione 10 (Le automazioni) tutta col dito, al telefono, con eventi touch veri: nessuna scorciatoia da tastiera, niente
 // Maiusc; a ogni passo che cambia vista la pagina porta quella vista in cima, sopra la scheda della lezione (prima la
 // griglia di Auto restava sotto la scheda e il dito toccava la scheda).
-import { expect, test } from "@playwright/test";
-import { apri, centro, dito, errori } from "./aiuto";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { apri, centro, dito, errori, melodia } from "./aiuto";
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
@@ -99,5 +100,98 @@ test("lezione 10 col dito: Matita, Curva, Copia e Incolla, Battiti, Forma, coda 
   await tap(page.getByRole("button", { name: /Play/ }).first());
   await expect(page.locator(".ds-lesson")).toContainText("Lezione finita");
   await tap(page.getByRole("button", { name: /Stop/ }).first());
+  expect(err).toEqual([]);
+});
+
+// un tocco al centro di un elemento, dopo averlo portato sopra la scheda della lezione se ci finiva sotto (come scorrerebbe una persona)
+async function tocco(page: Page) {
+  const { tocca, trascina } = await dito(page);
+  const sopra = async (l: Locator) => {
+    await page.waitForTimeout(250);
+    await l.scrollIntoViewIfNeeded();
+    let b = (await l.boundingBox())!;
+    const card = await page.locator(".ds-lesson").boundingBox();
+    if (card && b.y + b.height > card.y) {
+      await page.evaluate((dy) => scrollBy(0, dy), b.y - 250);
+      await page.waitForTimeout(200);
+      b = (await l.boundingBox())!;
+    }
+    return b;
+  };
+  return {
+    tap: async (l: Locator) => {
+      await tocca(...centro(await sopra(l)));
+      await page.waitForTimeout(150);
+    },
+    giu: async (l: Locator, dx: number, dy: number) => {
+      const b = await sopra(l);
+      await trascina(...centro(b), b.x + b.width / 2 + dx, b.y + b.height / 2 + dy);
+    },
+  };
+}
+
+test("lezione 1 col dito: kick, clap e hat sugli step, Play, Swing con la manopola", async ({ page }) => {
+  const err = errori(page);
+  await apri(page);
+  const { tap, giu } = await tocco(page);
+  const titolo = page.locator(".ds-lesson .ds-lesson-title");
+  await page.getByRole("button", { name: "Impara", exact: true }).first().click();
+  await page.locator(".ds-learn-list button", { hasText: "Il primo groove" }).click();
+  const k = (d: string, i: number) => page.locator(`[data-panel="beat"] [data-row="${d}"] .hw-key`).nth(i);
+  for (const i of [0, 4, 8, 12]) await tap(k("kick", i));
+  await expect(titolo).toHaveText(/2\/5/);
+  for (const i of [4, 12]) await tap(k("clap", i));
+  await expect(titolo).toHaveText(/3\/5/);
+  for (const i of [2, 6, 10, 14]) await tap(k("hat", i));
+  await expect(titolo).toHaveText(/4\/5/);
+  await tap(page.getByRole("button", { name: /Play$/ }).first());
+  await expect(titolo).toHaveText(/5\/5/);
+  await tap(page.getByRole("button", { name: /Stop$/ }).first());
+  await giu(page.getByRole("slider", { name: "Swing" }), 0, -60);
+  await expect(page.locator(".ds-lesson")).toContainText("Lezione finita");
+  expect(err).toEqual([]);
+});
+
+test("lezione 8 col dito: + Sample, due colpi, il taglio sulla forma d'onda, Adatta al tempo, un effetto, Play", async ({ page }) => {
+  const err = errori(page);
+  const PATH = "00000000-0000-0000-0000-0000000000aa/11111111-1111-1111-1111-111111111111.wav";
+  await apri(page);
+  await page.route("**/rest/v1/samples*", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ id: "s1", nome: "Vox chop", durata: 1.5, path: PATH }]) }),
+  );
+  await page.route("**/storage/v1/object/sign/samples/**", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ signedURL: `/object/sign/samples/${PATH}?token=t` }) }),
+  );
+  await page.route(`**/storage/v1/object/sign/samples/${PATH}?token=t`, (r) => r.fulfill({ status: 200, contentType: "audio/wav", body: melodia([72, 76, 79], 0.5) }));
+  const { tap } = await tocco(page);
+  const titolo = page.locator(".ds-lesson .ds-lesson-title");
+  await page.getByRole("button", { name: "Impara", exact: true }).first().click();
+  await page.locator(".ds-learn-list button", { hasText: "Il tuo primo sample" }).click();
+  await tap(page.getByRole("button", { name: "+ Sample" }));
+  await tap(page.getByRole("dialog", { name: "Sample 1" }).getByRole("button", { name: /Vox chop/ }));
+  await expect(titolo).toHaveText(/2\/6/);
+  await tap(page.getByRole("dialog").getByRole("button", { name: "Chiudi" }));
+  const riga = page.locator('[data-panel="beat"] [data-row="smp1"]');
+  await tap(riga.getByRole("button", { name: "Vox chop step 3", exact: true }));
+  await tap(riga.getByRole("button", { name: "Vox chop step 11", exact: true }));
+  await expect(titolo).toHaveText(/3\/6/);
+  // il pannello del sample: il bordo destro della forma d'onda trascinato a metà col dito
+  await tap(riga.locator(".hw-seq-name"));
+  const onda = page.locator("canvas.ds-onda-sample");
+  await expect(onda).toBeVisible();
+  const b = (await onda.boundingBox())!;
+  const { trascina } = await dito(page);
+  await trascina(b.x + b.width - 2, b.y + b.height / 2, b.x + b.width / 2, b.y + b.height / 2);
+  await expect(page.getByRole("dialog")).toContainText(/Suona da 0,00 s a 0,7\d s/);
+  await expect(titolo).toHaveText(/4\/6/);
+  await tap(page.getByRole("dialog").getByRole("button", { name: /^½/ }));
+  await expect(titolo).toHaveText(/5\/6/);
+  await tap(page.getByRole("dialog").getByRole("button", { name: "Chiudi" }));
+  await tap(page.getByRole("button", { name: "Plugin di Vox chop", exact: true }));
+  await page.locator("#slot-0").selectOption("delay");
+  await expect(titolo).toHaveText(/6\/6/);
+  await tap(page.getByRole("button", { name: /Play$/ }).first());
+  await expect(page.locator(".ds-lesson")).toContainText("Lezione finita");
+  await tap(page.getByRole("button", { name: /Stop$/ }).first());
   expect(err).toEqual([]);
 });

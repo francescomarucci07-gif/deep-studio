@@ -141,7 +141,10 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   cambia vista, la vista sale in cima allo schermo (`scrollIntoView` in `Lezioni.tsx`, sotto i 1000 px), sopra la scheda della lezione
   (prima la griglia di Auto restava sotto la scheda e il dito toccava la scheda); il passo della Pompa dice anche "trascina dalla prima
   alla seconda" (Maiusc sul telefono non c'è). `trascina` in `aiuto.ts` va alla velocità di un dito: un tocco entro ~0,15 s dalla fine
-  di un trascinamento Chrome non lo fa diventare clic (succede anche sui telefoni veri). La prima
+  di un trascinamento Chrome non lo fa diventare clic (succede anche sui telefoni veri). **Tutte le lezioni col dito** (26 dic): provate tutte e 10 a
+  390 px con tocchi veri (anche la 9 col microfono finto): si completano tutte, nessun passo bloccato; l'unico fastidio è che
+  qualche pulsante in basso nella vista (+ Sample) resta sotto la scheda finché non scorri un po'. Prove fisse per le lezioni 1, 8 e 10
+  in `lezioni-telefono.spec.ts` (le altre usano gesti già provati da `roll-`, `mixer-` e `auto-telefono.spec.ts`). La prima
   parte da un pattern vuoto. "Chiedi al coach" manda il passo nella chat. Lezioni finite in `ds-lezioni` (browser).
   Al primo login (`auth/callback`), se l'account non ha progetti e non ha visto il tour, si crea un progetto
   (`lib/daw/new-project.ts`) e si apre subito: il tour parte senza passare dalla pagina "Il tuo studio".

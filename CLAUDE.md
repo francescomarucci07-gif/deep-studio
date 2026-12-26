@@ -115,12 +115,12 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   `RollView`, `SongView`, `AutoView`, `MixerView`; ognuna riceve `studio` e prende solo quello che usa), `ui.ts`
   (costanti); pezzi di logica a sé: `useHistory.ts` (Annulla/Ripeti), `useMidi.tsx` (tastiera MIDI), `useExport.ts`
   (Mix WAV, stem, MIDI). Coach dello studio:
-  `/api/coach/crea` + `lib/coach/prompt-crea.ts`. **Coach sul telefono** (26 dic, `CoachVai.tsx`, `coach-telefono.spec.ts`): la chat sta in
-  fondo alla colonna (oltre 7000 px); il pulsante fisso **Coach ↓** (solo sotto i 1000 px, `.hw-coach-vai`) ci porta e, nella chat, diventa
-  **↑ Torna** (riporta allo scroll di prima); ogni domanda dallo studio (`ask`: Chiedi al coach, Parere, Ascolto, Consegna) fa scendere
-  da sola alla chat; il pulsante sale sopra le schede in basso e `--ds-sotto` (padding della `.console` e `scroll-margin-bottom` della
-  chat) tiene la chat sopra di loro; "Chiedi al coach" della lezione la riduce a pillola, e nella chat (`html[data-coach-qui]`) una
-  scheda `data-top` torna in basso. Il coach scrive nello studio con gli strumenti di
+  `/api/coach/crea` + `lib/coach/prompt-crea.ts`. **Telefono: barra e coach** (26 dic, `Salti.tsx`, `CoachVai.tsx`, `coach-telefono.spec.ts`): la colonna è lunga oltre 8000 px;
+  la barra **in cima** (`.hw-salti`, sticky, solo sotto i 1000 px) ha Beat, Roll, Song, Mixer, Auto e Coach: un tocco porta lì
+  (`scroll-margin-top` 52 px) e si accende la vista che guardi (IntersectionObserver). `CoachVai` non disegna niente: ogni domanda dallo
+  studio (`ask`: Chiedi al coach, Parere, Ascolto, Consegna) fa scendere alla chat; `--ds-sotto` (padding della `.console` e
+  `scroll-margin-bottom` della chat) la tiene sopra le schede fisse in basso; "Chiedi al coach" della lezione la riduce a pillola, e
+  nella chat (`html[data-coach-qui]`) una scheda `data-top` torna in basso. La tappa del tour "Lo studio col dito" nomina la barra. Il coach scrive nello studio con gli strumenti di
   `lib/daw/coach-tool.ts` (scrivi_pattern, scrivi_canzone, scrivi_effetti con i plugin); plugin degli insert in `lib/daw/plugins.ts`; streaming condiviso in `lib/coach/stream.ts`.
 - **Barra in alto** (23 nov): selettore **Pat/Song** accanto a Play (`.hw-pat-song`, come in FL), cambia modalità da ogni
   vista e va d'accordo con quello della Song; tra 1000 e 1500 px Versioni, Export e Parere sono solo icona (scritta nel

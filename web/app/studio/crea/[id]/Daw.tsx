@@ -9,6 +9,7 @@ import { Condividi } from "./Condividi";
 import { Consegna } from "./Consegna";
 import { Esercizio } from "./Esercizio";
 import { Lezioni } from "./Lezioni";
+import { Salti } from "./Salti";
 import { Segnala } from "./Segnala";
 import { Tour } from "./Tour";
 import { CHANNELS, VIEWS } from "./ui";
@@ -124,6 +125,7 @@ export function Daw(props: StudioProps) {
       />
       {/* ---- pannello superiore: marchio, display, trasporto, manopole ---- */}
       <TopBar studio={studio} />
+      <Salti />
 
       <div className="console-body">
         {/* ---- colonna sinistra: kit e pad ---- */}

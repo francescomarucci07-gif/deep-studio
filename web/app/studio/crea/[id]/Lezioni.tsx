@@ -231,7 +231,11 @@ export function Lezioni({
                     <button
                       type="button"
                       className="hw-btn hw-btn--small"
-                      onClick={() => onAsk(`Sono alla lezione "${lesson.title}", passo: ${step?.text} Come si fa?`)}
+                      onClick={() => {
+                        // sul telefono la pagina scende alla chat: la scheda si riduce a pillola per non coprire la risposta
+                        if (!window.matchMedia("(min-width: 1000px)").matches) setSmall(true);
+                        onAsk(`Sono alla lezione "${lesson.title}", passo: ${step?.text} Come si fa?`);
+                      }}
                     >
                       Chiedi al coach
                     </button>

@@ -3006,6 +3006,35 @@ ol.ds-led-row {
 }
 
 /* Il parere in tempo reale (Ascolto.tsx): l'avviso sta in basso a destra, sopra il coach, e non copre le lezioni */
+/* sul telefono: il pulsante che porta alla chat del coach (in fondo alla pagina) e riporta indietro */
+.hw-coach-vai {
+  display: none;
+}
+@media (max-width: 999px) {
+  .hw-coach-vai {
+    position: fixed;
+    right: 12px;
+    bottom: 14px;
+    z-index: 880;
+    display: inline-flex;
+    padding: 9px 14px;
+    border-color: color-mix(in srgb, var(--ds-accent) 60%, var(--hw-panel-edge));
+    border-radius: 999px;
+    background: var(--ds-surface-raised);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  }
+  /* --ds-sotto = schede fisse in basso + il pulsante (CoachVai): la chat si ferma sopra di loro */
+  .console {
+    padding-bottom: var(--ds-sotto, 64px);
+  }
+  .console-coach {
+    scroll-margin-bottom: var(--ds-sotto, 64px);
+  }
+  html[data-coach-qui] .ds-lesson[data-top="true"] {
+    top: auto;
+    bottom: 14px;
+  }
+}
 .ds-ascolto {
   position: fixed;
   right: 14px;

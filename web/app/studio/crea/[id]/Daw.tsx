@@ -4,6 +4,7 @@ import { CoachChat } from "@/components/CoachChat";
 import { VersionsPanel } from "@/components/hw/VersionsPanel";
 import { SLOTS, isEmptyPattern } from "@/lib/daw/project";
 import { Ascolto } from "./Ascolto";
+import { CoachVai } from "./CoachVai";
 import { Condividi } from "./Condividi";
 import { Consegna } from "./Consegna";
 import { Esercizio } from "./Esercizio";
@@ -289,6 +290,7 @@ export function Daw(props: StudioProps) {
         </div>
 
         {/* ---- colonna destra: il coach (sul computer si può chiudere) ---- */}
+        <CoachVai askId={ask?.id} />
         <aside className="console-coach">
           <CoachChat
             compact

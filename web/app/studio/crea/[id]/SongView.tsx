@@ -28,6 +28,7 @@ import { ClipOnda } from "./ClipOnda";
 import { RegistraAudio } from "./RegistraAudio";
 import { clock } from "./ui";
 import type { Studio } from "./useStudio";
+import { Spiega } from "./Spiega";
 
 export function SongView({ studio }: { studio: Studio }) {
   const {
@@ -411,7 +412,7 @@ export function SongView({ studio }: { studio: Studio }) {
           }}
         />
       )}
-      <p className="hw-hint">
+      <Spiega>
         Scegli il <strong>pennello</strong> (un pattern) e clicca le battute per metterlo; un clic su una battuta che ha
         già quel pattern la svuota. Clic sul <strong>numero</strong> di una battuta: la canzone parte da lì (▶) e a fine
         canzone torna lì; clic di nuovo per tornare alla 1. <strong>+4</strong> e <strong>+8</strong> allungano la canzone
@@ -425,7 +426,7 @@ export function SongView({ studio }: { studio: Studio }) {
         deseleziona. Con <strong>+ Automazioni</strong> acceso porta con sé anche filtro, volume, send e plugin di quelle battute
         (un build copiato con il suo filtro); spento, solo i pattern. Il menu <strong>Filtro…</strong> mette una forma pronta sul filtro del
         master delle battute selezionate: Build prima del drop, Discesa, Onda o Taglio sull&apos;ultimo battito (poi la ritocchi in Auto).
-      </p>
+      </Spiega>
     </section>
   );
 }

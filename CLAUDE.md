@@ -521,6 +521,9 @@ ripristini sono sempre un passo a sé. Non si salva tra una visita e l'altra. ~~
   Master (ora va a capo), "Open hat" attaccato a S nel Beat, mixer del telefono a tre strisce per riga (era a due, ~1000 px più lungo).
 - **Controllo generale del 22 dic** (stesso giro dopo le correzioni col dito): nessun errore in console, niente fuori dallo schermo o dai
   riquadri; la spiegazione sotto Auto sul telefono dice come si fa col dito (`.hw-touch-only`, visibile solo con `pointer: coarse`).
+- **Controllo generale del telefono del 27 dic** (dopo barra con ▶, coach e scheda della lezione): nessun errore in console, niente fuori
+  dallo schermo o dai riquadri; le spiegazioni lunghe sotto Song (458 px) e Auto (206 px) ora sono `Spiega.tsx`: sul telefono tre righe
+  e **Leggi tutto ▾** (80 px), sul computer intere.
 - Prodotto: ~~pagina delle segnalazioni nel sito~~ **fatta il 19 nov** (/studio/segnalazioni); ~~link di ascolto pubblico~~ **fatto il 20 nov**; ~~email di accesso con
   SMTP~~ **fatta il 25 nov** (Gmail dedicato deepstudio.app, password per le app solo in Supabase; guida in
   `docs/EMAIL-ACCESSO.md`; le prime email finiscono nello spam: "Non è spam"; più avanti dominio nostro + Resend); controllo generale dello studio (dal 14 nov).

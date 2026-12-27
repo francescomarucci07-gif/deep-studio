@@ -2903,6 +2903,19 @@ ol.ds-led-row {
   color: var(--hw-led-green) !important;
   font: 600 11px var(--ds-font-mono) !important;
 }
+/* Spiega.tsx: sul computer il testo è intero e il pulsante non c'è (sul telefono: media query più in basso) */
+.hw-spiega-altro {
+  display: none;
+  margin-top: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ds-accent-strong);
+  font: 600 11px var(--ds-font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
 /* la lezione in corso: in basso al centro, non blocca niente; si riduce a una pillola */
 .ds-lesson {
   position: fixed;
@@ -3082,6 +3095,16 @@ ol.ds-led-row {
   .ds-lesson .hw-btn--small {
     min-height: 30px;
     padding: 3px 9px;
+  }
+  /* le spiegazioni lunghe (Spiega.tsx): tre righe, poi Leggi tutto */
+  .hw-spiega[data-tutta="false"] .hw-hint {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  .hw-spiega .hw-spiega-altro {
+    display: inline-block;
   }
   .ds-lesson-hint {
     max-height: 25vh;

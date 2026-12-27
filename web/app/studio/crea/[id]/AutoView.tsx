@@ -23,6 +23,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { channelName, channelUsed } from "./ui";
 import type { Studio } from "./useStudio";
+import { Spiega } from "./Spiega";
 
 export function AutoView({ studio }: { studio: Studio }) {
   const {
@@ -529,7 +530,7 @@ export function AutoView({ studio }: { studio: Studio }) {
         })}
       </div>
       </div>
-      <p className="hw-hint">
+      <Spiega>
         {sel && (
           <>
             {lo === hi ? `Selezionata la ${colName(lo)}` : `Selezionato dalla ${colName(lo)} alla ${colName(hi)}`}: Ctrl+C copia, poi
@@ -575,7 +576,7 @@ export function AutoView({ studio }: { studio: Studio }) {
           Col dito: un tocco su una colonna mette il punto (scorrendo non cambi niente), con la <strong>Matita</strong> trascini, con
           la <strong>Gomma</strong> togli.
         </span>
-      </p>
+      </Spiega>
     </section>
   );
 }

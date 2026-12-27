@@ -66,8 +66,24 @@ test("Chiedi al coach della lezione scende alla risposta, la scheda diventa una 
   expect(err).toEqual([]);
 });
 
-test("sul computer la barra del telefono non c'è", async ({ page }) => {
+test("le spiegazioni lunghe di Song e Auto stanno su tre righe, Leggi tutto le apre", async ({ page }) => {
+  await apri(page);
+  const { tocca } = await dito(page);
+  for (const v of ["song", "auto"]) {
+    const s = page.locator(`[data-panel="${v}"] .hw-spiega`);
+    await s.scrollIntoViewIfNeeded();
+    const corta = (await s.boundingBox())!.height;
+    expect(corta).toBeLessThan(100);
+    await page.waitForTimeout(250);
+    await tocca(...centro((await s.getByRole("button", { name: /Leggi tutto/ }).boundingBox())!));
+    await expect(s.getByRole("button", { name: /Meno/ })).toBeVisible();
+    expect((await s.boundingBox())!.height).toBeGreaterThan(corta + 80);
+  }
+});
+
+test("sul computer la barra del telefono non c'è e le spiegazioni sono intere", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 650 });
   await apri(page);
   await expect(page.locator(".hw-salti")).toBeHidden();
+  await expect(page.locator(".hw-spiega-altro").first()).toBeHidden();
 });

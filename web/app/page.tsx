@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 const COSE = ["Beat e Roll", "Mixer con bus e plugin", "10 lezioni guidate", "Il coach ti ascolta mentre suoni", "Link di ascolto", "Export per FL Studio"];
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ account?: string }> }) {
+  const cancellato = (await searchParams).account === "cancellato";
   let loggedIn = false;
   if (hasSupabase()) {
     const supabase = await createClient();
@@ -18,6 +19,11 @@ export default async function Home() {
   return (
     <div className="ds-glow ds-home">
       <section className="ds-home-hero">
+        {cancellato && (
+          <p className="ds-message" role="status">
+            Il tuo account e tutto quello che c&apos;era dentro sono stati cancellati.
+          </p>
+        )}
         <p className="ds-home-kicker">House nel browser · con un coach</p>
         <h1 className="ds-home-title">Accendi lo studio.</h1>
         <p className="ds-home-lead">

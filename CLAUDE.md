@@ -56,7 +56,8 @@ db/         migrations/ 0001 init (tabelle, RLS, bucket, realtime), 0002 advisor
             0012 una copia per studente (projects.esercizio_id, esercizio_mia_copia), 0013 sample propri (bucket samples),
             0014 sample nei link (bucket samples-pubblici), 0015 sample in MP3 (5 min, 60 MB, WAV solo per il Pro),
             0016 consegne (lo studente manda la sua copia di un esercizio all'insegnante), 0017 risposta dell'insegnante,
-            0018 pulizia dei file delle consegne (l'insegnante cancella le cartelle delle consegne dei suoi esercizi)
+            0018 pulizia dei file delle consegne (l'insegnante cancella le cartelle delle consegne dei suoi esercizi),
+            0019 cancella_account() (l'utente cancella il proprio account; ADR-0006)
 web/        app Next.js 15 (login, studio, nuova analisi, stato job, privacy); design/tokens.css =
             unica fonte di colori e stili (palette "Neon morbido"; font Geist, Chakra Petch, Geist Mono
             caricati in app/layout.tsx con next/font). Collegamento a Supabase e Vercel: docs/DEPLOY.md
@@ -330,6 +331,11 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   `useInputMeter`) e servono anche a **I miei sample** e a **🎤 Audio** nel Roll: pulsante **🎚 Scheda audio** (la pagina non apre
   il microfono da sola; già aperto se hai scelto un ingresso). Lì registra `recordInput` (`audio-input.ts`: ingresso →
   `pickChannel` → `MediaStreamDestination` mono → `MediaRecorder`, `level()` per la barra mentre registri). Test `scheda-audio.spec.ts`.
+- **Cancella il mio account** (27 dic, `docs/ADR-0006-cancella-account.md`, migrazione 0019): sezione "Il tuo account" in fondo a Il tuo
+  studio (`app/studio/CancellaAccount.tsx`), si sblocca scrivendo CANCELLA. `deleteAccount` in `lib/account.ts`: `cleanProjectFiles` per
+  ogni progetto, poi le cartelle dell'utente in `samples` e `audio` (`removeFolder`, anche le sottocartelle), poi `cancella_account()`
+  (security definer, solo `auth.uid()`: il resto va via in cascade) e `signOut`; la home dice "account cancellato" (`?account=cancellato`).
+  Niente service role key. Prova `?p=account`, `account.spec.ts`. La Privacy lo nomina in "Cancellare tutto".
 - **Consumi del coach** (24 nov): pagina **/studio/consumi** (solo admin, link "Consumi" in Il tuo studio): costo, risposte,
   token per periodo (7/30/90 giorni), per persona (numero, niente email) e per giorno, stima al mese per persona e per 20
   amici. Legge la funzione `consumi_coach(giorni)` (migrazione 0010, security definer: solo totali, mai il testo; errore

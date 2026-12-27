@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SupabaseMissing } from "@/components/SupabaseMissing";
 import { TEMPLATES, TEMPLATE_IDS } from "@/lib/daw/templates";
+import { CancellaAccount } from "./CancellaAccount";
 import { CopiaLink } from "./CopiaLink";
 import { ProjectActions } from "./ProjectActions";
 import { JOB_STEPS } from "@/lib/jobs";
@@ -195,6 +196,8 @@ export default async function Studio() {
           </ul>
         )}
       </section>
+
+      {user && <CancellaAccount userId={user.id} />}
     </div>
   );
 }

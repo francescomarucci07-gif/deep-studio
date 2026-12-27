@@ -5,6 +5,7 @@ import { TEMPLATES, isTemplate } from "@/lib/daw/templates";
 import { Player } from "../ascolta/[codice]/Player";
 import { EsercizioView } from "../esercizio/[codice]/EsercizioView";
 import { Libreria } from "../studio/sample/Libreria";
+import { CancellaAccount } from "../studio/CancellaAccount";
 import { ProjectActions } from "../studio/ProjectActions";
 import { ConsegneView } from "../studio/esercizi/[codice]/ConsegneView";
 import { Daw } from "../studio/crea/[id]/Daw";
@@ -60,6 +61,13 @@ export default async function ProvaStudio({ searchParams }: { searchParams: Prom
                 })
               : starter;
   // le azioni sui progetti della pagina Il tuo studio
+  // la sezione "Il tuo account" in fondo a Il tuo studio (account.spec.ts)
+  if (p === "account")
+    return (
+      <div className="ds-stack">
+        <CancellaAccount userId="00000000-0000-0000-0000-0000000000aa" />
+      </div>
+    );
   if (p === "progetti") return <ProjectActions id="00000000-0000-0000-0000-000000000002" title="Groove di prova" />;
   // un progetto modello (?p=modello-deep, modello-tech…)
   const modello = p.startsWith("modello-") ? p.slice(8) : null;

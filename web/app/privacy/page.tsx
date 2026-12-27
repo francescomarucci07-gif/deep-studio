@@ -74,12 +74,13 @@ export default function Privacy() {
 
         <h2>Cancellare tutto</h2>
         <p>
-          Puoi chiederci di cancellare il tuo account e tutti i tuoi dati in qualsiasi momento: scrivici e lo
-          facciamo.
+          Puoi cancellare il tuo account e tutti i tuoi dati quando vuoi, da solo: in fondo alla pagina Il tuo studio c’è
+          “Cancella il mio account”. Se ne vanno subito progetti, cronologia, chat del coach, sample, registrazioni, link,
+          esercizi, consegne, mix caricati e analisi. Se preferisci, scrivici e lo facciamo noi.
         </p>
 
         <p className="ds-hint">
-          Bozza del 20 ottobre 2026, aggiornata il 27 dicembre (coach, voce, Parla). Da verificare prima della beta:
+          Bozza del 20 ottobre 2026, aggiornata il 27 dicembre (coach, voce, Parla, cancellare l’account). Da verificare prima della beta:
           giorni di conservazione, regione dei calcoli su Modal e trasferimento dati UE/USA (GDPR: Anthropic ed
           ElevenLabs).
         </p>

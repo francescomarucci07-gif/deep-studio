@@ -32,7 +32,7 @@ export const TOUR: TourStep[] = [
   },
   {
     title: "Lo studio col dito",
-    text: "Sul telefono le pagine sono una sotto l'altra: Beat, Roll, Song, Mixer, Auto e in fondo il coach. La barra in cima ti porta a ognuna con un tocco. Scorri pure con il dito anche sopra le griglie, non cambi niente per sbaglio. Nel Roll un tocco mette o toglie una nota, e trascinando di lato la allunghi. I fader del Mixer si prendono dal cappuccio e salgono di quanto muovi il dito. In Auto un tocco mette un punto; per disegnare trascinando scegli la Matita.",
+    text: "Sul telefono le pagine sono una sotto l'altra: Beat, Roll, Song, Mixer, Auto e in fondo il coach. La barra in cima ti porta a ognuna con un tocco, e il suo ▶ fa partire la musica da dove sei. Scorri pure con il dito anche sopra le griglie, non cambi niente per sbaglio. Nel Roll un tocco mette o toglie una nota, e trascinando di lato la allunghi. I fader del Mixer si prendono dal cappuccio e salgono di quanto muovi il dito. In Auto un tocco mette un punto; per disegnare trascinando scegli la Matita.",
     narrow: true,
   },
   {

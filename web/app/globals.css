@@ -3015,7 +3015,7 @@ ol.ds-led-row {
     top: 0;
     z-index: 860;
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: 44px repeat(6, minmax(0, 1fr));
     gap: 3px;
     margin: 0 calc(-1 * var(--ds-space-3));
     padding: 6px var(--ds-space-2);
@@ -3032,6 +3032,16 @@ ol.ds-led-row {
     font: 600 11px var(--ds-font-mono);
     letter-spacing: 0.04em;
     text-transform: uppercase;
+  }
+  .hw-salti .hw-salti-play {
+    border-color: color-mix(in srgb, var(--ds-accent) 45%, var(--hw-panel-edge));
+    background: var(--hw-panel);
+    color: var(--ds-accent-strong);
+    font-size: 14px;
+  }
+  .hw-salti .hw-salti-play[aria-pressed="true"] {
+    background: var(--ds-accent);
+    color: var(--ds-bg);
   }
   .hw-salti button[aria-current="true"] {
     border-color: color-mix(in srgb, var(--ds-accent) 60%, var(--hw-panel-edge));

@@ -41,6 +41,8 @@ export function Daw(props: StudioProps) {
     openCoach,
     playbackRef,
     playing,
+    play,
+    stop,
     project,
     projectRef,
     remember,
@@ -125,7 +127,7 @@ export function Daw(props: StudioProps) {
       />
       {/* ---- pannello superiore: marchio, display, trasporto, manopole ---- */}
       <TopBar studio={studio} />
-      <Salti />
+      <Salti playing={playing} songMode={songMode} onPlay={() => void play(0)} onStop={stop} />
 
       <div className="console-body">
         {/* ---- colonna sinistra: kit e pad ---- */}

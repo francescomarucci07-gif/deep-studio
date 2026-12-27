@@ -1,5 +1,5 @@
 // Il telefono: lo studio è una colonna lunga (più di 8000 px). La barra in cima (Salti) porta a ogni vista e alla chat con
-// un tocco e si accende sulla vista che stai guardando; "Chiedi al coach" della lezione scende da solo alla risposta, con la
+// un tocco e si accende sulla vista che stai guardando, e ▶/■ fa suonare da ogni vista; "Chiedi al coach" della lezione scende da solo alla risposta, con la
 // scheda ridotta che non la copre.
 import { expect, test } from "@playwright/test";
 import { apri, centro, dito, errori } from "./aiuto";
@@ -28,6 +28,17 @@ test("la barra in cima porta a ogni vista e alla chat, e si accende su quella ch
     expect((await bar.boundingBox())!.y).toBe(0);
     await expect(bar.locator('[aria-current="true"]')).toHaveText(v);
   }
+  // ▶ nella barra: suona da qui (siamo nel Mixer), il Play in alto è acceso; ■ ferma
+  const play = bar.getByRole("button", { name: "Play del pattern" });
+  await page.waitForTimeout(250);
+  await tocca(...centro((await play.boundingBox())!));
+  await expect(page.locator(".hw-btn--play")).toHaveAttribute("aria-pressed", "true");
+  await expect(bar.getByRole("button", { name: "Stop" })).toHaveText("■");
+  await page.screenshot({ path: test.info().outputPath("barra-play.png") });
+  await page.waitForTimeout(250);
+  await tocca(...centro((await bar.getByRole("button", { name: "Stop" }).boundingBox())!));
+  await expect(page.locator(".hw-btn--play")).toHaveAttribute("aria-pressed", "false");
+  await expect(bar.getByRole("button", { name: "Play del pattern" })).toBeVisible();
   // nella chat si scrive e si manda col dito
   await bar.getByRole("button", { name: "Coach", exact: true }).click();
   await expect.poll(() => libero(page, ".console-coach textarea")).toBe(true);

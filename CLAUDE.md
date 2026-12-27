@@ -116,7 +116,7 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   (costanti); pezzi di logica a sé: `useHistory.ts` (Annulla/Ripeti), `useMidi.tsx` (tastiera MIDI), `useExport.ts`
   (Mix WAV, stem, MIDI). Coach dello studio:
   `/api/coach/crea` + `lib/coach/prompt-crea.ts`. **Telefono: barra e coach** (26 dic, `Salti.tsx`, `CoachVai.tsx`, `coach-telefono.spec.ts`): la colonna è lunga oltre 8000 px;
-  la barra **in cima** (`.hw-salti`, sticky, solo sotto i 1000 px) ha Beat, Roll, Song, Mixer, Auto e Coach: un tocco porta lì
+  la barra **in cima** (`.hw-salti`, sticky, solo sotto i 1000 px) ha ▶/■ (27 dic: come Play e Stop del trasporto, segue Pat/Song) e Beat, Roll, Song, Mixer, Auto e Coach: un tocco porta lì
   (`scroll-margin-top` 52 px) e si accende la vista che guardi (IntersectionObserver). `CoachVai` non disegna niente: ogni domanda dallo
   studio (`ask`: Chiedi al coach, Parere, Ascolto, Consegna) fa scendere alla chat; `--ds-sotto` (padding della `.console` e
   `scroll-margin-bottom` della chat) la tiene sopra le schede fisse in basso; "Chiedi al coach" della lezione la riduce a pillola, e

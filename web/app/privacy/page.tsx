@@ -49,7 +49,19 @@ export default function Privacy() {
         <h2>Chi ci aiuta</h2>
         <p>
           Database e file sono su Supabase, in un data center nell’Unione Europea. Le misure vengono calcolate su
-          Modal; le note del coach le scrive Claude (Anthropic), che riceve solo le misure, mai l’audio.
+          Modal.
+        </p>
+        <p>
+          Le risposte del coach le scrive Claude (Anthropic). Quando gli scrivi o chiedi un parere riceve la tua domanda,
+          le ultime risposte della chat e una descrizione del progetto (note, suoni, mixer, effetti, automazioni, i nomi
+          dei tuoi sample); se chiedi un parere sul mix, anche le misure (loudness, bilanciamento, picchi). Non riceve mai
+          l’audio. Le domande e le risposte restano salvate con il progetto, così il coach si ricorda la conversazione.
+        </p>
+        <p>
+          Se accendi la voce del coach, il testo da leggere va a ElevenLabs, che lo trasforma in voce: riceve solo quel
+          testo, non il progetto né l’audio. Il pulsante <strong>Parla</strong> usa il riconoscimento vocale del tuo
+          browser: per trasformare la voce in testo alcuni browser (Chrome, per esempio) la mandano ai server di chi li fa.
+          Se non vuoi, scrivi invece di parlare.
         </p>
 
         <h2>Software di altri</h2>
@@ -67,8 +79,9 @@ export default function Privacy() {
         </p>
 
         <p className="ds-hint">
-          Bozza del 20 ottobre 2026. Da verificare prima della beta: giorni di conservazione, regione dei calcoli su
-          Modal e trasferimento dati UE/USA (GDPR).
+          Bozza del 20 ottobre 2026, aggiornata il 27 dicembre (coach, voce, Parla). Da verificare prima della beta:
+          giorni di conservazione, regione dei calcoli su Modal e trasferimento dati UE/USA (GDPR: Anthropic ed
+          ElevenLabs).
         </p>
       </div>
     </section>

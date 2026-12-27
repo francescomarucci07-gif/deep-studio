@@ -1,16 +1,17 @@
 # Messaggio per l'amico che prova l'export in FL Studio
 
-## Seconda prova (16 dic 2026, aggiornata il 18 e il 25 dic)
+## Seconda prova (16 dic 2026, aggiornata il 18, il 25 e il 27 dic)
 
 Da copiare su WhatsApp. La prima prova (6 dic, sotto) è andata bene; da allora sono cambiate cose che le prove automatiche
 controllano solo come file, non a orecchio dentro FL: le tracce MIDI dei sample, il Mix MP3, il sidechain regolabile e le
 automazioni (Matita, copia e incolla, e dal 18 dic curve, forme pronte, il menu Filtro della Song e il coach che le scrive).
 Dal 22 dic lo studio si usa meglio col dito: scorrere sul telefono non cambia più note, volumi o automazioni per sbaglio
-(punto 7).
+(punto 7). Dal 26–27 dic sul telefono c'è una barra in cima con ▶ e le viste, il coach si raggiunge con un tocco, le
+lezioni si fanno tutte col dito con una scheda più bassa, e le spiegazioni lunghe si aprono con Leggi tutto (punto 7).
 
 ---
 
-**Ciao! Mi rifai la prova dell'export in FL Studio? Ci sono un po' di cose nuove, una ventina di minuti (più cinque sul
+**Ciao! Mi rifai la prova dell'export in FL Studio? Ci sono un po' di cose nuove, una ventina di minuti (più dieci sul
 telefono, se ti va).**
 
 1. Vai su **https://deep-studio-azure.vercel.app**, accedi e premi **Nuovo progetto → Deep house**.
@@ -50,7 +51,15 @@ telefono, se ti va).**
    - **Mixer**: un fader si muove solo se lo prendi dal cappuccio (la tacchetta), e sale di quanto muovi il dito.
    - **Auto**: un tocco su una colonna mette un punto; con **✎ Matita** disegni trascinando.
    - **Song** con ⬚ Seleziona e i numeri in Auto: trascinando col dito si selezionano più battute.
-   Se qualcosa salta o non risponde, dimmelo.
+   - **La barra in cima**: scorrendo resta sempre lì. Toccando **Beat, Roll, Song, Mixer, Auto** o **Coach** vai a quella
+     parte, e si accende quella che stai guardando. Il **▶** a sinistra fa partire e fermare la musica da ovunque (prova
+     dal Mixer).
+   - **Coach**: tocca Coach nella barra, scrivi una domanda e mandala; la risposta non deve finire sotto niente.
+   - **Una lezione**: **Impara → Le automazioni**. La scheda in basso è piccola; l'intro si apre toccandola. Quando un passo
+     cambia pagina, la pagina sale in cima da sola. Riesci a finirla tutta col dito? Prova anche **Chiedi al coach**: la
+     scheda si riduce e la pagina scende alla risposta.
+   - Sotto **Song** e **Auto** la spiegazione è di tre righe: **Leggi tutto** la apre.
+   Se qualcosa salta, resta coperto o non risponde, dimmelo.
 8. Scrivimi cosa non va (anche "il filtro parte troppo tardi" va benissimo), oppure usa **Segnala** dentro lo studio.
 
 ---

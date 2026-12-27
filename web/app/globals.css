@@ -2903,6 +2903,10 @@ ol.ds-led-row {
   color: var(--hw-led-green) !important;
   font: 600 11px var(--ds-font-mono) !important;
 }
+/* I miei sample (Libreria.tsx): spazio tra testo, scelta dell'ingresso e pulsanti (prima il pulsante Registra toccava il testo) */
+.ds-libreria > :not(.ds-module-title) + * {
+  margin-top: var(--ds-space-3);
+}
 /* Spiega.tsx: sul computer il testo è intero e il pulsante non c'è (sul telefono: media query più in basso) */
 .hw-spiega-altro {
   display: none;

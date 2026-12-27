@@ -144,7 +144,7 @@ export function Libreria({ userId, initial }: { userId: string; initial: SampleR
 
   return (
     <>
-      <section className="ds-module" aria-labelledby="ds-nuovo-sample">
+      <section className="ds-module ds-libreria" aria-labelledby="ds-nuovo-sample">
         <h2 id="ds-nuovo-sample" className="ds-module-title">
           Nuovo sample
         </h2>
@@ -234,7 +234,7 @@ export function Libreria({ userId, initial }: { userId: string; initial: SampleR
         )}
       </section>
 
-      <section className="ds-module" aria-labelledby="ds-lista-sample">
+      <section className="ds-module ds-libreria" aria-labelledby="ds-lista-sample">
         <div className="ds-row ds-row--between">
           <h2 id="ds-lista-sample" className="ds-module-title">
             I tuoi sample

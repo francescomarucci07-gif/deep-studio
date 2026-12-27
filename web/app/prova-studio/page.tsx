@@ -71,10 +71,12 @@ export default async function ProvaStudio({ searchParams }: { searchParams: Prom
   // la libreria I miei sample, con un sample già salvato
   if (p === "sample")
     return (
-      <Libreria
-        userId="00000000-0000-0000-0000-0000000000aa"
-        initial={[{ id: "s1", nome: "Clap mio", durata: 0.4, bytes: 35324, path: "00000000-0000-0000-0000-0000000000aa/s1.wav", created_at: "2026-12-01T10:00:00Z" }]}
-      />
+      <div className="ds-stack">
+        <Libreria
+          userId="00000000-0000-0000-0000-0000000000aa"
+          initial={[{ id: "s1", nome: "Clap mio", durata: 0.4, bytes: 35324, path: "00000000-0000-0000-0000-0000000000aa/s1.wav", created_at: "2026-12-01T10:00:00Z" }]}
+        />
+      </div>
     );
   // la pagina di un esercizio (/esercizio/<codice>), da fuori (senza login) o da dentro
   if (p === "esercizio" || p === "esercizio-loggato" || p === "esercizio-copiato")

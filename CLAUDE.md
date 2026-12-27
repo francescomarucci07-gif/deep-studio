@@ -336,6 +336,11 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   ogni progetto, poi le cartelle dell'utente in `samples` e `audio` (`removeFolder`, anche le sottocartelle), poi `cancella_account()`
   (security definer, solo `auth.uid()`: il resto va via in cascade) e `signOut`; la home dice "account cancellato" (`?account=cancellato`).
   Niente service role key. Prova `?p=account`, `account.spec.ts`. La Privacy lo nomina in "Cancellare tutto".
+  **Scarica i miei dati** (27 dic, stessa sezione): `exportData(db, userId)` in `lib/esporta-dati.ts` → `deep-studio-dati-<data>.zip`
+  (`storeZip`): LEGGIMI, account, `progetti/` e `cronologia/` (un file per progetto, `nomeFile` senza caratteri vietati né doppioni),
+  chat del coach per progetto, `sample/` (i file veri) e i JSON di link, esercizi, consegne mandate, segnalazioni, mix e analisi (senza
+  i WAV dei mix). Ogni query filtra anche per `owner_id` (un admin legge le segnalazioni di tutti). Test in `account.spec.ts` e
+  `esporta-dati.test.ts`.
 - **Consumi del coach** (24 nov): pagina **/studio/consumi** (solo admin, link "Consumi" in Il tuo studio): costo, risposte,
   token per periodo (7/30/90 giorni), per persona (numero, niente email) e per giorno, stima al mese per persona e per 20
   amici. Legge la funzione `consumi_coach(giorni)` (migrazione 0010, security definer: solo totali, mai il testo; errore

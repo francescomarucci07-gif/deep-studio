@@ -62,3 +62,46 @@ test("se il database rifiuta, l'account resta e si legge l'errore; Annulla chiud
   await page.getByRole("button", { name: "Annulla" }).click();
   await expect(page.getByRole("button", { name: "Cancella il mio account…" })).toBeVisible();
 });
+
+// i nomi dei file in uno zip (l'indice in fondo: voci 0x02014b50, nome dopo 46 byte)
+function nomiZip(buf: Buffer) {
+  const out: string[] = [];
+  for (let i = 0; i < buf.length - 46; i++)
+    if (buf.readUInt32LE(i) === 0x02014b50) out.push(buf.subarray(i + 46, i + 46 + buf.readUInt16LE(i + 28)).toString("utf8"));
+  return out;
+}
+
+test("scarica i miei dati: uno zip con progetti, cronologia, chat, sample e LEGGIMI", async ({ page }) => {
+  const err = errori(page);
+  const segnalazioni: string[] = [];
+  const progetto = { id: "p1", title: "Groove: notte", bpm: 122, data: { v: 2 }, created_at: "2026-12-01", updated_at: "2026-12-02" };
+  await apri(page, "account", async () => {
+    await page.route("**/rest/v1/projects*", (r) => r.fulfill(json([progetto])));
+    await page.route("**/rest/v1/project_versions*", (r) => r.fulfill(json([{ project_id: "p1", title: "Groove: notte", label: "a mano", data: {}, created_at: "2026-12-01" }])));
+    await page.route("**/rest/v1/coach_messages*", (r) => r.fulfill(json([{ project_id: "p1", role: "user", content: "ciao coach", created_at: "2026-12-01" }])));
+    await page.route("**/rest/v1/samples*", (r) =>
+      r.fulfill(json([{ nome: "Vox", durata: 1, bytes: 4, path: `${UID}/11111111-1111-1111-1111-111111111111.mp3`, created_at: "2026-12-01" }])),
+    );
+    await page.route("**/storage/v1/object/samples/**", (r) => r.fulfill({ status: 200, contentType: "audio/mpeg", body: Buffer.from("ID3x") }));
+    // un admin vede le segnalazioni di tutti: lo zip deve chiedere solo le sue
+    await page.route("**/rest/v1/segnalazioni*", (r) => {
+      segnalazioni.push(r.request().url());
+      return r.fulfill(json([]));
+    });
+  });
+  const scarico = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Scarica i miei dati" }).click();
+  const file = await scarico;
+  expect(file.suggestedFilename()).toMatch(/^deep-studio-dati-\d{4}-\d{2}-\d{2}\.zip$/);
+  const buf = await (await import("node:fs/promises")).readFile((await file.path())!);
+  const nomi = nomiZip(buf);
+  for (const n of ["LEGGIMI.txt", "account.json", "progetti/Groove notte.json", "cronologia/Groove notte.json", "chat-del-coach.json", "sample/Vox.mp3", "sample/sample.json", "link-di-ascolto.json", "esercizi.json", "consegne-mandate.json", "segnalazioni.json", "mix-e-analisi.json"])
+    expect(nomi).toContain(n);
+  // la chat è divisa per progetto, con il suo nome; il sample è il file vero
+  expect(buf.includes(Buffer.from('"Groove notte": ['))).toBe(true);
+  expect(buf.includes(Buffer.from("ID3x"))).toBe(true);
+  expect(segnalazioni).toHaveLength(1);
+  expect(decodeURIComponent(segnalazioni[0])).toContain(`owner_id=eq.${UID}`);
+  await expect(page.locator(".ds-message")).toContainText("Fatto");
+  expect(err).toEqual([]);
+});

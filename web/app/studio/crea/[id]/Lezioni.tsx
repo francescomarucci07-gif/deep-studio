@@ -58,6 +58,8 @@ export function Lezioni({
   const [active, setActive] = useState<{ lesson: number; step: number; note: string } | null>(null);
   const [hint, setHint] = useState(false);
   const [small, setSmall] = useState(false);
+  // sul telefono l'intro della lezione resta su due righe finché non la tocchi (CSS: .ds-lesson-intro[data-corta])
+  const [introTutta, setIntroTutta] = useState(false);
   const [ok, setOk] = useState(false); // "fatto!" per un attimo, prima del passo dopo
   useEffect(() => setDone(doneList()), []);
 
@@ -132,6 +134,7 @@ export function Lezioni({
     onMenu(false);
     setSmall(false);
     setHint(false);
+    setIntroTutta(false);
     setOk(false);
     // la prima lezione parte da un pattern vuoto, così il groove lo costruisci tu
     const fresh = i === 0 ? onFreshPattern() : null;
@@ -193,8 +196,25 @@ export function Lezioni({
           </div>
           {!small && (
             <>
-              {active.step === 0 && <p className="ds-lesson-intro">{lesson.intro}</p>}
-              {active.note && active.step === 0 && <p className="ds-lesson-intro">{active.note}</p>}
+              {active.step === 0 && (
+                <p
+                  className="ds-lesson-intro"
+                  data-corta={!introTutta}
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={introTutta}
+                  onClick={() => setIntroTutta(!introTutta)}
+                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setIntroTutta(!introTutta))}
+                >
+                  {lesson.intro}
+                  {active.note && (
+                    <>
+                      {" "}
+                      {active.note}
+                    </>
+                  )}
+                </p>
+              )}
               {finished ? (
                 <p className="ds-tour-text">
                   <strong>Lezione finita!</strong> {lesson.outro}

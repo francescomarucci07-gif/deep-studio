@@ -195,3 +195,28 @@ test("lezione 8 col dito: + Sample, due colpi, il taglio sulla forma d'onda, Ada
   await tap(page.getByRole("button", { name: /Stop$/ }).first());
   expect(err).toEqual([]);
 });
+
+test("la scheda della lezione sul telefono è bassa: niente puntini, intro su due righe che si apre col dito", async ({ page }) => {
+  const err = errori(page);
+  await apri(page);
+  const { tocca } = await dito(page);
+  await page.getByRole("button", { name: "Impara", exact: true }).first().click();
+  await page.locator(".ds-learn-list button", { hasText: "Registra la tua voce" }).click();
+  const scheda = page.locator(".ds-lesson");
+  const intro = scheda.locator(".ds-lesson-intro");
+  await expect(scheda.locator(".ds-tour-dots")).toBeHidden();
+  // l'intro è tagliata a due righe (il testo intero è più alto della scatola)
+  const corta = await intro.evaluate((e) => [e.clientHeight, e.scrollHeight]);
+  expect(corta[1]).toBeGreaterThan(corta[0] + 10);
+  expect((await scheda.boundingBox())!.height).toBeLessThan(220);
+  await tocca(...centro((await intro.boundingBox())!));
+  await expect(intro).toHaveAttribute("aria-expanded", "true");
+  const tutta = await intro.evaluate((e) => [e.clientHeight, e.scrollHeight]);
+  expect(tutta[1]).toBeLessThanOrEqual(tutta[0] + 1);
+  // dal secondo passo niente intro: la scheda sta sotto i 150 px
+  await page.waitForTimeout(250);
+  await tocca(...centro((await scheda.getByRole("button", { name: "Salta" }).boundingBox())!));
+  await expect(intro).toHaveCount(0);
+  expect((await scheda.boundingBox())!.height).toBeLessThan(150);
+  expect(err).toEqual([]);
+});

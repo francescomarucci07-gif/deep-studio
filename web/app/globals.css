@@ -3064,6 +3064,36 @@ ol.ds-led-row {
     top: auto;
     bottom: 14px;
   }
+  /* la scheda della lezione più bassa: copre meno la vista sotto (i puntini li dice già "2/5" nel titolo) */
+  .ds-lesson {
+    bottom: 10px;
+    padding: 9px 12px 10px;
+  }
+  .ds-lesson .ds-tour-dots {
+    display: none;
+  }
+  .ds-lesson .ds-tour-text {
+    line-height: 1.45;
+  }
+  .ds-lesson .ds-tour-actions {
+    margin-top: 8px;
+    gap: 6px;
+  }
+  .ds-lesson .hw-btn--small {
+    min-height: 30px;
+    padding: 3px 9px;
+  }
+  .ds-lesson-hint {
+    max-height: 25vh;
+    overflow-y: auto;
+  }
+  .ds-lesson-intro[data-corta="true"] {
+    display: -webkit-box;
+    overflow: hidden;
+    cursor: pointer;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
 }
 /* Il parere in tempo reale (Ascolto.tsx): l'avviso sta in basso a destra, sopra il coach, e non copre le lezioni */
 .ds-ascolto {

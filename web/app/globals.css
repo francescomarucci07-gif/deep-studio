@@ -3243,8 +3243,23 @@ ol.ds-led-row {
   font: 13px var(--ds-font-mono);
 }
 
+/* gli elenchi di Il tuo studio: il nome prende lo spazio che resta; i pulsanti stanno a destra anche quando un nome
+   lungo li manda a capo (sul telefono vanno sotto, a sinistra, dove arriva il pollice) */
+.ds-studio-list > li > div:first-child {
+  flex: 1 1 18rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 600px) {
+  .ds-studio-list > li > .ds-row {
+    margin-left: auto;
+    justify-content: flex-end;
+  }
+}
+
 /* i progetti modello nella pagina Il tuo studio */
 .ds-templates {
+  margin-top: var(--ds-space-3);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: var(--ds-space-3);

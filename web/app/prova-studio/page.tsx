@@ -6,6 +6,7 @@ import { Player } from "../ascolta/[codice]/Player";
 import { EsercizioView } from "../esercizio/[codice]/EsercizioView";
 import { Libreria } from "../studio/sample/Libreria";
 import { CancellaAccount } from "../studio/CancellaAccount";
+import { StudioHome } from "../studio/StudioHome";
 import { ProjectActions } from "../studio/ProjectActions";
 import { ConsegneView } from "../studio/esercizi/[codice]/ConsegneView";
 import { Daw } from "../studio/crea/[id]/Daw";
@@ -62,6 +63,30 @@ export default async function ProvaStudio({ searchParams }: { searchParams: Prom
               : starter;
   // le azioni sui progetti della pagina Il tuo studio
   // la sezione "Il tuo account" in fondo a Il tuo studio (account.spec.ts)
+  // Il tuo studio con dati finti scomodi: titoli lunghi, admin, esercizi, mix in ogni stato
+  if (p === "studio") {
+    const t = "2026-12-20T10:00:00Z";
+    const job = (id: string, status: string) => [{ id, status, created_at: t }];
+    return (
+      <StudioHome
+        user={{ id: "00000000-0000-0000-0000-0000000000aa", email: "produttrice.con.un.indirizzo.lungo@esempio-molto-lungo.it" }}
+        admin
+        projects={[
+          { id: "p1", title: "Groove della domenica sera con il basso che pompa e gli accordi lunghi", bpm: 122, updated_at: t },
+          { id: "p2", title: "Esercizio · La bassline", bpm: 124, updated_at: t },
+          { id: "p3", title: "Deep", bpm: 118.5, updated_at: t },
+        ]}
+        esercizi={[{ id: "e1", codice: "esercizio1234567890abcd", title: "La bassline in quattro battute, con il sidechain", copie: 12, project_id: "p2", updated_at: t }]}
+        consegne={new Map([["e1", 3]])}
+        tracks={[
+          { id: "t1", title: "Notturno (mix 3, master provvisorio)", subgenre: "deep", track_versions: [{ id: "v1", version_no: 3, stage: "mix_a_meta", jobs: job("j1", "pronta") }] },
+          { id: "t2", title: "Prova", subgenre: "tech", track_versions: [{ id: "v2", version_no: 1, stage: "idea_grezza", jobs: job("j2", "separazione_stem") }] },
+          { id: "t3", title: "Errore", subgenre: "progressive", track_versions: [{ id: "v3", version_no: 1, stage: "finita", jobs: job("j3", "errore") }] },
+        ]}
+        error={null}
+      />
+    );
+  }
   if (p === "account")
     return (
       <div className="ds-stack">

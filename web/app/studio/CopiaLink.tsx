@@ -15,7 +15,7 @@ export function CopiaLink({ path }: { path: string }) {
     }
   };
   return (
-    <button type="button" className="ds-pad" onClick={() => void copia()}>
+    <button type="button" className="ds-pad ds-pad--small" onClick={() => void copia()}>
       {fatto ? "✓ Copiato" : "Copia il link"}
     </button>
   );

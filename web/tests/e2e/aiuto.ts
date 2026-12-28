@@ -2,7 +2,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page } from "@playwright/test";
 
-export type Progetto = "starter" | "empty" | "user" | "export" | "tour" | "segnala" | "pesto" | "send" | "ascolta" | "progetti" | "sample" | "sample-link" | "sample-mp3" | "ascolta-sample" | "esercizio" | "esercizio-loggato" | "esercizio-copiato" | "studente" | "consegne" | "account" | `modello-${string}`;
+export type Progetto = "starter" | "empty" | "user" | "export" | "tour" | "segnala" | "pesto" | "send" | "ascolta" | "progetti" | "sample" | "sample-link" | "sample-mp3" | "ascolta-sample" | "esercizio" | "esercizio-loggato" | "esercizio-copiato" | "studente" | "consegne" | "account" | "studio" | `modello-${string}`;
 
 // apre lo studio con un progetto; il database e il coach rispondono finti, il tour è già visto (tranne con "tour")
 // prima: rotte in più da registrare prima di aprire la pagina (vincono su quelle qui sotto, registrate prima)

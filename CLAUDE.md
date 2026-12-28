@@ -543,6 +543,10 @@ ripristini sono sempre un passo a sé. Non si salva tra una visita e l'altra. ~~
   sample mancava lo spazio tra testo e pulsanti (`.ds-libreria`). **Privacy aggiornata** (27 dic, "Chi ci aiuta"): Claude riceve domanda,
   ultime risposte, descrizione del progetto e (col parere) le misure, mai l'audio; chat salvata col progetto; ElevenLabs solo il testo
   da leggere; Parla = riconoscimento vocale del browser (Chrome manda la voce ai server di Google).
+- **Controllo di Il tuo studio** (28 dic): la pagina ora è `app/studio/StudioHome.tsx` (riceve i dati; `page.tsx` li legge con il login),
+  così la prova la apre con dati finti (`?p=studio`, `studio-home.spec.ts`, 390 e 1366 px). Sistemati: pulsanti dei progetti che un nome
+  lungo mandava a capo a sinistra (`.ds-studio-list`: a destra dai 600 px), Apri prima di Rinomina/Duplica/Elimina, pulsanti piccoli
+  negli esercizi e nei mix (sul telefono erano tre righe), spazio sopra i modelli, BPM con la virgola (118,5).
 - Prodotto: ~~pagina delle segnalazioni nel sito~~ **fatta il 19 nov** (/studio/segnalazioni); ~~link di ascolto pubblico~~ **fatto il 20 nov**; ~~email di accesso con
   SMTP~~ **fatta il 25 nov** (Gmail dedicato deepstudio.app, password per le app solo in Supabase; guida in
   `docs/EMAIL-ACCESSO.md`; le prime email finiscono nello spam: "Non è spam"; più avanti dominio nostro + Resend); controllo generale dello studio (dal 14 nov).

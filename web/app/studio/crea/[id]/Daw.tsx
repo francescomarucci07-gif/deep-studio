@@ -8,6 +8,7 @@ import { CoachVai } from "./CoachVai";
 import { Condividi } from "./Condividi";
 import { Consegna } from "./Consegna";
 import { Esercizio } from "./Esercizio";
+import { TastiRapidi } from "./TastiRapidi";
 import { Lezioni } from "./Lezioni";
 import { Salti } from "./Salti";
 import { Segnala } from "./Segnala";
@@ -37,6 +38,8 @@ export function Daw(props: StudioProps) {
     exported,
     id,
     learnMenu,
+    tasti,
+    setTasti,
     measures,
     openCoach,
     playbackRef,
@@ -80,6 +83,7 @@ export function Daw(props: StudioProps) {
   const closeExercise = useCallback(() => setExercising(false), [setExercising]);
   return (
     <div className="console" data-coach={coachOpen ? "on" : "off"}>
+      {tasti && <TastiRapidi onClose={() => setTasti(false)} />}
       {touring && <Tour onView={chooseView} onCoach={openCoach} onClose={endTour} />}
       {reporting && <Segnala projectId={id} view={view} onClose={closeReport} />}
       {sharing && <Condividi projectId={id} title={titleRef.current} getProject={() => projectRef.current} onClose={closeShare} />}
@@ -184,6 +188,16 @@ export function Daw(props: StudioProps) {
             >
               <span className="hw-btn-led" />
               Impara
+            </button>
+            <button
+              type="button"
+              className="hw-btn hw-btn--small hw-tasti-btn"
+              aria-pressed={tasti}
+              aria-label="Tasti rapidi"
+              title="Tasti rapidi (?)"
+              onClick={() => setTasti(true)}
+            >
+              ⌨
             </button>
             <button type="button" className="hw-btn hw-btn--small" aria-pressed={coachOpen} onClick={toggleCoach}>
               <span className="hw-btn-led" />

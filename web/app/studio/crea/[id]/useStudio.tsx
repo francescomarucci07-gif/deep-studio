@@ -249,6 +249,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
   const [sharing, setSharing] = useState(false); // il riquadro "Link di ascolto"
   const [exercising, setExercising] = useState(false); // il riquadro "Esercizio" (modalità lezione)
   const [learnMenu, setLearnMenu] = useState(false); // il menu "Impara" (tour e lezioni)
+  const [tasti, setTasti] = useState(false); // il pannello Tasti rapidi (tasto ?)
   const [exported, setExported] = useState(false); // ha esportato o chiesto un parere (per l'ultima lezione)
   const closeReport = useCallback(() => setReporting(false), []);
   const openRoll = (k: RollTab) => {
@@ -548,6 +549,12 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
         }
       }
       const tag = (e.target as HTMLElement).tagName;
+      // ? apre i tasti rapidi (anche nel Roll: ? non è una nota)
+      if (e.key === "?" && !typing(e.target) && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        setTasti((t) => !t);
+        return;
+      }
       if (["INPUT", "TEXTAREA", "SELECT"].includes(tag) || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       // con il Roll aperto le lettere (e alcuni numeri) sono note: niente pad e niente cambio vista
       if (keysRef.current.keyMode === "keys") {
@@ -1801,6 +1808,8 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     leadS,
     lead2S,
     learnMenu,
+    tasti,
+    setTasti,
     lightKey,
     limiterDb,
     listen,

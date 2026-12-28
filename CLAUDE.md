@@ -194,6 +194,9 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   nel Roll suona lo strumento della scheda (`playKey` con `midi`, nota portata nell'estensione con `fold`), altrove i
   tasti 35–51 suonano la batteria (mappa General MIDI, `gmDrum`: tom 41–50, shaker 44, piatti 49/51 sulla perc). Con REC scrive nota, lunghezza (quanto tieni il
   tasto, `releaseKey`) e velocity (`midiVel`: 1–127 → 0.1–1). Si ricollega da solo se il permesso è già dato.
+- **Tasti rapidi** (28 dic, `TastiRapidi.tsx`): tasto **?** (anche nel Roll) o pulsante ⌨ nella barra delle viste (nascosto con
+  `pointer: coarse`): le scorciatoie per vista (Ovunque, Pad da `PADS`, Roll, Song, Auto, Mixer e Beat), ⌘/⇧/⌥ sul Mac; tre colonne,
+  sta in 1366×800 senza scorrere. Se aggiungi una scorciatoia, scrivila anche lì. Test `tasti.spec.ts`.
 - **Segnala un problema** (`Segnala.tsx`): pulsante Segnala nella barra delle viste (sul telefono sotto il coach);
   salva messaggio, vista, progetto e dati tecnici (browser, schermo) in `segnalazioni` (RLS: ognuno le sue; 30 al
   giorno). Si leggono in **/studio/segnalazioni** (solo admin: tabella `admins`, migrazione 0008; link "Segnalazioni" nella

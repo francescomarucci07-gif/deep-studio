@@ -2859,6 +2859,75 @@ ol.ds-led-row {
 }
 
 /* ---- Impara: menu delle lezioni e scheda della lezione in corso (Lezioni.tsx) ---- */
+/* Tasti rapidi (TastiRapidi.tsx): due colonne sul computer; il pulsante ⌨ solo con un mouse (sul telefono non c'è tastiera) */
+.ds-tasti {
+  width: min(1120px, 100%);
+}
+.ds-tasti-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: var(--ds-space-3) var(--ds-space-5);
+  margin-top: var(--ds-space-3);
+}
+.ds-tasti-head {
+  margin: 0 0 6px;
+  font: 600 var(--ds-text-xs) var(--ds-font-mono);
+  letter-spacing: var(--ds-tracking-label);
+  text-transform: uppercase;
+  color: var(--ds-accent);
+}
+.ds-tasti dl {
+  margin: 0;
+}
+.ds-tasti dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 46%) 1fr;
+  gap: var(--ds-space-2);
+  align-items: baseline;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--ds-border);
+}
+/* i pad in fila: tasto e nome affiancati */
+.ds-tasti dl[data-fila] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.ds-tasti dl[data-fila] > div {
+  display: flex;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+}
+.ds-tasti dt,
+.ds-tasti dd {
+  margin: 0;
+  font-size: var(--ds-text-sm);
+}
+.ds-tasti dd {
+  color: var(--ds-text-muted);
+}
+.ds-tasti kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--ds-border);
+  border-radius: 5px;
+  background: var(--ds-surface-inset);
+  color: var(--ds-text);
+  font: var(--ds-text-xs) var(--ds-font-mono);
+  white-space: pre-wrap;
+}
+.ds-tasti-nota {
+  margin: 6px 0 0;
+  color: var(--ds-text-faint);
+  font-size: var(--ds-text-xs);
+}
+@media (pointer: coarse) {
+  .hw-tasti-btn {
+    display: none;
+  }
+}
+
 .ds-learn {
   width: min(520px, 100%);
   max-height: calc(100dvh - 40px);

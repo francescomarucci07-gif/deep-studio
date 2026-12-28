@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Engine } from "@/lib/daw/engine";
 import { KEY_NOTES, OCTAVES, fold, keyNote, keyRoot } from "@/lib/daw/keyboard";
 import { type Measures, measure, measureVoice } from "@/lib/daw/measure";
+import { readRipresa, writeRipresa } from "@/lib/daw/ripresa";
 import { INSERT_SLOTS, PLUGINS, pluginParams, type PluginSlot } from "@/lib/daw/plugins";
 import {
   AUTO_RES,
@@ -210,11 +211,24 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
   }, []);
   const [view, setView] = useState<ViewId>("beat"); // la vista al centro (sul computer)
   const [coachOpen, setCoachOpen] = useState(true);
+  // riapri dove eri: pattern e vista di questo progetto (lib/daw/ripresa.ts); per un progetto mai aperto, l'ultima vista usata
+  const ripresaPronta = useRef("");
   useEffect(() => {
-    const v = stored("ds-vista");
+    ripresaPronta.current = "";
+    const r = readRipresa(id);
+    const v = r.vista ?? stored("ds-vista");
     if (isView(v)) setView(v);
+    if (r.pat) setEditing(r.pat);
     if (stored("ds-coach-aperto") === "0") setCoachOpen(false);
-  }, []);
+  }, [id]);
+  // il primo giro ha ancora i valori di partenza (A, Beat): scriverli cancellerebbe quelli da riprendere
+  useEffect(() => {
+    if (ripresaPronta.current !== id) {
+      ripresaPronta.current = id;
+      return;
+    }
+    writeRipresa(id, { pat: editing, vista: view });
+  }, [id, editing, view]);
   const chooseView = useCallback((v: ViewId) => {
     setView(v);
     store("ds-vista", v);

@@ -2,8 +2,11 @@
 
 // "Impara": il tour dello studio e le lezioni guidate. La lezione in corso sta in una scheda piccola in basso: dice cosa
 // fare, controlla da sola quando l'hai fatto (lessons.ts) e passa al passo dopo. Si può ridurre a una pillola.
+// Il passo a cui sei arrivato resta nel browser per ogni progetto (lib/daw/ripresa.ts): riaprendo il progetto una
+// schedina offre di riprendere da lì.
 import { useEffect, useRef, useState } from "react";
 import { LESSONS, type LessonCtx, type LessonView } from "@/lib/daw/lessons";
+import { readRipresa, writeRipresa } from "@/lib/daw/ripresa";
 import { TOUR } from "./Tour";
 import { preloadVoice, speak, stopSpeaking } from "@/lib/voice-client";
 import { DEFAULT_VOICE, isVoice } from "@/lib/voices";
@@ -36,6 +39,8 @@ function voiceId() {
 }
 
 export function Lezioni({
+  progetto,
+  pausa,
   ctx,
   menu,
   onMenu,
@@ -45,6 +50,8 @@ export function Lezioni({
   onAsk,
   onTour,
 }: {
+  progetto: string; // l'id del progetto: la lezione a metà si ricorda per progetto
+  pausa: boolean; // c'è il tour: la schedina "Riprendi" aspetta
   ctx: LessonCtx;
   menu: boolean; // il menu "Impara" è aperto
   onMenu: (open: boolean) => void;
@@ -62,6 +69,13 @@ export function Lezioni({
   const [introTutta, setIntroTutta] = useState(false);
   const [ok, setOk] = useState(false); // "fatto!" per un attimo, prima del passo dopo
   useEffect(() => setDone(doneList()), []);
+  // la lezione lasciata a metà in questo progetto (la lettera della lezione, non la posizione: l'ordine può cambiare)
+  const [ripresa, setRipresa] = useState<{ lesson: number; step: number } | null>(null);
+  useEffect(() => {
+    const l = readRipresa(progetto).lezione;
+    const i = l ? LESSONS.findIndex((x) => x.id === l.id) : -1;
+    setRipresa(l && i >= 0 ? { lesson: i, step: l.step } : null);
+  }, [progetto]);
 
   const lesson = active ? LESSONS[active.lesson] : null;
   const finished = !!(lesson && active && active.step >= lesson.steps.length);
@@ -101,6 +115,14 @@ export function Lezioni({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo quando cambia passo
   }, [active?.lesson, active?.step]);
 
+  // ogni passo raggiunto si ricorda (dal secondo: al primo non hai ancora fatto niente); a fine lezione si toglie
+  useEffect(() => {
+    if (!lesson || !active) return;
+    if (finished) writeRipresa(progetto, { lezione: undefined });
+    else if (active.step > 0) writeRipresa(progetto, { lezione: { id: lesson.id, step: active.step } });
+    setRipresa(null);
+  }, [progetto, lesson, active, finished]);
+
   // il controllo: quando il passo è fatto, "fatto!"...
   useEffect(() => {
     if (step && !ok && step.done(ctx)) setOk(true);
@@ -130,15 +152,15 @@ export function Lezioni({
     });
   }, [finished, lesson]);
 
-  const start = (i: number) => {
+  const start = (i: number, from = 0) => {
     onMenu(false);
     setSmall(false);
     setHint(false);
     setIntroTutta(false);
     setOk(false);
     // la prima lezione parte da un pattern vuoto, così il groove lo costruisci tu
-    const fresh = i === 0 ? onFreshPattern() : null;
-    setActive({ lesson: i, step: 0, note: fresh ? `Ti ho aperto il pattern ${fresh}, vuoto: si parte da zero.` : "" });
+    const fresh = i === 0 && from === 0 ? onFreshPattern() : null;
+    setActive({ lesson: i, step: from, note: fresh ? `Ti ho aperto il pattern ${fresh}, vuoto: si parte da zero.` : "" });
   };
 
   return (
@@ -169,12 +191,41 @@ export function Lezioni({
                   <button type="button" onClick={() => start(i)}>
                     <strong>
                       {i + 1}. {l.title} {done.includes(l.id) && <span className="ds-learn-done">✓ fatta</span>}
+                      {ripresa?.lesson === i && (
+                        <span className="ds-learn-done">
+                          a metà, passo {ripresa.step + 1}/{l.steps.length}
+                        </span>
+                      )}
                     </strong>
                     <span>{l.intro}</span>
                   </button>
                 </li>
               ))}
             </ul>
+          </div>
+        </div>
+      )}
+      {!active && ripresa && !pausa && !menu && (
+        <div className="ds-lesson ds-lesson-ripresa" role="region" aria-label="Riprendi la lezione">
+          <p className="ds-tour-text">
+            Eri a metà della lezione <strong>{LESSONS[ripresa.lesson].title}</strong>: passo {ripresa.step + 1} di{" "}
+            {LESSONS[ripresa.lesson].steps.length}.
+          </p>
+          <div className="ds-tour-actions">
+            <span className="ds-tour-grow" />
+            <button
+              type="button"
+              className="hw-btn hw-btn--small"
+              onClick={() => {
+                writeRipresa(progetto, { lezione: undefined });
+                setRipresa(null);
+              }}
+            >
+              No, grazie
+            </button>
+            <button type="button" className="hw-btn hw-btn--small ds-tour-next" onClick={() => start(ripresa.lesson, ripresa.step)}>
+              Riprendi
+            </button>
           </div>
         </div>
       )}

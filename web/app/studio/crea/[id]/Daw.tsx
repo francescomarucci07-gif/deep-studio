@@ -97,6 +97,8 @@ export function Daw(props: StudioProps) {
         />
       )}
       <Lezioni
+        progetto={id}
+        pausa={touring}
         ctx={{ project, editing, playing, songMode, exported }}
         menu={learnMenu}
         onMenu={setLearnMenu}

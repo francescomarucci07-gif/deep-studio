@@ -154,6 +154,10 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   (erano 130–173), primo passo 164–205 (erano 192–288). Prove fisse per le lezioni 1, 8 e 10
   in `lezioni-telefono.spec.ts` (le altre usano gesti già provati da `roll-`, `mixer-` e `auto-telefono.spec.ts`). La prima
   parte da un pattern vuoto. "Chiedi al coach" manda il passo nella chat. Lezioni finite in `ds-lezioni` (browser).
+  **Riprendi da dove eri** (28 dic, `lib/daw/ripresa.ts`, `ds-ripresa:<id>` nel browser): per ogni progetto pattern aperto, vista
+  e lezione a metà (dal secondo passo; tolta a fine lezione). `useStudio` riapre pattern e vista (progetto mai aperto: l'ultima vista,
+  `ds-vista`); `Lezioni` (props `progetto`, `pausa` = tour) mostra la schedina "Eri a metà della lezione…" con Riprendi / No, grazie,
+  e "a metà, passo N/M" nel menu Impara. Test `ripresa.spec.ts`, `ripresa.test.ts`.
   Al primo login (`auth/callback`), se l'account non ha progetti e non ha visto il tour, si crea un progetto
   (`lib/daw/new-project.ts`) e si apre subito: il tour parte senza passare dalla pagina "Il tuo studio".
 - **Strumenti** (19 nov): batteria con 7 righe (`DRUMS`: kick, clap, hat, open hat, perc, **tom**, **shaker**; timbri per kit

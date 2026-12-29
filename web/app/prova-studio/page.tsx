@@ -7,6 +7,8 @@ import { EsercizioView } from "../esercizio/[codice]/EsercizioView";
 import { Libreria } from "../studio/sample/Libreria";
 import { CancellaAccount } from "../studio/CancellaAccount";
 import { StudioHome } from "../studio/StudioHome";
+import { SegnalazioniView } from "../studio/segnalazioni/SegnalazioniView";
+import { ConsumiView } from "../studio/consumi/ConsumiView";
 import { ProjectActions } from "../studio/ProjectActions";
 import { ConsegneView } from "../studio/esercizi/[codice]/ConsegneView";
 import { Daw } from "../studio/crea/[id]/Daw";
@@ -86,6 +88,38 @@ export default async function ProvaStudio({ searchParams }: { searchParams: Prom
         error={null}
       />
     );
+  }
+  // le pagine degli admin con dati finti scomodi (messaggi lunghi, link senza spazi, tante persone e giorni)
+  if (p === "segnalazioni") {
+    const me = "00000000-0000-0000-0000-0000000000aa";
+    const ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1";
+    const r = (id: string, owner: string, message: string, view: string | null, risolta: boolean) => ({
+      id, owner_id: owner, project_id: null, message, view, info: { browser: ua, schermo: "390×844" },
+      created_at: "2026-12-20T10:00:00Z", risolta_at: risolta ? "2026-12-21T10:00:00Z" : null,
+    });
+    return (
+      <SegnalazioniView
+        me={me}
+        rows={[
+          r("s1", "u1", "Quando scorro il mixer col dito il volume del basso salta in alto e non capisco perché succede, poi provo a riportarlo giù ma il fader non si prende bene e alla fine rinuncio. Succede anche con gli accordi.", "mixer", false),
+          r("s2", "u2", "https://deep-studio-azure.vercel.app/studio/crea/00000000-0000-0000-0000-000000000002?vista=auto&battuta=12", "auto", false),
+          r("s3", me, "Prima riga\nSeconda riga\n\nTerza dopo una vuota", null, false),
+          r("s4", "u1", "non trovo il bus", "mixer", true),
+        ]}
+      />
+    );
+  }
+  if (p === "consumi") {
+    const righe = Array.from({ length: 24 }, (_, i) => ({
+      giorno: `2026-12-${String(28 - Math.floor(i / 3)).padStart(2, "0")}`,
+      persona: (i % 3) + 1,
+      e_tu: i % 3 === 0,
+      risposte: 3 + i,
+      tokens_in: 120000 + i * 9000,
+      tokens_out: 9000 + i * 300,
+      costo_usd: (0.04 + i * 0.013).toFixed(4),
+    }));
+    return <ConsumiView data={righe} giorni={30} error={null} />;
   }
   if (p === "account")
     return (

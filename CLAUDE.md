@@ -550,6 +550,10 @@ ripristini sono sempre un passo a sé. Non si salva tra una visita e l'altra. ~~
   così la prova la apre con dati finti (`?p=studio`, `studio-home.spec.ts`, 390 e 1366 px). Sistemati: pulsanti dei progetti che un nome
   lungo mandava a capo a sinistra (`.ds-studio-list`: a destra dai 600 px), Apri prima di Rinomina/Duplica/Elimina, pulsanti piccoli
   negli esercizi e nei mix (sul telefono erano tre righe), spazio sopra i modelli, BPM con la virgola (118,5).
+- **Controllo delle pagine admin** (29 dic): come Il tuo studio, il disegno sta in `segnalazioni/SegnalazioniView.tsx` e
+  `consumi/ConsumiView.tsx` (le `page.tsx` controllano l'admin e leggono), prove `?p=segnalazioni|consumi`, `admin.spec.ts` (390 e
+  1366 px). Sistemati: "1 risolta" e "1 risposta" al singolare, niente "vista ?" senza vista, Risolta/Riapri piccoli, i sei numeri
+  dei Consumi 3 per riga sul computer (prima 5 + 1 da solo) e 2 sul telefono (prima uno sotto l'altro, ~250 px in più).
 - Prodotto: ~~pagina delle segnalazioni nel sito~~ **fatta il 19 nov** (/studio/segnalazioni); ~~link di ascolto pubblico~~ **fatto il 20 nov**; ~~email di accesso con
   SMTP~~ **fatta il 25 nov** (Gmail dedicato deepstudio.app, password per le app solo in Supabase; guida in
   `docs/EMAIL-ACCESSO.md`; le prime email finiscono nello spam: "Non è spam"; più avanti dominio nostro + Resend); controllo generale dello studio (dal 14 nov).

@@ -22,7 +22,7 @@ export function Risolta({ id, done }: { id: string; done: boolean }) {
     else router.refresh();
   };
   return (
-    <button type="button" className="ds-pad" disabled={busy} onClick={toggle} title={error ? "Non sono riuscito a salvarlo: riprova" : undefined}>
+    <button type="button" className="ds-pad ds-pad--small" disabled={busy} onClick={toggle} title={error ? "Non sono riuscito a salvarlo: riprova" : undefined}>
       {error ? "Riprova" : done ? "Riapri" : "Risolta"}
     </button>
   );

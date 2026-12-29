@@ -204,10 +204,27 @@ a {
 }
 
 /* risultati: riquadri con un numero ciascuno */
+/* i riquadri delle misure: righe piene (8 misure = 2 righe da 4; le 6 della voce in una riga, 2 da 3 sotto i 900 px),
+   2 per riga sul telefono */
 .ds-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--ds-space-3);
+}
+.ds-tiles--6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+@media (max-width: 899px) {
+  .ds-tiles--6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 599px) {
+  .ds-tiles,
+  .ds-tiles--6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ds-space-2);
+  }
 }
 .ds-tile {
   display: flex;

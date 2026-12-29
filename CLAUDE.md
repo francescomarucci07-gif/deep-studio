@@ -555,6 +555,10 @@ ripristini sono sempre un passo a sé. Non si salva tra una visita e l'altra. ~~
   `consumi/ConsumiView.tsx` (le `page.tsx` controllano l'admin e leggono), prove `?p=segnalazioni|consumi`, `admin.spec.ts` (390 e
   1366 px). Sistemati: "1 risolta" e "1 risposta" al singolare, niente "vista ?" senza vista, Risolta/Riapri piccoli, i sei numeri
   dei Consumi 3 per riga sul computer (prima 5 + 1 da solo) e 2 sul telefono (prima uno sotto l'altro, ~250 px in più).
+- **Controllo del percorso FL Studio** (29 dic): Nuova analisi, analisi pronta (con stem e voce, coach) e job in errore con dati finti
+  (`?p=nuova|analisi|analisi-errore`, `analisi.spec.ts`, 390 e 1366 px): niente fuori dallo schermo. Sistemati in `AnalysisResults.tsx`:
+  riquadri a righe piene (`.ds-tiles` 4 per riga, `.ds-tiles--6` della voce in una riga, 3 sotto i 900 px, 2 sul telefono; prima 6 + 2),
+  true peak sopra lo zero con il + (+0,3 dBTP), tempo senza decimali (124 BPM).
 - Prodotto: ~~pagina delle segnalazioni nel sito~~ **fatta il 19 nov** (/studio/segnalazioni); ~~link di ascolto pubblico~~ **fatto il 20 nov**; ~~email di accesso con
   SMTP~~ **fatta il 25 nov** (Gmail dedicato deepstudio.app, password per le app solo in Supabase; guida in
   `docs/EMAIL-ACCESSO.md`; le prime email finiscono nello spam: "Non è spam"; più avanti dominio nostro + Resend); controllo generale dello studio (dal 14 nov).

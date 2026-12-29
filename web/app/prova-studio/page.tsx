@@ -7,6 +7,10 @@ import { EsercizioView } from "../esercizio/[codice]/EsercizioView";
 import { Libreria } from "../studio/sample/Libreria";
 import { CancellaAccount } from "../studio/CancellaAccount";
 import { StudioHome } from "../studio/StudioHome";
+import { NewAnalysisForm } from "../studio/nuova/NewAnalysisForm";
+import { JobStatus } from "../studio/analisi/[jobId]/JobStatus";
+import { AnalysisCoach } from "../studio/analisi/[jobId]/AnalysisCoach";
+import { AnalysisResults, type Analysis } from "@/components/AnalysisResults";
 import { SegnalazioniView } from "../studio/segnalazioni/SegnalazioniView";
 import { ConsumiView } from "../studio/consumi/ConsumiView";
 import { ProjectActions } from "../studio/ProjectActions";
@@ -120,6 +124,75 @@ export default async function ProvaStudio({ searchParams }: { searchParams: Prom
       costo_usd: (0.04 + i * 0.013).toFixed(4),
     }));
     return <ConsumiView data={righe} giorni={30} error={null} />;
+  }
+  // il percorso FL Studio: il modulo di caricamento, un job finito (con stem e voce) e uno in errore
+  if (p === "nuova")
+    return (
+      <section className="ds-module">
+        <h1 className="ds-module-title">Nuova analisi</h1>
+        <NewAnalysisForm
+          tracks={[
+            { id: "t1", title: "Notturno (mix 3, master provvisorio, versione per il club)", subgenre: "deep" },
+            { id: "t2", title: "Prova", subgenre: "tech" },
+          ]}
+        />
+      </section>
+    );
+  if (p === "analisi" || p === "analisi-errore") {
+    const errore = p === "analisi-errore";
+    const vocal = { pitch: { voiced_share: 0.62, f0_median_hz: 220, median_abs_cents: 18, share_off_25_cents: 0.31, mean_offset_cents: -6 }, sibilance_db: -11.5, low_mud_db: -19, crest_factor_db: 14 };
+    const analisi: Analysis = {
+      loudness: { integrated_lufs: -7.4, true_peak_dbtp: 0.3, lra_lu: 4.2, clipped_samples: 1834 },
+      tonal_balance: { bands_db: { sub: -14, low: -9.5, low_mid: -15, mid: -18, high_mid: -24, high: -31 } },
+      dynamics: { crest_factor_db: 7.1 },
+      stereo: { correlation: 0.42, mono_fold_loss_above_120hz_db: 2.8, side_ratio_by_band: { low: 0.31 } },
+      sections: [
+        { start_s: 0, end_s: 31.4, bars: 16, label_guess: "intro", energy: 0.35 },
+        { start_s: 31.4, end_s: 62.8, bars: 16, label_guess: "build", energy: 0.6 },
+        { start_s: 62.8, end_s: 125.6, bars: 32, label_guess: "drop", energy: 0.95 },
+        { start_s: 125.6, end_s: 141.3, bars: 8, label_guess: "break", energy: 0.4 },
+        { start_s: 141.3, end_s: 204.1, bars: 32, label_guess: "drop", energy: 0.97 },
+        { start_s: 204.1, end_s: 235.5, bars: 16, label_guess: "outro", energy: 0.3 },
+      ],
+      stems: {
+        provided: true,
+        items: {
+          "01 Kick.wav": { file: "01 Kick.wav", role: "kick", rel_to_mix_lu: -3.1 },
+          "02 Sub Bass Reese con distorsione.wav": { file: "02 Sub Bass Reese con distorsione.wav", role: "bass", rel_to_mix_lu: -4.4 },
+          "03 Chords.wav": { file: "03 Chords.wav", role: "chords", rel_to_mix_lu: -9.8 },
+          "04 Lead Vocals.wav": { file: "04 Lead Vocals.wav", role: "vox", rel_to_mix_lu: -6.2, vocal },
+          "05 Backing Vocals.wav": { file: "05 Backing Vocals.wav", role: "backing_vox", rel_to_mix_lu: -14.5, vocal },
+        },
+      },
+      clashes: [{ type: "kick_bass", severity: 0.7, bass_vs_kick_on_hits_db: -1.2, sidechain_depth_db: 1.5 }],
+      tempo_bpm: 124,
+      reference: { name: "Riferimento club 2026.wav", lufs_diff: 1.4, bands_diff_db: { sub: 2.1, low: 3.4, low_mid: 1.2, mid: -0.5, high_mid: -2.2, high: -3.8 } },
+      checks: [
+        { category: "loudness", check: "true_peak", detail: "Il true peak è +0,3 dBTP: sopra 0 il convertitore distorce. Abbassa il ceiling del limiter a -1 dBTP." },
+        { category: "clash di frequenze", check: "kick_bass", detail: "Basso e kick si pestano sui colpi: il basso scende solo di 1,5 dB quando entra il kick." },
+        { category: "voce", check: "sibilanti", detail: "Le S della voce sono forti (-11,5 dB nella banda 5–10 kHz)." },
+      ],
+    };
+    return (
+      <div className="ds-stack">
+        <section className="ds-module">
+          <h1 className="ds-module-title">Notturno (mix 3, master provvisorio) · v3 · Deep house · Mix a metà</h1>
+          <JobStatus initial={{ id: "j1", status: errore ? "errore" : "pronta", error_message: errore ? "Il file Mix.wav non si apre: è un WAV a 32 bit float compresso che l'analisi non legge." : null }} hasStems />
+        </section>
+        {!errore && (
+          <AnalysisCoach
+            versionId="v1"
+            hasPrevious
+            hasVocals
+            initial={[
+              { role: "user", content: "Cosa sistemo per primo?" },
+              { role: "assistant", content: "Per primo il **true peak**: sei a +0,3 dBTP. In FL apri Fruity Limiter sul master e porta il Ceiling a -1 dB.\n\nPoi kick e basso: il sidechain scende solo di 1,5 dB, prova 4–6 dB." },
+            ]}
+          />
+        )}
+        {!errore && <AnalysisResults data={analisi} />}
+      </div>
+    );
   }
   if (p === "account")
     return (

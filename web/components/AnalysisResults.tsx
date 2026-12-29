@@ -71,12 +71,16 @@ export function AnalysisResults({ data }: { data: Analysis }) {
         <h2 className="ds-module-title">Misure</h2>
         <div className="ds-tiles">
           <Tile label="Loudness" value={fmt(ld.integrated_lufs)} unit="LUFS" />
-          <Tile label="True peak" value={fmt(ld.true_peak_dbtp)} unit="dBTP" />
+          <Tile
+            label="True peak"
+            value={ld.true_peak_dbtp !== null && ld.true_peak_dbtp > 0 ? signed(ld.true_peak_dbtp) : fmt(ld.true_peak_dbtp)}
+            unit="dBTP"
+          />
           <Tile label="Loudness range" value={fmt(ld.lra_lu)} unit="LU" />
           <Tile label="Crest factor" value={fmt(data.dynamics.crest_factor_db)} unit="dB" />
           <Tile label="Correlazione >120 Hz" value={fmt(data.stereo.correlation, 2)} />
           <Tile label="Perdita in mono" value={fmt(data.stereo.mono_fold_loss_above_120hz_db)} unit="dB" />
-          <Tile label="Tempo" value={fmt(data.tempo_bpm)} unit="BPM" />
+          <Tile label="Tempo" value={fmt(data.tempo_bpm, 0)} unit="BPM" />
           <Tile label="Clipping" value={String(ld.clipped_samples)} unit="campioni" />
         </div>
         {ref && (
@@ -180,7 +184,7 @@ export function AnalysisResults({ data }: { data: Analysis }) {
             return (
               <div key={`voce-${key}`} className="ds-stack" style={{ marginTop: "var(--ds-space-5)" }}>
                 <span className="ds-label">Voce · {s.file}</span>
-                <div className="ds-tiles">
+                <div className="ds-tiles ds-tiles--6">
                   <Tile
                     label="Note fuori di 25+ cent"
                     value={p.share_off_25_cents === undefined ? "—" : `${Math.round(p.share_off_25_cents * 100)}%`}

@@ -196,7 +196,8 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   tasto, `releaseKey`) e velocity (`midiVel`: 1–127 → 0.1–1). Si ricollega da solo se il permesso è già dato.
 - **Tasti rapidi** (28 dic, `TastiRapidi.tsx`): tasto **?** (anche nel Roll) o pulsante ⌨ nella barra delle viste (nascosto con
   `pointer: coarse`): le scorciatoie per vista (Ovunque, Pad da `PADS`, Roll, Song, Auto, Mixer e Beat), ⌘/⇧/⌥ sul Mac; tre colonne,
-  sta in 1366×800 senza scorrere. Se aggiungi una scorciatoia, scrivila anche lì. Test `tasti.spec.ts`.
+  sta in 1366×800 senza scorrere. Se aggiungi una scorciatoia, scrivila anche lì. Test `tasti.spec.ts`. La tappa del tour "Lo studio è a
+  pagine" nomina 1–5 e il tasto ?, e il coach li conosce (`crea-v55`).
 - **Segnala un problema** (`Segnala.tsx`): pulsante Segnala nella barra delle viste (sul telefono sotto il coach);
   salva messaggio, vista, progetto e dati tecnici (browser, schermo) in `segnalazioni` (RLS: ognuno le sue; 30 al
   giorno). Si leggono in **/studio/segnalazioni** (solo admin: tabella `admins`, migrazione 0008; link "Segnalazioni" nella

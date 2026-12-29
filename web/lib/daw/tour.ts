@@ -25,7 +25,7 @@ export const TOUR: TourStep[] = [
   },
   {
     title: "Lo studio è a pagine",
-    text: "Come in FL Studio, ogni lavoro ha la sua pagina: Beat per la batteria, Roll per le note, Song per la canzone, Mixer per volumi ed effetti, Auto per le automazioni. Le apriamo una alla volta.",
+    text: "Come in FL Studio, ogni lavoro ha la sua pagina: Beat per la batteria, Roll per le note, Song per la canzone, Mixer per volumi ed effetti, Auto per le automazioni. Le apriamo una alla volta. Sulla tastiera i numeri da 1 a 5 cambiano pagina, e il tasto punto di domanda (o il pulsante con la tastiera, in alto) ti mostra tutte le scorciatoie.",
     target: ".hw-views-tabs",
     view: "beat",
     wide: true,

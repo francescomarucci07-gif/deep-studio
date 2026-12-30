@@ -5,10 +5,12 @@
 // (migrazione 0006): ognuno vede solo le sue, Francesco le legge dalla dashboard di Supabase.
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useDialogo } from "@/components/useDialogo";
 
 type Stato = "scrivo" | "invio" | "inviata" | "errore";
 
 export function Segnala({ projectId, view, onClose }: { projectId: string; view: string; onClose: () => void }) {
+  const dlg = useDialogo();
   const [text, setText] = useState("");
   const [stato, setStato] = useState<Stato>("scrivo");
   const [errore, setErrore] = useState("");
@@ -47,7 +49,7 @@ export function Segnala({ projectId, view, onClose }: { projectId: string; view:
     <div className="ds-report-back" onClick={onClose}>
       <div
         className="ds-report"
-        role="dialog"
+        ref={dlg} role="dialog"
         aria-modal="true"
         aria-labelledby="ds-report-title"
         onClick={(e) => e.stopPropagation()}

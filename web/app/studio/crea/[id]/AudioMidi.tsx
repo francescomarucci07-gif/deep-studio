@@ -8,6 +8,7 @@ import { MAX_SECONDS, toRollNotes, transcribe, type AudioInst, type HeardNote } 
 import { noteName } from "@/lib/daw/project";
 import { recordInput, type InputRecording } from "@/lib/daw/audio-input";
 import { Livello, SceltaIngresso, useIngresso } from "@/components/Ingresso";
+import { useDialogo } from "@/components/useDialogo";
 
 type Stato = { tipo: "pronto" } | { tipo: "registro"; da: number } | { tipo: "ascolto"; pct: number } | { tipo: "fatto" } | { tipo: "errore"; testo: string };
 
@@ -28,6 +29,7 @@ export function AudioMidi({
   onApply: (notes: ReturnType<typeof toRollNotes>) => void;
   onClose: () => void;
 }) {
+  const dlg = useDialogo();
   const [stato, setStato] = useState<Stato>({ tipo: "pronto" });
   const [heard, setHeard] = useState<HeardNote[]>([]);
   const [align, setAlign] = useState(true);
@@ -103,7 +105,7 @@ export function AudioMidi({
 
   return (
     <div className="ds-report-back" onClick={onClose}>
-      <div className="ds-report" role="dialog" aria-modal="true" aria-labelledby="ds-audiomidi-title" onClick={(e) => e.stopPropagation()}>
+      <div className="ds-report" ref={dlg} role="dialog" aria-modal="true" aria-labelledby="ds-audiomidi-title" onClick={(e) => e.stopPropagation()}>
         <div className="ds-tour-head">
           <h2 id="ds-audiomidi-title" className="ds-tour-title">
             Da audio a note · {label}

@@ -10,6 +10,7 @@ import { readRipresa, writeRipresa } from "@/lib/daw/ripresa";
 import { TOUR } from "./Tour";
 import { preloadVoice, speak, stopSpeaking } from "@/lib/voice-client";
 import { DEFAULT_VOICE, isVoice } from "@/lib/voices";
+import { useDialogo } from "@/components/useDialogo";
 
 const KEY = "ds-lezioni"; // le lezioni finite, nel browser
 
@@ -61,6 +62,13 @@ export function Lezioni({
   onAsk: (text: string) => void;
   onTour: () => void;
 }) {
+  const dlg = useDialogo(menu);
+  useEffect(() => {
+    if (!menu) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onMenu(false);
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [menu, onMenu]);
   const [done, setDone] = useState<string[]>([]);
   const [active, setActive] = useState<{ lesson: number; step: number; note: string } | null>(null);
   const [hint, setHint] = useState(false);
@@ -167,7 +175,7 @@ export function Lezioni({
     <>
       {menu && (
         <div className="ds-report-back" onClick={() => onMenu(false)}>
-          <div className="ds-report ds-learn" role="dialog" aria-modal="true" aria-labelledby="ds-learn-title" onClick={(e) => e.stopPropagation()}>
+          <div className="ds-report ds-learn" ref={dlg} role="dialog" aria-modal="true" aria-labelledby="ds-learn-title" onClick={(e) => e.stopPropagation()}>
             <div className="ds-tour-head">
               <h2 id="ds-learn-title" className="ds-tour-title">
                 Impara con il coach

@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import type { Project } from "@/lib/daw/project";
 import { shareSamples, unshareSamples } from "@/lib/daw/share-samples";
 import { createClient } from "@/lib/supabase/client";
+import { useDialogo } from "@/components/useDialogo";
 
 type Link = { codice: string; ascolti: number; updated_at: string };
 type Stato = "carico" | "pronto" | "lavoro" | "errore";
@@ -22,6 +23,7 @@ export function Condividi({
   getProject: () => Project;
   onClose: () => void;
 }) {
+  const dlg = useDialogo();
   const [link, setLink] = useState<Link | null>(null);
   const [stato, setStato] = useState<Stato>("carico");
   const [errore, setErrore] = useState("");
@@ -95,7 +97,7 @@ export function Condividi({
 
   return (
     <div className="ds-report-back" onClick={onClose}>
-      <div className="ds-report" role="dialog" aria-modal="true" aria-labelledby="ds-share-title" onClick={(e) => e.stopPropagation()}>
+      <div className="ds-report" ref={dlg} role="dialog" aria-modal="true" aria-labelledby="ds-share-title" onClick={(e) => e.stopPropagation()}>
         <div className="ds-tour-head">
           <h2 id="ds-share-title" className="ds-tour-title">
             Link di ascolto

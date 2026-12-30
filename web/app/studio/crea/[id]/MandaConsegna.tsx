@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import type { Project } from "@/lib/daw/project";
 import { shareSamples, unshareSamples } from "@/lib/daw/share-samples";
 import { createClient } from "@/lib/supabase/client";
+import { useDialogo } from "@/components/useDialogo";
 
 export type ConsegnaRow = { codice: string; nome: string; messaggio: string; updated_at: string; risposta?: string; risposta_at?: string | null };
 // la risposta dell'insegnante (migrazione 0017) si legge, non si scrive: la scrive solo consegna_rispondi
@@ -41,6 +42,7 @@ export function MandaConsegna({
   onDone: (row: ConsegnaRow | null) => void;
   onClose: () => void;
 }) {
+  const dlg = useDialogo();
   const [nome, setNome] = useState(row?.nome ?? "");
   const [messaggio, setMessaggio] = useState(row?.messaggio ?? "");
   const [lavoro, setLavoro] = useState(false);
@@ -102,7 +104,7 @@ export function MandaConsegna({
 
   return (
     <div className="ds-report-back" onClick={onClose}>
-      <div className="ds-report" role="dialog" aria-modal="true" aria-labelledby="ds-consegna-title" onClick={(e) => e.stopPropagation()}>
+      <div className="ds-report" ref={dlg} role="dialog" aria-modal="true" aria-labelledby="ds-consegna-title" onClick={(e) => e.stopPropagation()}>
         <div className="ds-tour-head">
           <h2 id="ds-consegna-title" className="ds-tour-title">
             Manda all&apos;insegnante

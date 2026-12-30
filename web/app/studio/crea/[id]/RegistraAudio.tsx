@@ -7,10 +7,12 @@ import { AUDIO_TRACKS, type AudioTrack } from "@/lib/daw/project";
 import { Livello, SceltaIngresso, useIngresso } from "@/components/Ingresso";
 import { SAMPLE_MAX_SECONDS } from "@/lib/daw/samples";
 import type { Studio } from "./useStudio";
+import { useDialogo } from "@/components/useDialogo";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 export function RegistraAudio({ studio, onDone }: { studio: Studio; onDone: (clip: string) => void }) {
+  const dlg = useDialogo(!!studio.audioRec);
   const { audioRec, startAudioRec, finishAudioRec, closeAudioRec, countInOn, counting: count } = studio;
   const [track, setTrack] = useState<AudioTrack>(audioRec?.track ?? "aud1");
   const [diritti, setDiritti] = useState(false);
@@ -42,7 +44,7 @@ export function RegistraAudio({ studio, onDone }: { studio: Studio; onDone: (cli
 
   return (
     <div className="ds-report-back" onClick={() => !busy && closeAudioRec()}>
-      <div className="ds-report" role="dialog" aria-modal="true" aria-labelledby="ds-regaudio-title" onClick={(e) => e.stopPropagation()}>
+      <div className="ds-report" ref={dlg} role="dialog" aria-modal="true" aria-labelledby="ds-regaudio-title" onClick={(e) => e.stopPropagation()}>
         <div className="ds-tour-head">
           <h2 id="ds-regaudio-title" className="ds-tour-title">
             Registra nella Song

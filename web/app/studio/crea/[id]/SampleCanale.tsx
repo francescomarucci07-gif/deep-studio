@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { SAMPLE_FITS, SAMPLE_PITCH, samplePlayback, type SampleCh, type SampleSlot } from "@/lib/daw/project";
 import { createClient } from "@/lib/supabase/client";
 import { FormaOnda } from "./FormaOnda";
+import { useDialogo } from "@/components/useDialogo";
 
 type Row = { id: string; nome: string; durata: number | string; path: string };
 const sec = (v: number) => `${v.toFixed(2).replace(".", ",")} s`;
@@ -32,6 +33,7 @@ export function SampleCanale({
   onPreview: () => void;
   onClose: () => void;
 }) {
+  const dlg = useDialogo();
   const [scegli, setScegli] = useState(!slot);
   const [list, setList] = useState<Row[] | null>(null);
   const [errore, setErrore] = useState("");
@@ -59,7 +61,7 @@ export function SampleCanale({
 
   return (
     <div className="ds-report-back" onClick={onClose}>
-      <div className="ds-report" role="dialog" aria-modal="true" aria-labelledby={`ds-smp-${ch}`} onClick={(e) => e.stopPropagation()}>
+      <div className="ds-report" ref={dlg} role="dialog" aria-modal="true" aria-labelledby={`ds-smp-${ch}`} onClick={(e) => e.stopPropagation()}>
         <div className="ds-tour-head">
           <h2 id={`ds-smp-${ch}`} className="ds-tour-title">
             {label}

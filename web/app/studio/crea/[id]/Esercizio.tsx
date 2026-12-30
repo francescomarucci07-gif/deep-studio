@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { ESERCIZIO_CONSEGNA_MAX, ESERCIZIO_TITOLO_MAX, type Project } from "@/lib/daw/project";
 import { shareSamples, unshareConsegne, unshareSamples } from "@/lib/daw/share-samples";
 import { createClient } from "@/lib/supabase/client";
+import { useDialogo } from "@/components/useDialogo";
 
 type Row = { id: string; codice: string; title: string; consegna: string; copie: number; updated_at: string };
 type Stato = "carico" | "pronto" | "lavoro" | "errore";
@@ -23,6 +24,7 @@ export function Esercizio({
   getProject: () => Project;
   onClose: () => void;
 }) {
+  const dlg = useDialogo();
   const [row, setRow] = useState<Row | null>(null);
   const [titolo, setTitolo] = useState(title);
   const [consegna, setConsegna] = useState("");
@@ -109,7 +111,7 @@ export function Esercizio({
 
   return (
     <div className="ds-report-back" onClick={onClose}>
-      <div className="ds-report" role="dialog" aria-modal="true" aria-labelledby="ds-ex-title" onClick={(e) => e.stopPropagation()}>
+      <div className="ds-report" ref={dlg} role="dialog" aria-modal="true" aria-labelledby="ds-ex-title" onClick={(e) => e.stopPropagation()}>
         <div className="ds-tour-head">
           <h2 id="ds-ex-title" className="ds-tour-title">
             Esercizio per gli studenti

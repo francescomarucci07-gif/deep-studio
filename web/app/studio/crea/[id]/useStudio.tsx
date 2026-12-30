@@ -937,7 +937,23 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
     (velMode || always) && on
       ? {
           "data-velkey": key,
-          title: `Velocity ${Math.round(velOf(pat, key) * 100)}% (trascina su e giù)`,
+          title: `Velocity ${Math.round(velOf(pat, key) * 100)}% (trascina su e giù, o frecce ↑ ↓)`,
+          // anche da tastiera: Tab arriva sulla barra, ↑ ↓ cambiano del 5% (con Maiusc dell'1%)
+          tabIndex: 0,
+          role: "slider",
+          "aria-valuemin": Math.round(VEL_MIN * 100),
+          "aria-valuemax": 100,
+          "aria-valuenow": Math.round(velOf(pat, key) * 100),
+          "aria-valuetext": `Velocity ${Math.round(velOf(pat, key) * 100)}%`,
+          onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
+            if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+            e.preventDefault();
+            e.stopPropagation();
+            const d = (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 0.01 : 0.05);
+            const v = Math.max(VEL_MIN, Math.min(1, Math.round((velOf(pat, key) + d) * 100) / 100));
+            setVelShown(Math.round(v * 100));
+            update((p) => setVel(p.patterns[playbackRef.current.editing], key, v));
+          },
           onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
             if (e.button !== 0) return;
             e.preventDefault();

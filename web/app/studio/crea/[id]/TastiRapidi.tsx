@@ -4,10 +4,12 @@
 // studio, divise per vista. I pad vengono da PADS, così se cambia un tasto il pannello lo sa già.
 import { useEffect, useState } from "react";
 import { PADS, VIEWS } from "./ui";
+import { useDialogo } from "@/components/useDialogo";
 
 type Riga = [tasti: string, cosa: string];
 
 export function TastiRapidi({ onClose }: { onClose: () => void }) {
+  const dlg = useDialogo();
   const [mac, setMac] = useState(false);
   useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)), []);
   useEffect(() => {
@@ -76,7 +78,7 @@ export function TastiRapidi({ onClose }: { onClose: () => void }) {
   ];
   return (
     <div className="ds-report-back" onClick={onClose}>
-      <div className="ds-report ds-tasti" role="dialog" aria-modal="true" aria-labelledby="ds-tasti-title" onClick={(e) => e.stopPropagation()}>
+      <div className="ds-report ds-tasti" ref={dlg} role="dialog" aria-modal="true" aria-labelledby="ds-tasti-title" onClick={(e) => e.stopPropagation()}>
         <div className="ds-tour-head">
           <h2 id="ds-tasti-title" className="ds-tour-title">
             Tasti rapidi

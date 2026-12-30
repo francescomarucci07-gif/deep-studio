@@ -198,6 +198,12 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   `pointer: coarse`): le scorciatoie per vista (Ovunque, Pad da `PADS`, Roll, Song, Auto, Mixer e Beat), ⌘/⇧/⌥ sul Mac; tre colonne,
   sta in 1366×800 senza scorrere. Se aggiungi una scorciatoia, scrivila anche lì. Test `tasti.spec.ts`. La tappa del tour "Lo studio è a
   pagine" nomina 1–5 e il tasto ?, e il coach li conosce (`crea-v55`).
+- **Studio con la tastiera** (30 dic, `tastiera.spec.ts`): i pannelli a finestra (Tasti rapidi, Segnala, Impara, + Sample, clip,
+  Registra audio, 🎤 Audio, Link di ascolto, Esercizio, Manda all'insegnante) usano `components/useDialogo.ts` (`ref` sul
+  `role="dialog"`): all'apertura il focus entra, Tab gira solo lì dentro, alla chiusura torna al pulsante che li ha aperti (anche se il
+  pannello prende il focus da solo con autoFocus: un `focusin` si ricorda l'ultimo elemento fuori dai pannelli). Esc chiude anche il menu
+  Impara e Versioni. Velocity (Beat con Vel acceso e corsia Vel del Roll) da tastiera: le barre sono `role="slider"`, ↑ ↓ ±5%,
+  con Maiusc ±1%. Un pannello nuovo: usa `useDialogo` e mettilo nella prova.
 - **Segnala un problema** (`Segnala.tsx`): pulsante Segnala nella barra delle viste (sul telefono sotto il coach);
   salva messaggio, vista, progetto e dati tecnici (browser, schermo) in `segnalazioni` (RLS: ognuno le sue; 30 al
   giorno). Si leggono in **/studio/segnalazioni** (solo admin: tabella `admins`, migrazione 0008; link "Segnalazioni" nella

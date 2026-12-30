@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { AUDIO_TRACKS, barSeconds, CLIP_MAX_SHIFT, clipEndBar, clipSeconds, type Clip, type ClipPatch } from "@/lib/daw/project";
 import { createClient } from "@/lib/supabase/client";
 import { FormaOnda } from "./FormaOnda";
+import { useDialogo } from "@/components/useDialogo";
 
 type Row = { id: string; nome: string; durata: number | string; path: string };
 const sec = (v: number) => `${v.toFixed(1).replace(".", ",")} s`;
@@ -43,6 +44,7 @@ export function ClipAudio({
   onTune: (strength: number, speedMs: number) => Promise<{ prima?: { cents: number } | null; errore?: string }>;
   onUntune: () => void;
 }) {
+  const dlg = useDialogo();
   const [list, setList] = useState<Row[] | null>(null);
   const [errore, setErrore] = useState("");
   const closeRef = useRef(onClose);
@@ -73,7 +75,7 @@ export function ClipAudio({
 
   return (
     <div className="ds-report-back" onClick={close}>
-      <div className="ds-report" role="dialog" aria-modal="true" aria-labelledby="ds-clip-title" onClick={(e) => e.stopPropagation()}>
+      <div className="ds-report" ref={dlg} role="dialog" aria-modal="true" aria-labelledby="ds-clip-title" onClick={(e) => e.stopPropagation()}>
         <div className="ds-tour-head">
           <h2 id="ds-clip-title" className="ds-tour-title">
             {clip ? `Clip audio · ${clip.nome}` : "Nuova clip audio"}

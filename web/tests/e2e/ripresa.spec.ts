@@ -26,8 +26,8 @@ test("riaprendo il progetto: stesso pattern, stessa vista, e la lezione si ripre
   // anche il menu Impara la segna
   await page.getByRole("button", { name: "Impara", exact: true }).first().click();
   await expect(page.locator(".ds-learn-list button", { hasText: "Il primo groove" })).toContainText("a metà, passo 2/5");
-  await page.keyboard.press("Escape");
-  await page.locator(".ds-report-back").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("Escape"); // Esc chiude il menu Impara
+  await expect(page.locator(".ds-learn")).toHaveCount(0);
   await offerta.getByRole("button", { name: "Riprendi" }).click();
   await expect(offerta).toBeHidden();
   await expect(titolo).toHaveText(/2\/5/);

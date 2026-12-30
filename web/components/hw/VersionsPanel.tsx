@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { listVersions, type Version } from "@/lib/daw/versions";
 
 // Pannello della cronologia: salva una versione con un nome, oppure ripristinane una.
@@ -20,6 +20,23 @@ export function VersionsPanel({
   const [versions, setVersions] = useState<Version[] | null>(null);
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  // Esc chiude il pannello se il focus è lì dentro o sul pulsante Versioni, e il focus torna al pulsante
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const btn = document.querySelector<HTMLElement>('.hw-btn[aria-label="Versioni"]');
+      const a = document.activeElement;
+      if (!(a && (box.current?.contains(a) || a === btn || a === document.body))) return;
+      closeRef.current();
+      btn?.focus({ preventScroll: true });
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -33,7 +50,7 @@ export function VersionsPanel({
     new Date(iso).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
   return (
-    <section className="hw-panel hw-versions" aria-label="Versioni del progetto">
+    <section ref={box} className="hw-panel hw-versions" aria-label="Versioni del progetto">
       <div className="hw-seq-head">
         <h2 className="hw-title">Versioni</h2>
         <button type="button" className="hw-btn hw-btn--small" onClick={onClose}>

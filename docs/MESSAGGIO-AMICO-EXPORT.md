@@ -1,6 +1,6 @@
 # Messaggio per l'amico che prova l'export in FL Studio
 
-## Seconda prova (16 dic 2026, aggiornata il 18, il 25 e il 27 dic)
+## Seconda prova (16 dic 2026, aggiornata il 18, il 25, il 27 e il 31 dic)
 
 Da copiare su WhatsApp. La prima prova (6 dic, sotto) è andata bene; da allora sono cambiate cose che le prove automatiche
 controllano solo come file, non a orecchio dentro FL: le tracce MIDI dei sample, il Mix MP3, il sidechain regolabile e le
@@ -8,11 +8,14 @@ automazioni (Matita, copia e incolla, e dal 18 dic curve, forme pronte, il menu 
 Dal 22 dic lo studio si usa meglio col dito: scorrere sul telefono non cambia più note, volumi o automazioni per sbaglio
 (punto 7). Dal 26–27 dic sul telefono c'è una barra in cima con ▶ e le viste, il coach si raggiunge con un tocco, le
 lezioni si fanno tutte col dito con una scheda più bassa, e le spiegazioni lunghe si aprono con Leggi tutto (punto 7).
+Dal 28–31 dic sul computer: lo studio riapre dove eri (vista, pattern, lezione a metà), il tasto **?** mostra tutte le
+scorciatoie, lo studio si usa anche senza mouse (pannelli, menu Filtro…/Forma…/Export, slot degli insert) e in fondo a Il tuo
+studio c'è **Scarica i miei dati** (punto 8).
 
 ---
 
 **Ciao! Mi rifai la prova dell'export in FL Studio? Ci sono un po' di cose nuove, una ventina di minuti (più dieci sul
-telefono, se ti va).**
+telefono e cinque sul computer, se ti va).**
 
 1. Vai su **https://deep-studio-azure.vercel.app**, accedi e premi **Nuovo progetto → Deep house**.
 2. **Un tuo sample**: dalla pagina Il tuo studio apri **I miei sample** e carica un colpo breve (un vocal chop, uno stab, un
@@ -60,7 +63,17 @@ telefono, se ti va).**
      scheda si riduce e la pagina scende alla risposta.
    - Sotto **Song** e **Auto** la spiegazione è di tre righe: **Leggi tutto** la apre.
    Se qualcosa salta, resta coperto o non risponde, dimmelo.
-8. Scrivimi cosa non va (anche "il filtro parte troppo tardi" va benissimo), oppure usa **Segnala** dentro lo studio.
+8. **Facoltativo, sul computer** (cinque minuti):
+   - **Tasti rapidi**: premi **?** (o il pulsante ⌨ accanto a Coach): c'è l'elenco di tutte le scorciatoie. I numeri da
+     **1 a 5** cambiano pagina. Manca una scorciatoia che in FL usi sempre?
+   - **Riprendi da dove eri**: apri **Impara → Il primo groove**, fai il primo passo, poi vai nel **Mixer** e ricarica la
+     pagina. Lo studio deve riaprirsi sul Mixer e proporti **Riprendi** la lezione dal passo dove eri.
+   - **Senza mouse**: usa solo **Tab**, **Invio**, le **frecce** ed **Esc**. Apri e chiudi Impara e ⤓ Export; nella Song
+     seleziona qualche battuta e sul menu **Filtro…** scegli con le frecce e premi Invio (le frecce da sole non devono
+     cambiare niente); nel Mixer, sullo slot di un plugin, le frecce non devono togliere il plugin finché non premi Invio.
+   - **I tuoi dati**: in fondo alla pagina Il tuo studio, **Scarica i miei dati** ti dà uno zip con progetti, chat e sample.
+     Si apre? Ci trovi i tuoi progetti?
+9. Scrivimi cosa non va (anche "il filtro parte troppo tardi" va benissimo), oppure usa **Segnala** dentro lo studio.
 
 ---
 

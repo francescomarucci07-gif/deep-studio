@@ -136,3 +136,26 @@ test("il menu Export da tastiera: ↓ entra, le frecce scorrono, Esc torna al pu
   await expect(voci.first()).toBeVisible();
   await expect(btn).toBeFocused();
 });
+
+test("lo slot degli insert da tastiera: le frecce non sostituiscono il plugin finché non premi Invio", async ({ page }) => {
+  await apri(page, "starter");
+  await page.locator(".hw-view", { hasText: "Mixer" }).click();
+  await page.getByRole("button", { name: "Plugin di Bass" }).click();
+  const slot = page.locator("#slot-0");
+  await slot.selectOption("compressor"); // col mouse si mette subito, come prima
+  await expect(slot).toHaveValue("compressor");
+  // scorro con le frecce: il compressore resta dov'è
+  await slot.focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  const scelto = await slot.inputValue();
+  expect(scelto).not.toBe("compressor");
+  await page.keyboard.press("Escape");
+  await expect(slot).toHaveValue("compressor");
+  await expect(page.locator(".hw-rack")).toContainText("Compressore");
+  // Invio mette il plugin scelto
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(slot).not.toHaveValue("compressor");
+  await expect(slot).not.toHaveValue("");
+});

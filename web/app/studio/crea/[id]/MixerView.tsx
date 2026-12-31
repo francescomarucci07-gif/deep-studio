@@ -17,6 +17,7 @@ import {
 import { BUS_IDS, BUS_UNITY, type Out, busTargets, filterLabel } from "@/lib/daw/project";
 import { channelName, pct, shownChannels } from "./ui";
 import type { Studio } from "./useStudio";
+import { MenuAzione } from "@/components/hw/MenuAzione";
 
 export function MixerView({ studio }: { studio: Studio }) {
   const {
@@ -351,26 +352,20 @@ export function MixerView({ studio }: { studio: Studio }) {
               <label className="hw-visually-hidden" htmlFor={`slot-${i}`}>
                 Plugin nello slot {i + 1}
               </label>
-              <select
+              <MenuAzione
                 id={`slot-${i}`}
                 className="hw-select"
-                value={slot?.type ?? ""}
-                onChange={(e) => {
-                  setSlot(fxTarget, i, isPluginType(e.target.value) ? defaultSlot(e.target.value) : null);
-                  if (isPluginType(e.target.value)) setSelSlot(i);
+                valore={slot?.type ?? ""}
+                vuoto={slot ? "— togli —" : "+ aggiungi plugin"}
+                gruppi={PLUGIN_GROUPS.map((g) => ({
+                  label: g,
+                  voci: PLUGIN_TYPES.filter((t) => PLUGINS[t].group === g).map((t) => ({ value: t, label: PLUGINS[t].label })),
+                }))}
+                onScegli={(v) => {
+                  setSlot(fxTarget, i, isPluginType(v) ? defaultSlot(v) : null);
+                  if (isPluginType(v)) setSelSlot(i);
                 }}
-              >
-                <option value="">{slot ? "— togli —" : "+ aggiungi plugin"}</option>
-                {PLUGIN_GROUPS.map((g) => (
-                  <optgroup key={g} label={g}>
-                    {PLUGIN_TYPES.filter((t) => PLUGINS[t].group === g).map((t) => (
-                      <option key={t} value={t}>
-                        {PLUGINS[t].label}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
+              />
               {slot && (
                 <button
                   type="button"

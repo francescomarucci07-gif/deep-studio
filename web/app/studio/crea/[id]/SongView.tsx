@@ -29,6 +29,7 @@ import { RegistraAudio } from "./RegistraAudio";
 import { clock } from "./ui";
 import type { Studio } from "./useStudio";
 import { Spiega } from "./Spiega";
+import { MenuAzione } from "@/components/hw/MenuAzione";
 
 export function SongView({ studio }: { studio: Studio }) {
   const {
@@ -280,21 +281,15 @@ export function SongView({ studio }: { studio: Studio }) {
         <button type="button" className="hw-btn hw-btn--small" disabled={!sel} onClick={erase} title="Svuota le battute selezionate (Canc)">
           Svuota
         </button>
-        <select
+        <MenuAzione
           className="hw-select hw-auto-forma"
-          value=""
           disabled={!sel}
           aria-label="Forma del filtro del master sulle battute selezionate"
           title="Una forma pronta sul filtro del master nelle battute selezionate (la trovi poi in Auto, Filtro, Master)"
-          onChange={(e) => sel && e.target.value && songShape(e.target.value as AutoShapeId, lo, hi)}
-        >
-          <option value="">Filtro…</option>
-          {AUTO_SHAPES.filter((f) => f.id !== "pompa").map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.nome}: {f.info}
-            </option>
-          ))}
-        </select>
+          vuoto="Filtro…"
+          voci={AUTO_SHAPES.filter((f) => f.id !== "pompa").map((f) => ({ value: f.id, label: `${f.nome}: ${f.info}` }))}
+          onScegli={(v) => sel && songShape(v as AutoShapeId, lo, hi)}
+        />
         {/* sempre al suo posto: se comparisse con la selezione la barra andrebbe a capo e le battute scenderebbero mentre trascini */}
         <span className="hw-hint" title={hint || undefined}>
           {hint || "\u00a0"}

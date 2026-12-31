@@ -6,6 +6,7 @@ import { STEPS, patBars, songLength } from "@/lib/daw/project";
 import { Sidechain } from "./Sidechain";
 import { pct, two } from "./ui";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import type { Studio } from "./useStudio";
 
 export function TopBar({ studio }: { studio: Studio }) {
@@ -46,6 +47,31 @@ export function TopBar({ studio }: { studio: Studio }) {
     undoEdit,
     update,
   } = studio;
+  // il menu Export da tastiera: Invio o ↓ sul pulsante lo apre con il focus sulla prima voce, ↑ ↓ Home Fine scorrono,
+  // Esc chiude e torna al pulsante (col mouse resta come prima)
+  const exportBtn = useRef<HTMLButtonElement>(null);
+  const exportList = useRef<HTMLSpanElement>(null);
+  const exportKeys = useRef(false);
+  useEffect(() => {
+    if (exportMenu && exportKeys.current) exportList.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    exportKeys.current = false;
+  }, [exportMenu]);
+  const exportMenuKey = (e: React.KeyboardEvent) => {
+    const items = Array.from(exportList.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    const go = (n: number) => items[(n + items.length) % items.length]?.focus();
+    if (e.key === "ArrowDown") go(i + 1);
+    else if (e.key === "ArrowUp") go(i - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(items.length - 1);
+    else if (e.key === "Escape") {
+      setExportMenu(false);
+      exportBtn.current?.focus();
+    } else if (e.key === "Tab") setExportMenu(false);
+    else return;
+    if (e.key !== "Tab") e.preventDefault();
+    e.stopPropagation();
+  };
   return (
     <section className="hw-panel hw-top" aria-label="Trasporto">
       <div className="hw-brand">
@@ -152,10 +178,22 @@ export function TopBar({ studio }: { studio: Studio }) {
             className="hw-btn"
             aria-pressed={exporting === "sì" || exportMenu}
             aria-expanded={exportMenu}
+            aria-haspopup="menu"
+            ref={exportBtn}
             disabled={exporting === "sì"}
             aria-label={exporting === "sì" ? undefined : "Export"}
             title={songMode ? "Export: esporta tutta la canzone" : `Export: esporta 4 giri del pattern ${editing}`}
-            onClick={() => setExportMenu(!exportMenu)}
+            onClick={(e) => {
+              exportKeys.current = e.detail === 0; // detail 0 = clic da tastiera (Invio o Spazio)
+              setExportMenu(!exportMenu);
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowDown" || exportMenu || exporting === "sì") return;
+              e.preventDefault();
+              e.stopPropagation();
+              exportKeys.current = true;
+              setExportMenu(true);
+            }}
           >
             <span className="hw-btn-led" />
             {exporting === "sì" ? exportMsg || "Esporto…" : exporting === "errore" ? "Riprova" : (
@@ -165,7 +203,7 @@ export function TopBar({ studio }: { studio: Studio }) {
             )}
           </button>
           {exportMenu && (
-            <span className="hw-export-menu" role="menu">
+            <span className="hw-export-menu" role="menu" aria-label="Export" ref={exportList} onKeyDown={exportMenuKey}>
               <button type="button" role="menuitem" onClick={() => void exportWav()}>
                 <strong>Mix WAV</strong>
                 <span>tutta la traccia, 24 bit: per FL Studio e il mastering</span>

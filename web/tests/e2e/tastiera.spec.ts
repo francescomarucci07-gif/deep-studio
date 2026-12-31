@@ -77,3 +77,62 @@ test("ogni fermata di Tab nello studio ha il segno del focus", async ({ page }) 
   }
   expect([...senza]).toEqual([]);
 });
+
+test("Filtro… della Song da tastiera: le frecce scelgono, Invio applica, Esc lascia stare", async ({ page }) => {
+  await apri(page, "starter");
+  await page.locator(".hw-view", { hasText: "Song" }).click();
+  const bar = (b: number) => page.locator(`.hw-bar-cell[data-bar="${b}"] .hw-bar`);
+  await bar(0).click({ modifiers: ["Control"] });
+  await bar(3).click({ modifiers: ["Shift"] });
+  const menu = page.getByLabel("Forma del filtro del master sulle battute selezionate");
+  const undo = page.getByRole("button", { name: "Annulla" });
+  await expect(undo).toBeDisabled();
+  await menu.focus();
+  // due frecce: arrivo alla seconda forma senza applicare la prima
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(menu).toHaveValue("discesa");
+  await expect(undo).toBeDisabled();
+  // Esc: si torna a "Filtro…", niente di fatto, e la selezione resta
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveValue("");
+  await expect(undo).toBeDisabled();
+  await expect(page.locator(".hw-bar-cell[data-sel=\"true\"]")).toHaveCount(4);
+  // Invio applica la forma scelta
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(undo).toBeEnabled();
+  await expect(menu).toHaveValue("");
+  // col mouse (o con il menu del browser) la scelta si applica subito, come prima
+  await page.keyboard.press("Control+z");
+  await expect(undo).toBeDisabled();
+  await menu.selectOption("onda");
+  await expect(undo).toBeEnabled();
+});
+
+test("il menu Export da tastiera: ↓ entra, le frecce scorrono, Esc torna al pulsante", async ({ page }) => {
+  await apri(page, "starter");
+  const btn = page.getByRole("button", { name: "Export" });
+  await btn.focus();
+  await page.keyboard.press("Enter");
+  const voci = page.getByRole("menuitem");
+  await expect(voci.first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(voci.nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp"); // dalla prima si gira all'ultima
+  await expect(voci.last()).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(voci.first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(voci).toHaveCount(0);
+  await expect(btn).toBeFocused();
+  // ↓ sul pulsante chiuso lo apre
+  await page.keyboard.press("ArrowDown");
+  await expect(voci.first()).toBeFocused();
+  // col mouse il focus resta dov'era
+  await page.keyboard.press("Escape");
+  await btn.click();
+  await expect(voci.first()).toBeVisible();
+  await expect(btn).toBeFocused();
+});

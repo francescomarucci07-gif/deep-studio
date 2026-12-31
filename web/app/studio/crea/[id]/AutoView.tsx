@@ -24,6 +24,7 @@ import { useEffect, useRef, useState } from "react";
 import { channelName, channelUsed } from "./ui";
 import type { Studio } from "./useStudio";
 import { Spiega } from "./Spiega";
+import { MenuAzione } from "@/components/hw/MenuAzione";
 
 export function AutoView({ studio }: { studio: Studio }) {
   const {
@@ -385,21 +386,15 @@ export function AutoView({ studio }: { studio: Studio }) {
           </div>
           {/* Forma e Curva restano sempre al loro posto (spente senza selezione): se comparissero, la barra andrebbe a capo e la
               griglia scenderebbe mentre trascini sui numeri */}
-          <select
+          <MenuAzione
             className="hw-select hw-auto-forma"
             disabled={!sel}
             aria-label="Forma sulle battute selezionate"
             title="Stende una forma già fatta sulle battute selezionate, al posto dei punti che c'erano (un Ctrl+Z la toglie)"
-            value=""
-            onChange={(e) => e.target.value && applyShape(e.target.value as AutoShapeId)}
-          >
-            <option value="">Forma…</option>
-            {AUTO_SHAPES.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.nome}: {f.info}
-              </option>
-            ))}
-          </select>
+            vuoto="Forma…"
+            voci={AUTO_SHAPES.map((f) => ({ value: f.id, label: `${f.nome}: ${f.info}` }))}
+            onScegli={(v) => applyShape(v as AutoShapeId)}
+          />
           <label className="hw-auto-curva" title="La forma dei tratti che partono dalle battute selezionate, come la tensione nelle automation clip di FL: lenta = parte piano e arriva di colpo, veloce = arriva subito e si assesta. Doppio clic: dritta">
             <span className="hw-label">Curva</span>
             <input

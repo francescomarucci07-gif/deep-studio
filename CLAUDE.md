@@ -204,6 +204,11 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   pannello prende il focus da solo con autoFocus: un `focusin` si ricorda l'ultimo elemento fuori dai pannelli). Esc chiude anche il menu
   Impara e Versioni. Velocity (Beat con Vel acceso e corsia Vel del Roll) da tastiera: le barre sono `role="slider"`, ↑ ↓ ±5%,
   con Maiusc ±1%. Un pannello nuovo: usa `useDialogo` e mettilo nella prova.
+  **Menu** (31 dic): Filtro… della Song e Forma… di Auto sono `components/hw/MenuAzione.tsx` (un `<select>` che fa un'azione: col mouse
+  si applica alla scelta come prima; da tastiera frecce o lettere scorrono senza applicare, Invio applica, Esc torna a riposo; prima la
+  prima freccia applicava subito Build e le altre forme non si raggiungevano). Un menu nuovo che fa un'azione: usa `MenuAzione`.
+  ⤓ Export (`TopBar.tsx`): Invio o ↓ sul pulsante apre con il focus sulla prima voce, ↑ ↓ Home Fine scorrono (girano), Esc chiude e
+  torna al pulsante, Tab chiude; col mouse il focus resta sul pulsante. I select di routing e degli insert restano select normali.
 - **Segnala un problema** (`Segnala.tsx`): pulsante Segnala nella barra delle viste (sul telefono sotto il coach);
   salva messaggio, vista, progetto e dati tecnici (browser, schermo) in `segnalazioni` (RLS: ognuno le sue; 30 al
   giorno). Si leggono in **/studio/segnalazioni** (solo admin: tabella `admins`, migrazione 0008; link "Segnalazioni" nella

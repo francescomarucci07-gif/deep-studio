@@ -211,6 +211,11 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   torna al pulsante, Tab chiude; col mouse il focus resta sul pulsante. Anche il plugin di ogni slot degli insert (`#slot-N` nel Mixer) è
   un `MenuAzione` con `valore` (il plugin che c'è) e `gruppi`: prima ogni freccia sostituiva il plugin e se ne perdevano manopole e
   automazioni; ora Invio lo mette, Esc lascia quello di prima. I select di routing restano select normali.
+  **Lettore di schermo** (31 dic, `lettore-schermo.spec.ts`: legge l'albero di accessibilità di Chrome con CDP in ogni vista): ogni
+  controllo ha un nome e nessun nome è solo numeri o simboli; step del Beat e caselle del Roll hanno `aria-pressed`; lezione, Ti
+  ascolto, errori e messaggi sono già `aria-live`/`role="status"`. Sistemati: +4/+8/−4 della Song ("+4 battute alla canzone"),
+  Count-in 1234, Kit 909/808…, FX del Roll ("FX di Lead (1 plugin)"), Quantizza a 1/8 e 1/4. Un pulsante nuovo con solo un
+  simbolo o un numero: dagli un `aria-label` che contenga quel testo, altrimenti la prova si ferma.
 - **Segnala un problema** (`Segnala.tsx`): pulsante Segnala nella barra delle viste (sul telefono sotto il coach);
   salva messaggio, vista, progetto e dati tecnici (browser, schermo) in `segnalazioni` (RLS: ognuno le sue; 30 al
   giorno). Si leggono in **/studio/segnalazioni** (solo admin: tabella `admins`, migrazione 0008; link "Segnalazioni" nella

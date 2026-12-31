@@ -1477,6 +1477,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
       <button
         type="button"
         className="hw-btn hw-btn--small hw-fx-btn"
+        aria-label={`FX di ${CHANNELS.find((x) => x.id === c)?.label ?? c}${count ? ` (${count} plugin)` : ""}`}
         title={`Effetti (insert) di ${CHANNELS.find((x) => x.id === c)?.label ?? c}: apre il Mixer con i suoi plugin`}
         onClick={() => {
           setFxTarget(c);

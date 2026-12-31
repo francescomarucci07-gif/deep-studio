@@ -188,6 +188,8 @@ export function SongView({ studio }: { studio: Studio }) {
             className="hw-btn hw-btn--small"
             disabled={project.song.length >= MAX_SONG_BARS}
             onClick={() => addBars(4)}
+            aria-label="+4 battute alla canzone"
+            title="Allunga la canzone di 4 battute"
           >
             +4
           </button>
@@ -196,6 +198,8 @@ export function SongView({ studio }: { studio: Studio }) {
             className="hw-btn hw-btn--small"
             disabled={project.song.length >= MAX_SONG_BARS}
             onClick={() => addBars(8)}
+            aria-label="+8 battute alla canzone"
+            title="Allunga la canzone di 8 battute"
           >
             +8
           </button>
@@ -204,6 +208,8 @@ export function SongView({ studio }: { studio: Studio }) {
             className="hw-btn hw-btn--small"
             disabled={project.song.length <= MIN_SONG_BARS}
             onClick={removeBars}
+            aria-label="−4 battute: togli le ultime quattro"
+            title="Togli le ultime 4 battute della canzone"
           >
             −4
           </button>

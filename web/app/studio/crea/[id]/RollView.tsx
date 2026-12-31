@@ -210,10 +210,10 @@ export function RollView({ studio }: { studio: Studio }) {
               <span className="hw-label" title="Sposta l'inizio delle note sulla griglia: le selezionate o, senza selezione, tutte">
                 Quantizza
               </span>
-              <button type="button" className="hw-btn hw-btn--small" onClick={() => quantize(roll, 2)} title="Sugli ottavi (1/8)">
+              <button type="button" className="hw-btn hw-btn--small" onClick={() => quantize(roll, 2)} aria-label="Quantizza a 1/8" title="Sugli ottavi (1/8)">
                 1/8
               </button>
-              <button type="button" className="hw-btn hw-btn--small" onClick={() => quantize(roll, 4)} title="Sui quarti (1/4)">
+              <button type="button" className="hw-btn hw-btn--small" onClick={() => quantize(roll, 4)} aria-label="Quantizza a 1/4" title="Sui quarti (1/4)">
                 1/4
               </button>
             </span>

@@ -48,6 +48,7 @@ export function SidePanel({ studio }: { studio: Studio }) {
                 type="button"
                 className="hw-btn hw-btn--small"
                 aria-pressed={project.kit === k}
+                aria-label={`Kit ${KITS[k].label}`}
                 title={KITS[k].hint}
                 onClick={() => {
                   update((p) => {
@@ -149,6 +150,7 @@ export function SidePanel({ studio }: { studio: Studio }) {
               type="button"
               className="hw-btn hw-btn--small"
               aria-pressed={countInOn}
+              aria-label="Count-in 1234"
               title="Count-in: prima di registrare una battuta di click (4), per prepararti alla prima battuta"
               onClick={toggleCountIn}
             >

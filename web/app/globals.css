@@ -2712,6 +2712,25 @@ ol.ds-led-row {
   border-color: var(--ds-accent);
   background: color-mix(in srgb, var(--ds-accent) 28%, var(--hw-button));
 }
+/* schermo basso (zoom al 200% su un portatile): scheda compatta, il testo lungo scorre dentro la scheda */
+@media (max-height: 499px) {
+  .ds-tour-card {
+    padding: var(--ds-space-3);
+  }
+  .ds-tour-title {
+    margin: var(--ds-space-1) 0;
+  }
+  .ds-tour-text {
+    max-height: 26vh;
+    overflow-y: auto;
+  }
+  .ds-tour-dots {
+    display: none;
+  }
+  .ds-tour-actions {
+    margin-top: var(--ds-space-2);
+  }
+}
 
 /* velocity nel Beat: una barra dal basso, alta quanto la forza del colpo (80% = normale) */
 .hw-vel {

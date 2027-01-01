@@ -235,6 +235,11 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   scroll-behavior smooth; gli scorrimenti fatti dal codice (barra del telefono, lezioni, coach, FX, tour) usano `scorrimento()` di
   `lib/movimento.ts` (salto secco invece di scivolare). Uno `scrollIntoView` nuovo: `behavior: scorrimento()`. L'onda (`Onda.tsx`) era
   già ferma; la barra del livello del microfono si muove sempre (è un'informazione).
+  **Zoom al 200%** (1 gen, `zoom.spec.ts` a 683×384 con densità 2 = un portatile 1366×768 ingrandito): niente va oltre la larghezza in
+  nessuna pagina. Il tour sotto i 500 px di altezza fa come sul telefono (`inBasso()` in `Tour.tsx`: scheda in basso larga quanto lo
+  schermo, compatta con `@media (max-height: 499px)`, testo che scorre dentro; prima era alta 326 px su 384); quando porta la parte in
+  cima la ferma sotto la barra fissa `.hw-salti` (prima, anche sul telefono, finiva sotto la barra e il riquadro evidenziava la barra).
+  La prova passa tutte le tappe anche a 390 px.
 - **Segnala un problema** (`Segnala.tsx`): pulsante Segnala nella barra delle viste (sul telefono sotto il coach);
   salva messaggio, vista, progetto e dati tecnici (browser, schermo) in `segnalazioni` (RLS: ognuno le sue; 30 al
   giorno). Si leggono in **/studio/segnalazioni** (solo admin: tabella `admins`, migrazione 0008; link "Segnalazioni" nella

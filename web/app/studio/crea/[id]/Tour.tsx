@@ -43,7 +43,14 @@ export function Tour({
     if (step.coach) onCoach();
     const t = setTimeout(() => {
       const el = step.target ? document.querySelector<HTMLElement>(step.target) : null;
-      el?.scrollIntoView({ block: window.innerWidth < 640 ? "start" : "nearest", behavior: scorrimento() });
+      if (!el) return;
+      if (!inBasso()) el.scrollIntoView({ block: "nearest", behavior: scorrimento() });
+      else {
+        // in cima, ma sotto la barra fissa del telefono (▶ Beat Roll…): prima finiva lì sotto e il riquadro evidenziava la barra
+        const barra = document.querySelector(".hw-salti")?.getBoundingClientRect();
+        const sopra = barra && barra.height > 0 ? barra.height + 12 : 12;
+        window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - sopra), behavior: scorrimento() });
+      }
     }, 60);
     return () => clearTimeout(t);
   }, [i, step, onView, onCoach]);
@@ -170,13 +177,17 @@ function voiceId() {
   }
 }
 
+// Telefono, o schermo basso (un portatile con lo zoom al 200% è circa 683×384): la scheda va in basso, larga quanto lo
+// schermo, e la parte evidenziata sale in cima. Accanto alla parte, larga 360 px, coprirebbe quasi tutto.
+const inBasso = () => window.innerWidth < 640 || window.innerHeight < 500;
+
 // La scheda accanto alla parte evidenziata: sotto, sopra, di fianco (anche più stretta), altrimenti nell'angolo
 // in basso a destra della parte. Mai nel mezzo: coprirebbe proprio quello di cui parla il coach.
 function cardPlace(r: Rect | null): React.CSSProperties {
   if (typeof window === "undefined" || !r) return { top: "50%", left: "50%", transform: "translate(-50%, -50%)" };
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  if (vw < 640) return { left: 12, right: 12, bottom: 12, width: "auto" }; // telefono: in basso
+  if (inBasso()) return { left: 12, right: 12, bottom: 12, width: "auto" }; // telefono o schermo basso: in basso
   const w = Math.min(CARD_W, vw - 24);
   const h = 290; // altezza indicativa della scheda
   const gap = PAD + 12;

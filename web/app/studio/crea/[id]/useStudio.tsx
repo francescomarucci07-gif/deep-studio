@@ -2,6 +2,7 @@
 
 // La logica dello studio: lo stato del progetto, il motore audio, la tastiera, il MIDI, Annulla/Ripeti, l'export,
 // il salvataggio. Daw.tsx e le viste (BeatView, RollView, …) la usano: `const studio = useStudio(props)`.
+import { scorrimento } from "@/lib/movimento";
 import type { Msg } from "@/components/CoachChat";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Engine } from "@/lib/daw/engine";
@@ -1484,7 +1485,7 @@ export function useStudio({ id, initialTitle, initialProject, coachMessages, tou
           setFxOpen(true);
           setSelSlot(Math.max(0, project.inserts[c].findIndex(Boolean)));
           chooseView("mixer");
-          setTimeout(() => document.querySelector(".hw-rack")?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 80);
+          setTimeout(() => document.querySelector(".hw-rack")?.scrollIntoView({ block: "nearest", behavior: scorrimento() }), 80);
         }}
       >
         FX{count ? ` ${count}` : ""}

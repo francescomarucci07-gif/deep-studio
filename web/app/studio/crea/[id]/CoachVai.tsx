@@ -3,6 +3,7 @@
 // Sul telefono la chat del coach sta in fondo alla colonna dello studio (ci porta anche la barra Salti). Quando lo studio
 // manda una domanda al coach (Chiedi al coach, Parere…) la pagina scende da sola alla chat, così leggi la risposta;
 // la chat si ferma sopra le schede fisse in basso (lezione, consegna, ascolto). Non disegna niente.
+import { scorrimento } from "@/lib/movimento";
 import { useEffect } from "react";
 
 const NARROW = "(max-width: 999px)";
@@ -37,7 +38,7 @@ export function CoachVai({ askId }: { askId?: number }) {
 
   // una domanda dallo studio: sul telefono si va a leggere la risposta
   useEffect(() => {
-    if (askId && window.matchMedia(NARROW).matches) document.querySelector(".console-coach")?.scrollIntoView({ block: "end", behavior: "smooth" });
+    if (askId && window.matchMedia(NARROW).matches) document.querySelector(".console-coach")?.scrollIntoView({ block: "end", behavior: scorrimento() });
   }, [askId]);
 
   return null;

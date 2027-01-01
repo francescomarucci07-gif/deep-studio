@@ -3,6 +3,7 @@
 // Sul telefono lo studio è una colonna lunga (pad, Beat, Roll, Song, Mixer, Auto, coach). Questa barra resta in cima e porta
 // a ogni vista con un tocco, come le schede del computer; si accende la vista che hai sotto gli occhi. Il primo pulsante è
 // Play/Stop (come quelli del trasporto: suona il pattern o la canzone secondo Pat/Song), per non tornare su a ogni ascolto.
+import { scorrimento } from "@/lib/movimento";
 import { useEffect, useState } from "react";
 import { VIEWS } from "./ui";
 
@@ -43,7 +44,7 @@ export function Salti({ playing, songMode, onPlay, onStop }: { playing: boolean;
           key={s.id}
           type="button"
           aria-current={here === s.id ? "true" : undefined}
-          onClick={() => document.querySelector(s.sel)?.scrollIntoView({ block: "start", behavior: "smooth" })}
+          onClick={() => document.querySelector(s.sel)?.scrollIntoView({ block: "start", behavior: scorrimento() })}
         >
           {s.label}
         </button>

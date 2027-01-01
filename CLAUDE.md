@@ -229,6 +229,11 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   sui pannelli: date, etichette dell'analisi, piè di pagina), `--ds-text-muted` e `--hw-print-faint` #908aab → #9d97b5 (resta un
   gradino sopra faint), "Song/Pat" spento nel selettore col colore faint invece dell'opacità 0,45. Un colore nuovo per il testo:
   la prova dice dove non basta.
+  **Meno movimento** (1 gen, `movimento.spec.ts` con `emulateMedia({ reducedMotion })`): con prefers-reduced-motion una regola in
+  fondo a `globals.css` fa finire subito animazioni e transizioni (i LED di REC e Parere restano accesi fissi) e niente
+  scroll-behavior smooth; gli scorrimenti fatti dal codice (barra del telefono, lezioni, coach, FX, tour) usano `scorrimento()` di
+  `lib/movimento.ts` (salto secco invece di scivolare). Uno `scrollIntoView` nuovo: `behavior: scorrimento()`. L'onda (`Onda.tsx`) era
+  già ferma; la barra del livello del microfono si muove sempre (è un'informazione).
 - **Segnala un problema** (`Segnala.tsx`): pulsante Segnala nella barra delle viste (sul telefono sotto il coach);
   salva messaggio, vista, progetto e dati tecnici (browser, schermo) in `segnalazioni` (RLS: ognuno le sue; 30 al
   giorno). Si leggono in **/studio/segnalazioni** (solo admin: tabella `admins`, migrazione 0008; link "Segnalazioni" nella

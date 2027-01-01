@@ -3837,3 +3837,16 @@ body:has(.ds-glow) {
   min-width: 4.5em;
   font-size: 10px;
 }
+
+/* Meno movimento (impostazione del sistema): animazioni e transizioni finiscono subito, niente scorrimenti morbidi.
+   I LED che lampeggiano (REC, Parere) restano accesi fissi. Gli scorrimenti fatti dal codice usano lib/movimento.ts. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

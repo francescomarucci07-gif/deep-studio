@@ -4,6 +4,7 @@
 // fare, controlla da sola quando l'hai fatto (lessons.ts) e passa al passo dopo. Si può ridurre a una pillola.
 // Il passo a cui sei arrivato resta nel browser per ogni progetto (lib/daw/ripresa.ts): riaprendo il progetto una
 // schedina offre di riprendere da lì.
+import { scorrimento } from "@/lib/movimento";
 import { useEffect, useRef, useState } from "react";
 import { LESSONS, type LessonCtx, type LessonView } from "@/lib/daw/lessons";
 import { readRipresa, writeRipresa } from "@/lib/daw/ripresa";
@@ -108,7 +109,7 @@ export function Lezioni({
     const where = step?.view && `${active.lesson}|${step.view}`;
     if (step?.view && where !== lastView.current && !window.matchMedia("(min-width: 1000px)").matches) {
       const v = step.view;
-      setTimeout(() => document.querySelector(`[data-panel="${v}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
+      setTimeout(() => document.querySelector(`[data-panel="${v}"]`)?.scrollIntoView({ block: "start", behavior: scorrimento() }), 80);
     }
     if (where) lastView.current = where;
     if (text && voiceOn() && lastSpoken.current !== text) {

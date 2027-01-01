@@ -3,6 +3,7 @@
 // Il tour guidato della prima volta: il coach accompagna tappa per tappa, evidenzia la parte dello studio
 // di cui parla e apre lui la vista giusta. Non blocca niente: mentre lo segui puoi già cliccare e provare.
 // I testi sono scritti qui (non generati): uguali per tutti, si controllano e non costano token.
+import { scorrimento } from "@/lib/movimento";
 import { useCallback, useEffect, useState } from "react";
 import { preloadVoice, speak, stopSpeaking } from "@/lib/voice-client";
 import { DEFAULT_VOICE, isVoice } from "@/lib/voices";
@@ -42,7 +43,7 @@ export function Tour({
     if (step.coach) onCoach();
     const t = setTimeout(() => {
       const el = step.target ? document.querySelector<HTMLElement>(step.target) : null;
-      el?.scrollIntoView({ block: window.innerWidth < 640 ? "start" : "nearest", behavior: "smooth" });
+      el?.scrollIntoView({ block: window.innerWidth < 640 ? "start" : "nearest", behavior: scorrimento() });
     }, 60);
     return () => clearTimeout(t);
   }, [i, step, onView, onCoach]);

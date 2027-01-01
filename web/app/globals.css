@@ -3491,9 +3491,8 @@ ol.ds-led-row {
   line-height: 1.1;
 }
 .hw-pat-song-led {
-  color: var(--hw-print);
+  color: var(--ds-text-faint); /* spenta: tenue ma leggibile (con l'opacità era 3,3:1) */
   font-size: 10px;
-  opacity: 0.45;
 }
 .hw-pat-song-led[data-on="true"] {
   color: var(--ds-accent);

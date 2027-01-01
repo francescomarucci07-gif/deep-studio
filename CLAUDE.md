@@ -220,6 +220,11 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   ascolto, errori e messaggi sono già `aria-live`/`role="status"`. Sistemati: +4/+8/−4 della Song ("+4 battute alla canzone"),
   Count-in 1234, Kit 909/808…, FX del Roll ("FX di Lead (1 plugin)"), Quantizza a 1/8 e 1/4. Un pulsante nuovo con solo un
   simbolo o un numero: dagli un `aria-label` che contenga quel testo, altrimenti la prova si ferma.
+  **Contrasto** (1 gen, `contrasto.spec.ts` + `contrasto-misura.ts`: ogni scritta visibile, anche attenuata, contro lo sfondo vero
+  nelle 5 viste e nelle pagine fuori; WCAG AA 4,5:1, 3:1 per i testi grandi): `--ds-text-faint` #77719a → #8b86a9 (era 3,8:1
+  sui pannelli: date, etichette dell'analisi, piè di pagina), `--ds-text-muted` e `--hw-print-faint` #908aab → #9d97b5 (resta un
+  gradino sopra faint), "Song/Pat" spento nel selettore col colore faint invece dell'opacità 0,45. Un colore nuovo per il testo:
+  la prova dice dove non basta.
 - **Segnala un problema** (`Segnala.tsx`): pulsante Segnala nella barra delle viste (sul telefono sotto il coach);
   salva messaggio, vista, progetto e dati tecnici (browser, schermo) in `segnalazioni` (RLS: ognuno le sue; 30 al
   giorno). Si leggono in **/studio/segnalazioni** (solo admin: tabella `admins`, migrazione 0008; link "Segnalazioni" nella

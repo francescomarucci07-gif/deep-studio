@@ -18,8 +18,8 @@
 
   /* testo */
   --ds-text: #d4cfe8;
-  --ds-text-muted: #908aab;
-  --ds-text-faint: #77719a;
+  --ds-text-muted: #9d97b5;
+  --ds-text-faint: #8b86a9; /* almeno 4,5:1 su pannelli e pulsanti (WCAG AA), 1 gen 2027 */
 
   /* accento viola; verde per "fatto" */
   --ds-accent: #9a74e0;
@@ -72,7 +72,7 @@
   --hw-panel-edge: #2c2740;
   --hw-panel-shadow: 0 0 0 1px rgba(154, 116, 224, 0.05);
   --hw-print: #d4cfe8;
-  --hw-print-faint: #908aab;
+  --hw-print-faint: #9d97b5;
   --hw-lcd-bg: #0d1119;
   --hw-lcd-text: #6cc3dc;
   --hw-lcd-dim: #1f3340;

@@ -2,6 +2,7 @@
 
 // La pagina Roll: il piano roll di Bass, Lead, Lead 2 e Chord, con i synth e i suoni.
 import { Knob } from "@/components/hw/Knob";
+import { useGriglia } from "@/components/hw/useGriglia";
 import { AudioMidi } from "./AudioMidi";
 import {
   BASS_WAVES,
@@ -72,6 +73,16 @@ export function RollView({ studio }: { studio: Studio }) {
   const [fold, setFold] = useState(false);
   const [fromAudio, setFromAudio] = useState(false); // la finestra Audio → MIDI
   const [scaleChords, setScaleChords] = useState(true);
+  // da tastiera la griglia è una fermata sola: frecce tra le caselle (con note selezionate le frecce le spostano, vedi rollKey)
+  const griglia = useGriglia(
+    () => roll === "chords" || !sel.size,
+    (c, su) => {
+      if (!su || playing) return;
+      const n = Number(c.dataset.note);
+      if (roll === "chords") void engine().preview("chords", { chord: { root: n, type: chordFor(n) } });
+      else void engine().preview(roll, { note: n });
+    },
+  );
   useEffect(() => {
     setFold(stored("ds-roll-piega") === "1");
     setScaleChords(stored("ds-roll-accordi-scala") !== "0");
@@ -259,11 +270,12 @@ export function RollView({ studio }: { studio: Studio }) {
       </div>
       {roll === "chords" ? (
         // accordi: una riga per fondamentale, una casella per battito (4 step)
-        <div className="daw-roll" data-roll="chords">
+        <div className="daw-roll" data-roll="chords" ref={griglia.ref} onFocus={griglia.onFocus} onKeyDown={griglia.onKeyDown}>
           {CHORD_ROOTS.filter((root) => !(fold && key && !inScale(key, root))).map((root) => (
             <div
               key={root}
               className="daw-roll-row"
+              data-riga
               data-sharp={isSharp(root)}
               data-scale={scaleOf(root)}
               data-hit={keyHit?.inst === "chords" && keyHit.value === root}
@@ -271,6 +283,7 @@ export function RollView({ studio }: { studio: Studio }) {
               <button
                 type="button"
                 className="daw-key"
+                tabIndex={-1}
                 onClick={() => {
                   void engine().preview("chords", { chord: { root, type: chordFor(root) } });
                   lightKey("chords", root);
@@ -289,6 +302,8 @@ export function RollView({ studio }: { studio: Studio }) {
                     key={b}
                     type="button"
                     className="daw-cell daw-cell--beat"
+                    data-cella={`${b}:${root}`}
+                    data-note={root}
                     aria-pressed={on}
                     disabled={full}
                     title={full ? `Già ${CHORD_LAYERS} accordi su questo battito` : undefined}
@@ -324,11 +339,12 @@ export function RollView({ studio }: { studio: Studio }) {
           </div>
         </div>
       ) : (
-        <div className="daw-roll" data-roll={roll}>
+        <div className="daw-roll" data-roll={roll} ref={griglia.ref} onFocus={griglia.onFocus} onKeyDown={griglia.onKeyDown}>
           {ROLLS[roll].rows.filter((note) => !(fold && key && !inScale(key, note))).map((note) => (
             <div
               key={note}
               className="daw-roll-row"
+              data-riga
               data-sharp={isSharp(note)}
               data-scale={scaleOf(note)}
               data-hit={keyHit?.inst === roll && keyHit.value === note}
@@ -336,6 +352,7 @@ export function RollView({ studio }: { studio: Studio }) {
               <button
                 type="button"
                 className="daw-key"
+                tabIndex={-1}
                 onClick={() => {
                   void engine().preview(roll, { note });
                   lightKey(roll, note);
@@ -356,6 +373,7 @@ export function RollView({ studio }: { studio: Studio }) {
                     aria-label={`${noteName(note)} step ${i + 1}${head && len > 1 ? `, lunga ${len} step` : ""}`}
                     data-step={i}
                     data-note={note}
+                    data-cella={`${i}:${note}`}
                     data-selected={head && sel.has(`${i}:${note}`)}
                     data-tail={!head && at >= 0}
                     data-last={at >= 0 && at + len - 1 === i}

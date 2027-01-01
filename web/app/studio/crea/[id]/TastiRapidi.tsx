@@ -50,7 +50,7 @@ export function TastiRapidi({ onClose }: { onClose: () => void }) {
         ["Z S X D C V G B H N J M", "una ottava di note (S D G H J sono i tasti neri)"],
         ["Q 2 W 3 E R 5 T 6 Y 7 U", "l'ottava sopra"],
         [`${C} o ${M} + trascina`, "seleziona le note"],
-        ["← →  ·  ↑ ↓", "sposta di uno step · di un semitono"],
+        ["← →  ·  ↑ ↓", "sposta la selezione: uno step · un semitono"],
         [`${M} + frecce`, "di un battito · di un'ottava"],
         [`${C}+C / X / V / D`, "copia, taglia, incolla, duplica"],
         [`${C}+A`, "seleziona tutto"],
@@ -73,7 +73,10 @@ export function TastiRapidi({ onClose }: { onClose: () => void }) {
     },
     {
       titolo: "Mixer e Beat",
-      righe: [[`${C}+clic su S`, "Solo su più canali insieme"]],
+      righe: [
+        [`${C}+clic su S`, "Solo su più canali insieme"],
+        ["Tab, frecce, Invio", "nella griglia di Beat e Roll: vai a una casella, metti o togli"],
+      ],
     },
   ];
   return (

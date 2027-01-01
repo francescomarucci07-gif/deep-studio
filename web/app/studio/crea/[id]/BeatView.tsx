@@ -2,6 +2,7 @@
 
 // La pagina Beat: lo step sequencer con batteria, Sample, Bass, Lead, Lead 2 e Chord, pattern, lunghezza e velocity.
 import { useState } from "react";
+import { useGriglia } from "@/components/hw/useGriglia";
 import { DRUMS, LEADS, LEAD_LABEL, NOTE_PREFIX, SAMPLE_CHANNELS, STEPS, chordName, noteName, type SampleCh } from "@/lib/daw/project";
 import { SampleCanale } from "./SampleCanale";
 import type { Studio } from "./useStudio";
@@ -41,6 +42,7 @@ export function BeatView({ studio }: { studio: Studio }) {
   } = studio;
   // il pannello del canale Sample aperto (scegli il sample, taglio, tono)
   const [smpOpen, setSmpOpen] = useState<SampleCh | null>(null);
+  const griglia = useGriglia(); // da tastiera: una fermata del Tab, frecce tra i colpi
   const used = SAMPLE_CHANNELS.filter((c) => project.samples?.[c]);
   const free = SAMPLE_CHANNELS.find((c) => !project.samples?.[c]);
   const smpLabel = (c: SampleCh) => `Sample ${SAMPLE_CHANNELS.indexOf(c) + 1}`;
@@ -73,9 +75,9 @@ export function BeatView({ studio }: { studio: Studio }) {
 
         </div>
       </div>
-      <div className="hw-seq-grid">
+      <div className="hw-seq-grid" ref={griglia.ref} onFocus={griglia.onFocus} onKeyDown={griglia.onKeyDown}>
         {DRUMS.map(({ id: d, label }) => (
-          <div key={d} className="hw-seq-row" data-row={d}>
+          <div key={d} className="hw-seq-row" data-row={d} data-riga>
             <div className="hw-seq-label">
               <button type="button" className="hw-seq-name" onClick={() => void engine().preview(d)}>
                 {label}
@@ -90,6 +92,7 @@ export function BeatView({ studio }: { studio: Studio }) {
                 data-group={Math.floor((i % STEPS) / 4)}
                 aria-pressed={on}
                 aria-label={`${label} step ${i + 1}`}
+                data-cella={`${d}${i}`}
                 data-now={i === step && playingSlot === editing}
                 onClick={() => !velMode && toggleDrum(d, i)}
                 {...velProps(`${d}${i}`, on)}
@@ -104,7 +107,7 @@ export function BeatView({ studio }: { studio: Studio }) {
         {used.map((c) => {
           const nome = project.samples?.[c]?.nome ?? smpLabel(c);
           return (
-            <div key={c} className="hw-seq-row" data-row={c}>
+            <div key={c} className="hw-seq-row" data-row={c} data-riga>
               <div className="hw-seq-label">
                 <button type="button" className="hw-seq-name hw-seq-name--sample" title={`${smpLabel(c)}: ${nome}. Clic: taglio, tono, cambia`} onClick={() => setSmpOpen(c)}>
                   {nome}
@@ -119,6 +122,7 @@ export function BeatView({ studio }: { studio: Studio }) {
                   data-group={Math.floor((i % STEPS) / 4)}
                   aria-pressed={on}
                   aria-label={`${nome} step ${i + 1}`}
+                  data-cella={`${c}${i}`}
                   data-now={i === step && playingSlot === editing}
                   onClick={() => !velMode && toggleSample(c, i)}
                 >

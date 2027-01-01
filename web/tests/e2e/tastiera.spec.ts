@@ -159,3 +159,49 @@ test("lo slot degli insert da tastiera: le frecce non sostituiscono il plugin fi
   await expect(slot).not.toHaveValue("compressor");
   await expect(slot).not.toHaveValue("");
 });
+
+test("Beat e Roll da tastiera: la griglia è una fermata sola, le frecce si muovono, Invio mette la nota", async ({ page }) => {
+  const err = errori(page);
+  await apri(page, "starter");
+  // Beat: una sola casella raggiungibile con Tab (la prima accesa: il kick sul primo step)
+  const beat = page.locator(".hw-seq-grid");
+  await expect(beat.locator('[data-cella][tabindex="0"]')).toHaveCount(1);
+  await beat.locator('[data-cella][tabindex="0"]').focus();
+  expect(await attivo(page)).toBe("Kick step 1");
+  await page.keyboard.press("ArrowRight");
+  expect(await attivo(page)).toBe("Kick step 2");
+  await page.keyboard.press("ArrowDown");
+  expect(await attivo(page)).toBe("Clap step 2");
+  const clap2 = page.getByRole("button", { name: "Clap step 2", exact: true });
+  await expect(clap2).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Enter");
+  await expect(clap2).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Shift+ArrowRight"); // un battito
+  expect(await attivo(page)).toBe("Clap step 6");
+  await page.keyboard.press("End");
+  expect(await attivo(page)).toBe("Clap step 16");
+  await expect(page.locator(".console-stage")).toHaveAttribute("data-view", "beat"); // le frecce non cambiano vista né suonano pad
+  // un Tab e sei fuori dalla griglia; Maiusc+Tab ti riporta dove eri
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => !!document.activeElement?.closest(".hw-seq-grid [data-cella]"))).toBe(false);
+  await page.keyboard.press("Shift+Tab");
+  expect(await attivo(page)).toBe("Clap step 16");
+
+  // Roll: stesso giro sulle note del basso
+  await page.locator(".hw-view", { hasText: "Roll" }).click();
+  const roll = page.locator(".daw-roll");
+  await expect(roll.locator('[data-cella][tabindex="0"]')).toHaveCount(1);
+  await expect(roll.locator(".daw-key").first()).toHaveAttribute("tabindex", "-1");
+  await roll.locator('[data-cella][tabindex="0"]').focus();
+  const prima = await attivo(page);
+  await page.keyboard.press("ArrowUp");
+  const sopra = await attivo(page);
+  expect(sopra).not.toBe(prima);
+  expect(sopra.replace(/^\S+ /, "")).toBe(prima.replace(/^\S+ /, "").replace(/, lunga.*/, "")); // stesso step, nota più alta
+  await page.keyboard.press("ArrowRight");
+  const cella = page.locator(":focus");
+  const acceso = await cella.getAttribute("aria-pressed");
+  await page.keyboard.press("Enter");
+  await expect(cella).toHaveAttribute("aria-pressed", acceso === "true" ? "false" : "true");
+  expect(err).toEqual([]);
+});

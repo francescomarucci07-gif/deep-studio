@@ -30,6 +30,7 @@ import { clock } from "./ui";
 import type { Studio } from "./useStudio";
 import { Spiega } from "./Spiega";
 import { MenuAzione } from "@/components/hw/MenuAzione";
+import { useGriglia } from "@/components/hw/useGriglia";
 
 export function SongView({ studio }: { studio: Studio }) {
   const {
@@ -109,6 +110,9 @@ export function SongView({ studio }: { studio: Studio }) {
     setWithAuto(!withAuto);
   };
   const selecting = useRef(false);
+  // da tastiera le battute sono una fermata del Tab: ← → tra le battute, ↑ ↓ tra numeri, pattern e clip; Invio dipinge
+  // (con ⬚ Seleziona seleziona), Maiusc+Invio allunga la selezione fin lì
+  const griglia = useGriglia();
   const lo = sel ? Math.min(sel.a, sel.b) : -1;
   const hi = sel ? Math.max(sel.a, sel.b) : -1;
   const hint = sel
@@ -318,12 +322,14 @@ export function SongView({ studio }: { studio: Studio }) {
           </button>
         ))}
       </div>
-      <div className="hw-song-bars">
+      <div className="hw-song-bars" ref={griglia.ref} onFocus={griglia.onFocus} onKeyDown={griglia.onKeyDown}>
         {project.song.map((s, b) => (
           <div key={b} className="hw-bar-cell" data-start={b === effStart} data-bar={b} data-sel={b >= lo && b <= hi}>
             <button
               type="button"
               className="hw-bar-mark"
+              data-cella={`m${b}`}
+              data-fila="inizio"
               aria-pressed={b === effStart}
               aria-label={
                 b === effStart && b > 0
@@ -338,6 +344,8 @@ export function SongView({ studio }: { studio: Studio }) {
             <button
               type="button"
               className="hw-bar"
+              data-cella={`b${b}`}
+              data-fila="pattern"
               data-slot={s ?? "none"}
               data-c={s ? slotColor(s) : undefined}
               data-now={songMode && playing && b === bar}
@@ -349,6 +357,11 @@ export function SongView({ studio }: { studio: Studio }) {
               }}
               onPointerUp={() => (selecting.current = false)}
               onClick={(e) => barClick(e, b)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey || !(selMode || e.shiftKey)) return;
+                e.preventDefault(); // niente clic: seleziona invece di dipingere
+                setSel(e.shiftKey && sel ? { a: sel.a, b } : { a: b, b });
+              }}
             >
               <span className="hw-bar-slot">
                 {s ?? "–"}
@@ -365,6 +378,8 @@ export function SongView({ studio }: { studio: Studio }) {
                   key={t}
                   type="button"
                   className="hw-clip"
+                  data-cella={`${t}-${b}`}
+                  data-fila={t}
                   data-track={t}
                   data-first={first}
                   data-last={last}

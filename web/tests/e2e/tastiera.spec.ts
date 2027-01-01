@@ -205,3 +205,50 @@ test("Beat e Roll da tastiera: la griglia è una fermata sola, le frecce si muov
   await expect(cella).toHaveAttribute("aria-pressed", acceso === "true" ? "false" : "true");
   expect(err).toEqual([]);
 });
+
+test("Song e Auto da tastiera: frecce tra le battute, Invio dipinge o seleziona, ↑ ↓ sui cursori cambiano il valore", async ({ page }) => {
+  const err = errori(page);
+  await apri(page, "starter");
+  await page.locator(".hw-view", { hasText: "Song" }).click();
+  const song = page.locator(".hw-song-bars");
+  await expect(song.locator('[data-cella][tabindex="0"]')).toHaveCount(1);
+  await song.locator('[data-cella][tabindex="0"]').focus();
+  expect(await attivo(page)).toMatch(/battuta 1/i); // il numero della battuta da cui parte la canzone
+  await page.keyboard.press("ArrowDown");
+  expect(await attivo(page)).toMatch(/^Battuta 1: /);
+  await page.keyboard.press("Shift+ArrowRight"); // 4 battute
+  expect(await attivo(page)).toMatch(/^Battuta 5: /);
+  // Invio dipinge con il pennello (qui: svuota se c'è già quel pattern, se no lo mette)
+  const b5 = page.locator('.hw-bar-cell[data-bar="4"] .hw-bar');
+  const prima = await b5.getAttribute("data-slot");
+  await page.keyboard.press("Enter");
+  await expect(b5).not.toHaveAttribute("data-slot", prima!);
+  // Maiusc+Invio seleziona, le frecce vanno avanti, Maiusc+Invio allunga: 4 battute selezionate
+  await page.keyboard.press("Shift+Enter");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Shift+Enter");
+  await expect(page.locator('.hw-bar-cell[data-sel="true"]')).toHaveCount(4);
+  await page.keyboard.press("Escape");
+  await expect(page.locator('.hw-bar-cell[data-sel="true"]')).toHaveCount(0);
+
+  // Auto: i cursori sono una fermata, ← → cambiano colonna, ↑ mette un punto
+  await page.locator(".hw-view", { hasText: "Auto" }).click();
+  const auto = page.locator(".hw-auto-grid");
+  await expect(auto.locator('[data-fader][tabindex="0"]')).toHaveCount(1);
+  await expect(auto.locator('[data-num][tabindex="0"]')).toHaveCount(1);
+  await auto.locator('[data-fader][tabindex="0"]').focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  const col = page.locator(".hw-auto-bar", { has: page.locator(":focus") });
+  await expect(col).toHaveAttribute("data-b", "8"); // la terza battuta (4 battiti a battuta)
+  await expect(col).toHaveAttribute("data-point", "false");
+  await page.keyboard.press("ArrowUp");
+  await expect(col).toHaveAttribute("data-point", "true");
+  // i numeri: Invio seleziona, Maiusc+Invio allunga
+  await auto.locator('[data-num][tabindex="0"]').focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Shift+Enter");
+  await expect(page.locator('.hw-auto-bar[data-sel="true"]')).toHaveCount(2);
+  expect(err).toEqual([]);
+});

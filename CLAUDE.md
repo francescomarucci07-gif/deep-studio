@@ -204,10 +204,14 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
   pannello prende il focus da solo con autoFocus: un `focusin` si ricorda l'ultimo elemento fuori dai pannelli). Esc chiude anche il menu
   Impara e Versioni. Velocity (Beat con Vel acceso e corsia Vel del Roll) da tastiera: le barre sono `role="slider"`, ↑ ↓ ±5%,
   con Maiusc ±1%. Un pannello nuovo: usa `useDialogo` e mettilo nella prova.
-  **Griglie** (1 gen, `components/hw/useGriglia.ts`): Beat (colpi e righe Sample), Roll (note e accordi) sono **una sola fermata del
+  **Griglie** (1 gen, `components/hw/useGriglia.ts`): Beat (colpi e righe Sample), Roll (note e accordi), Song e Auto sono **una sola fermata del
   Tab** (roving tabindex: `data-riga` sulle righe, `data-cella` sulle caselle; torna sull'ultima casella, se no sulla prima accesa):
   frecce tra le caselle (Maiusc = un battito), Home/Fine, Invio mette o toglie; ↑ ↓ nel Roll fanno sentire la nota. Con note
   selezionate nel Roll le frecce le spostano come prima (`rollKey`). I tasti del pianoforte del Roll sono fuori dal Tab.
+  **Song e Auto** (1 gen): righe anche con `data-fila` (Song: `inizio` = numeri, `pattern`, una per traccia di clip), ↑ ↓ vanno
+  alla casella più vicina in orizzontale; Invio sulla battuta dipinge, con ⬚ Seleziona o Maiusc+Invio seleziona (Maiusc+Invio
+  allunga). In Auto due griglie sullo stesso contenitore: i cursori (`data-fader`, opzione `nativi`: ↑ ↓ Home Fine Pag cambiano
+  il valore, ← → la colonna) e i numeri (`data-num`: Invio seleziona, Maiusc+Invio allunga).
   **Menu** (31 dic): Filtro… della Song e Forma… di Auto sono `components/hw/MenuAzione.tsx` (un `<select>` che fa un'azione: col mouse
   si applica alla scelta come prima; da tastiera frecce o lettere scorrono senza applicare, Invio applica, Esc torna a riposo; prima la
   prima freccia applicava subito Build e le altre forme non si raggiungevano). Un menu nuovo che fa un'azione: usa `MenuAzione`.

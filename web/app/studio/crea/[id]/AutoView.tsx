@@ -25,6 +25,7 @@ import { channelName, channelUsed } from "./ui";
 import type { Studio } from "./useStudio";
 import { Spiega } from "./Spiega";
 import { MenuAzione } from "@/components/hw/MenuAzione";
+import { useGriglia } from "@/components/hw/useGriglia";
 
 export function AutoView({ studio }: { studio: Studio }) {
   const {
@@ -157,6 +158,10 @@ export function AutoView({ studio }: { studio: Studio }) {
   // u = i valori in 0–1 battito per battito, c = le curve dei tratti (battiti dall'inizio del tratto copiato)
   const [clip, setClip] = useState<{ u: (number | null)[]; c: Record<number, number> } | null>(null);
   const selecting = useRef(false);
+  // da tastiera i cursori sono una fermata del Tab e i numeri un'altra: ← → cambiano colonna, sui cursori ↑ ↓ il valore,
+  // sui numeri Invio seleziona e Maiusc+Invio allunga la selezione
+  const cursori = useGriglia({ cella: "[data-fader]", nativi: ["ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"] });
+  const numeri = useGriglia({ cella: "[data-num]" });
   const lo = sel ? Math.min(sel.a, sel.b) : -1;
   const hi = sel ? Math.max(sel.a, sel.b) : -1;
   const toU = (v: number) => (v - autoMin) / (1 - autoMin);
@@ -416,7 +421,19 @@ export function AutoView({ studio }: { studio: Studio }) {
       <div className="hw-auto-scroll" ref={autoScroll}>
       <div
         className="hw-auto-grid"
-        ref={grid}
+        ref={(el) => {
+          grid.current = el;
+          cursori.ref.current = el;
+          numeri.ref.current = el;
+        }}
+        onFocus={(e) => {
+          cursori.onFocus(e);
+          numeri.onFocus(e);
+        }}
+        onKeyDown={(e) => {
+          cursori.onKeyDown(e);
+          numeri.onKeyDown(e);
+        }}
         data-grain={grain}
         style={{ "--bars": units } as React.CSSProperties}
         onPointerDownCapture={bendStart}
@@ -492,6 +509,8 @@ export function AutoView({ studio }: { studio: Studio }) {
             >
               <input
                 className="hw-auto-fader"
+                data-fader
+                data-k={`f${b}`}
                 type="range"
                 min={autoMin}
                 max={1}
@@ -504,7 +523,14 @@ export function AutoView({ studio }: { studio: Studio }) {
               <button
                 type="button"
                 className="hw-bar-num hw-auto-num"
+                data-num
+                data-k={`n${b}`}
                 aria-pressed={b >= lo && b <= hi}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey) return;
+                  e.preventDefault();
+                  setSel(e.shiftKey && sel ? { a: sel.a, b } : { a: b, b });
+                }}
                 aria-label={`Seleziona la ${name}`}
                 onPointerDown={(e) => {
                   // col dito il browser tiene il tocco sul primo numero: lo libero, così gli altri sentono il dito che passa

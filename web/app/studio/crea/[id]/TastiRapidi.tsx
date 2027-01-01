@@ -75,7 +75,7 @@ export function TastiRapidi({ onClose }: { onClose: () => void }) {
       titolo: "Mixer e Beat",
       righe: [
         [`${C}+clic su S`, "Solo su più canali insieme"],
-        ["Tab, frecce, Invio", "nella griglia di Beat e Roll: vai a una casella, metti o togli"],
+        ["Tab, frecce, Invio", "griglie di Beat, Roll, Song, Auto: vai e metti; Maiusc+Invio seleziona"],
       ],
     },
   ];

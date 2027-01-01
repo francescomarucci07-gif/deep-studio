@@ -74,15 +74,15 @@ export function RollView({ studio }: { studio: Studio }) {
   const [fromAudio, setFromAudio] = useState(false); // la finestra Audio → MIDI
   const [scaleChords, setScaleChords] = useState(true);
   // da tastiera la griglia è una fermata sola: frecce tra le caselle (con note selezionate le frecce le spostano, vedi rollKey)
-  const griglia = useGriglia(
-    () => roll === "chords" || !sel.size,
-    (c, su) => {
+  const griglia = useGriglia({
+    attiva: () => roll === "chords" || !sel.size,
+    onMossa: (c, su) => {
       if (!su || playing) return;
       const n = Number(c.dataset.note);
       if (roll === "chords") void engine().preview("chords", { chord: { root: n, type: chordFor(n) } });
       else void engine().preview(roll, { note: n });
     },
-  );
+  });
   useEffect(() => {
     setFold(stored("ds-roll-piega") === "1");
     setScaleChords(stored("ds-roll-accordi-scala") !== "0");

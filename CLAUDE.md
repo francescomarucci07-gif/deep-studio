@@ -197,7 +197,8 @@ npm run test:e2e             # Playwright: build + studio vero nel browser (test
 - **Tasti rapidi** (28 dic, `TastiRapidi.tsx`): tasto **?** (anche nel Roll) o pulsante ⌨ nella barra delle viste (nascosto con
   `pointer: coarse`): le scorciatoie per vista (Ovunque, Pad da `PADS`, Roll, Song, Auto, Mixer e Beat), ⌘/⇧/⌥ sul Mac; tre colonne,
   sta in 1366×800 senza scorrere. Se aggiungi una scorciatoia, scrivila anche lì. Test `tasti.spec.ts`. La tappa del tour "Lo studio è a
-  pagine" nomina 1–5 e il tasto ?, e il coach li conosce (`crea-v55`).
+  pagine" nomina 1–5, il tasto ? e (dal 1 gen) lo studio senza mouse (Tab, frecce, Invio), e il coach li conosce (`crea-v55`;
+  `crea-v56`: griglie, Maiusc+Invio, menu con Invio, Esc).
 - **Studio con la tastiera** (30 dic, `tastiera.spec.ts`): i pannelli a finestra (Tasti rapidi, Segnala, Impara, + Sample, clip,
   Registra audio, 🎤 Audio, Link di ascolto, Esercizio, Manda all'insegnante) usano `components/useDialogo.ts` (`ref` sul
   `role="dialog"`): all'apertura il focus entra, Tab gira solo lì dentro, alla chiusura torna al pulsante che li ha aperti (anche se il
